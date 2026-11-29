@@ -35,3 +35,5 @@ Thumbs.db
 
 # Design handoff files (kept locally for later)
 docs/design/
+
+.claude
