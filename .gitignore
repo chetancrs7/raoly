@@ -7,6 +7,7 @@ dist/
 build/
 out/
 *.tsbuildinfo
+.eslintcache
 next-env.d.ts
 
 # Turborepo
@@ -34,3 +35,5 @@ Thumbs.db
 
 # Design handoff files (kept locally for later)
 docs/design/
+
+.claude

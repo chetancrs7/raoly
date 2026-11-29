@@ -2,11 +2,11 @@
 
 Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 
-| Path              | Package      | What it is                               |
-| ----------------- | ------------ | ---------------------------------------- |
-| `apps/web`        | `@pm/web`    | Next.js 15 (App Router) + Tailwind v4    |
-| `apps/api`        | `@pm/api`    | NestJS 11 API                            |
-| `packages/shared` | `@pm/shared` | Shared TypeScript used by both apps      |
+| Path              | Package      | What it is                            |
+| ----------------- | ------------ | ------------------------------------- |
+| `apps/web`        | `@pm/web`    | Next.js 15 (App Router) + Tailwind v4 |
+| `apps/api`        | `@pm/api`    | NestJS 11 API                         |
+| `packages/shared` | `@pm/shared` | Shared TypeScript used by both apps   |
 
 ## Requirements
 
@@ -30,10 +30,26 @@ The API health check is at `GET http://localhost:3001/health`. On boot the API c
 
 ## Scripts
 
-| Command          | Does                                    |
-| ---------------- | --------------------------------------- |
-| `pnpm dev`       | Start every app in watch mode           |
-| `pnpm build`     | Build every app                         |
-| `pnpm start`     | Run the built apps                      |
-| `pnpm typecheck` | Type-check every package                |
-| `pnpm clean`     | Remove build output and `node_modules`  |
+| Command          | Does                                   |
+| ---------------- | -------------------------------------- |
+| `pnpm dev`       | Start every app in watch mode          |
+| `pnpm build`     | Build every app                        |
+| `pnpm start`     | Run the built apps                     |
+| `pnpm typecheck` | Type-check every package               |
+| `pnpm lint`      | Lint every package                     |
+| `pnpm format`    | Format the repo with Prettier          |
+| `pnpm clean`     | Remove build output and `node_modules` |
+
+## Code quality
+
+- `pnpm lint` — ESLint across all packages (cached by Turborepo)
+- `pnpm lint:fix` — same, with autofix
+- `pnpm format` — Prettier write across the repo
+- `pnpm format:check` — Prettier check (used in CI later)
+
+Git hooks (Husky v9):
+
+- **pre-commit** — runs `lint-staged` (ESLint `--fix` + Prettier on staged files only)
+- **commit-msg** — enforces Conventional Commits via commitlint
+
+Bypass in an emergency with `git commit --no-verify` — but never do this on `main`.

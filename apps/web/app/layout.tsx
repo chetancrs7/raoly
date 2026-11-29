@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { APP_NAME } from "@pm/shared";
-import "./globals.css";
+import './globals.css';
+
+import { APP_NAME } from '@pm/shared';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: "Personal project management platform",
+  description: 'Personal project management platform',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

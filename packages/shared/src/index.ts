@@ -1,1 +1,1 @@
-export const APP_NAME = "PM Platform";
+export const APP_NAME = 'PM Platform';

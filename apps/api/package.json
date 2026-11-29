@@ -7,6 +7,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "clean": "node -e \"for (const d of ['dist','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\""
   },
   "dependencies": {
@@ -21,6 +23,7 @@
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
+    "@pm/eslint-config": "workspace:*",
     "@types/express": "5.0.6",
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",

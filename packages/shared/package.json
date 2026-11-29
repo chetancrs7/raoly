@@ -6,9 +6,12 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "clean": "node -e \"for (const d of ['dist','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\""
   },
   "devDependencies": {
+    "@pm/eslint-config": "workspace:*",
     "typescript": "5.9.3"
   }
 }
