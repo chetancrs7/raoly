@@ -13,14 +13,20 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 - Node.js 22 (`nvm use` reads `.nvmrc`)
 - pnpm 9 (pinned in `package.json` via `packageManager`; `corepack enable` picks it up)
 
-## Run
+## Local development
 
-```sh
-pnpm install
-pnpm dev        # web on http://localhost:3000, api on http://localhost:3001
-```
+1. `docker compose up -d` — starts Postgres 17 (with pgvector), Redis 7, and Adminer
+2. `cp apps/api/.env.example apps/api/.env`
+3. `cp apps/web/.env.example apps/web/.env.local`
+4. `pnpm install`
+5. `pnpm dev` — web on :3000, api on :3001
 
-The API health check is at `GET http://localhost:3001/health`.
+- Postgres: `localhost:5432` (user/pass/db: `pm`/`pm`/`pm`)
+- Redis: `localhost:6379`
+- Adminer (DB GUI): http://localhost:8080
+  - System: PostgreSQL, Server: `postgres`, Username: `pm`, Password: `pm`, Database: `pm`
+
+The API health check is at `GET http://localhost:3001/health`. On boot the API checks once that Postgres and Redis are reachable and logs a warning if not, so it still starts without Docker running.
 
 ## Scripts
 
