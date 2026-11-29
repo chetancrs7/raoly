@@ -18,6 +18,9 @@ next-env.d.ts
 .env.*.local
 !.env.example
 
+# Docker (local bind-mounted data)
+docker/volumes/
+
 # Logs
 *.log
 
