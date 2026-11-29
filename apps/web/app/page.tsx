@@ -1,5 +1,6 @@
-import { APP_NAME } from "@pm/shared";
-import { env } from "@/lib/env";
+import { APP_NAME } from '@pm/shared';
+
+import { env } from '@/lib/env';
 
 export default function HomePage() {
   const date = new Date().toISOString().slice(0, 10);
