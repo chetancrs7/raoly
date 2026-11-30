@@ -12,6 +12,10 @@ const baseApiEnvSchema = z.object({
   CORS_ORIGIN: z.url(), // http://localhost:3000 (usually same as WEB_URL)
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
+  FIREBASE_PROJECT_ID: z.string().min(1),
+  FIREBASE_CLIENT_EMAIL: z.email(),
+  // Contains literal `\n` sequences from .env; un-escaped in src/firebase, not here.
+  FIREBASE_PRIVATE_KEY: z.string().min(1),
 });
 
 // Dev schema — same fields, with localhost defaults for everything that has a

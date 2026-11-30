@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 const baseWebEnvSchema = z.object({
   NEXT_PUBLIC_API_URL: z.url(),
+  // Firebase web config — no dev defaults, it can't be faked.
+  NEXT_PUBLIC_FIREBASE_API_KEY: z.string().min(1),
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().min(1),
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
+  NEXT_PUBLIC_FIREBASE_APP_ID: z.string().min(1),
 });
 
 const devWebEnvSchema = baseWebEnvSchema.extend({
