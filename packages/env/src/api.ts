@@ -6,14 +6,24 @@ const baseApiEnvSchema = z.object({
   PORT: z.coerce.number().int().positive(),
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32), // openssl rand -base64 32
+  BETTER_AUTH_URL: z.url(), // http://localhost:3001
+  WEB_URL: z.url(), // http://localhost:3000
+  CORS_ORIGIN: z.url(), // http://localhost:3000 (usually same as WEB_URL)
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
 });
 
-// Dev schema — same fields, but with convenient localhost defaults so a
-// fresh clone runs `pnpm dev` with zero .env setup.
+// Dev schema — same fields, with localhost defaults for everything that has a
+// safe default. Secrets (BETTER_AUTH_SECRET, GOOGLE_*) have none: they must be
+// set in apps/api/.env even in dev.
 const devApiEnvSchema = baseApiEnvSchema.extend({
   PORT: z.coerce.number().int().positive().default(3001),
   DATABASE_URL: z.url().default('postgresql://pm:pm@localhost:5432/pm'),
   REDIS_URL: z.url().default('redis://localhost:6379'),
+  BETTER_AUTH_URL: z.url().default('http://localhost:3001'),
+  WEB_URL: z.url().default('http://localhost:3000'),
+  CORS_ORIGIN: z.url().default('http://localhost:3000'),
 });
 
 export const apiEnvKeys = Object.keys(baseApiEnvSchema.shape) as Array<
