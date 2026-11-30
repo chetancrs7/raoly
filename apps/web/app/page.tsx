@@ -9,7 +9,7 @@ export default function HomePage() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-2">
       <h1 className="text-4xl font-bold">{APP_NAME}</h1>
       <p className="text-gray-500">Bootstrapped on {date}</p>
-      <p className="text-gray-500">API: {env.apiUrl}</p>
+      <p className="text-gray-500">API: {env.NEXT_PUBLIC_API_URL}</p>
     </main>
   );
 }

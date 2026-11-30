@@ -1,8 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // @pm/shared ships raw TypeScript, so Next has to compile it.
-  transpilePackages: ['@pm/shared'],
+  // @pm/shared and @pm/env ship raw TypeScript, so Next has to compile them.
+  transpilePackages: ['@pm/shared', '@pm/env'],
 };
 
 export default nextConfig;
