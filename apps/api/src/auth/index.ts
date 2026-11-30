@@ -1,1 +1,1 @@
-export { type Auth, auth } from './auth.instance';
+export { type Auth, auth, createAuth } from './auth.instance';
