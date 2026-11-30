@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { and, count, db, desc, eq, ilike, ne, projects, type SQL, sql } from '@pm/db';
 import type { CreateProjectInput, Project, ProjectFilter, UpdateProjectInput } from '@pm/shared';
 
+import { escapeLike } from '../common/db/escape-like';
+
 type ProjectRow = typeof projects.$inferSelect;
 // Column values, or SQL evaluated by Postgres (e.g. coalesce on archived_at).
 type ProjectPatch = {
@@ -155,9 +157,4 @@ function toProject(row: ProjectRow): Project {
     updatedAt: row.updatedAt.toISOString(),
     archivedAt: row.archivedAt?.toISOString() ?? null,
   };
-}
-
-/** Treat %, _ and \ in a search term literally rather than as LIKE wildcards. */
-function escapeLike(term: string): string {
-  return term.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
