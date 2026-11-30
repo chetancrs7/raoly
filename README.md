@@ -65,6 +65,29 @@ session. A signed-in user verifies a number at `/settings/phone`, which calls
 Phone sign-in (`POST /api/auth/firebase-auth/sign-in-with-phone`, from
 `better-auth-firebase-auth`) then resolves to the same user — no duplicates.
 
+**API routes are protected by default.** `AuthGuard` is registered globally
+(`APP_GUARD` in `AuthModule`) and answers `401` with the standard error
+envelope (`{ "error": { "code": "UNAUTHORIZED", ... } }`) unless the request
+carries a valid session. Opt a route (or a whole controller) out with `@Public()`:
+
+```ts
+@Public()
+@Get('health')
+getHealth() { ... }
+```
+
+Read the signed-in user with `@CurrentUser()` (or `@CurrentSession()`):
+
+```ts
+@Get('me')
+getMe(@CurrentUser() user: AuthUser) {
+  return { user };
+}
+```
+
+`GET /me` is a canary for the guard. BetterAuth's `/api/auth/*` routes are
+mounted in `main.ts` outside the Nest router, so the guard never sees them.
+
 ### Firebase Phone Auth setup (one-time)
 
 Phone OTP uses Firebase Authentication as the SMS verifier. The API and web app
