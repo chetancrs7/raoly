@@ -8,7 +8,7 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 | `apps/api`        | `@pm/api`    | NestJS 11 API                         |
 | `packages/db`     | `@pm/db`     | Drizzle ORM schema + migrations       |
 | `packages/env`    | `@pm/env`    | Zod-validated env schemas             |
-| `packages/shared` | `@pm/shared` | Shared TypeScript used by both apps   |
+| `packages/shared` | `@pm/shared` | Zod API contracts used by both apps   |
 
 ## Requirements
 
@@ -45,6 +45,23 @@ It runs in CI on every PR, so adding a new env var means:
 1. Add to the Zod schema in `packages/env/src/*.ts`
 2. Add to the matching `.env.example`
 3. Add to your local `.env` / `.env.local`
+
+## Shared contracts
+
+`@pm/shared` holds every Zod schema and inferred TypeScript type that
+crosses the API boundary. Frontend and backend both import from it — the
+API contract has exactly one definition.
+
+- `import { zCreateProjectInput, type Project } from '@pm/shared/project'`
+- `import { zPaginationQuery, type ApiError } from '@pm/shared/common'`
+- `import { TASK_STATUSES } from '@pm/shared/enums'`
+
+Sub-entrypoints: `@pm/shared`, `/common`, `/enums`, `/project`, `/task`, `/time-entry`.
+
+**Do not** import Drizzle types from `@pm/shared` — the DB schema and the
+API contract are separate concerns that stay aligned by convention.
+**Do not** hand-write TypeScript interfaces in `apps/*` — always infer from
+Zod via `z.infer<typeof schema>`.
 
 ## Database
 
