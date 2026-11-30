@@ -15,6 +15,9 @@ export async function Header() {
       {session ? (
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground">{session.user.email}</span>
+          <Link href="/settings/phone" className="underline">
+            Phone
+          </Link>
           <SignOutButton />
         </div>
       ) : (

@@ -11,6 +11,8 @@ export const zAuthUser = z.object({
   name: z.string(),
   image: z.url().nullable(),
   emailVerified: z.boolean(),
+  phoneNumber: z.string().nullable(),
+  phoneNumberVerified: z.boolean(),
 });
 export type AuthUser = z.infer<typeof zAuthUser>;
 
