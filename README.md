@@ -20,8 +20,9 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 1. `docker compose up -d` — starts Postgres 17 (with pgvector), Redis 7, and Adminer
 2. `cp apps/api/.env.example apps/api/.env`, then set `BETTER_AUTH_SECRET` and the
    `GOOGLE_*` values (see [Google OAuth setup](#google-oauth-setup-one-time) below) —
-   the API refuses to start without them
-3. `cp apps/web/.env.example apps/web/.env.local`
+   the API refuses to start without them; also set the `FIREBASE_*` values (see
+   [Firebase Phone Auth setup](#firebase-phone-auth-setup-one-time))
+3. `cp apps/web/.env.example apps/web/.env.local`, then set the `NEXT_PUBLIC_FIREBASE_*` values
 4. `pnpm install`
 5. `pnpm dev` — web on :3000, api on :3001
 
@@ -56,6 +57,35 @@ BetterAuth runs inside the API and owns every route under `/api/auth`
 to it with `better-auth/react` using `credentials: 'include'`. After Google sign-in
 the API sets the session cookie on `localhost` (shared across ports) and redirects
 back to the web app. Sessions last 30 days.
+
+**Phone OTP.** Firebase sends and verifies the SMS code; Better Auth owns the
+session. A signed-in user verifies a number at `/settings/phone`, which calls
+`POST /api/auth/phone/link`: it attaches the number to _that_ user
+(`phone_number`, `phone_number_verified`) and links a `firebase` account row.
+Phone sign-in (`POST /api/auth/firebase-auth/sign-in-with-phone`, from
+`better-auth-firebase-auth`) then resolves to the same user — no duplicates.
+
+### Firebase Phone Auth setup (one-time)
+
+Phone OTP uses Firebase Authentication as the SMS verifier. The API and web app
+**will not start** without these values.
+**Note:** SMS verification requires the Blaze (pay-as-you-go) plan with a
+billing account attached. The first 10 SMS per day are free — for personal
+use this is effectively $0/month.
+
+1. Go to https://console.firebase.google.com → create a project
+2. Upgrade to Blaze plan (Project settings → Usage and billing)
+3. Enable Authentication → Sign-in method → Phone
+4. Project settings → General → Your apps → add a Web app
+   - Copy `apiKey`, `authDomain`, `projectId`, `appId` into `apps/web/.env.local`:
+     `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`,
+     `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
+5. Project settings → Service accounts → Generate new private key (JSON)
+   - Copy `project_id`, `client_email`, `private_key` into `apps/api/.env`:
+     `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`
+   - Wrap the private key in double quotes; keep the literal `\n`
+6. Add `localhost` to Authentication → Settings → Authorized domains
+7. Enable the reCAPTCHA provider for localhost (Firebase handles this automatically for localhost)
 
 ## Environment variables
 
