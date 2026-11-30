@@ -133,6 +133,38 @@ schemas (`zodBody` / `zodQuery` / `zodParam` pipes). Every error, from any
 Nest route, uses the `zApiError` envelope:
 `{ "error": { "code": "...", "message": "...", "details"?: { "field": ["..."] } } }`.
 
+## Tasks API
+
+All routes require authentication, and every query is scoped to the signed-in
+user (another user's task is a `404`). Every task belongs to a project the
+caller owns. Subtasks go **two levels** deep (task → subtask); anything
+deeper, a parent in another project, or a missing parent is a `409 CONFLICT`
+with `details.parentTaskId`.
+
+| Method | Path                        | Purpose                                                          |
+| ------ | --------------------------- | ---------------------------------------------------------------- |
+| GET    | `/tasks`                    | List (paginated, filtered)                                       |
+| GET    | `/tasks/tree?projectId=...` | A project's top-level tasks, each with its `subtasks`            |
+| GET    | `/tasks/:id`                | Get one                                                          |
+| POST   | `/tasks`                    | Create (`201`)                                                   |
+| PATCH  | `/tasks/:id`                | Partial update (including status)                                |
+| POST   | `/tasks/:id/complete`       | status → `done`, `completedAt` → now; idempotent                 |
+| POST   | `/tasks/:id/reopen`         | `done`/`cancelled` → `todo`, `completedAt` → null; idempotent    |
+| DELETE | `/tasks/:id`                | Hard delete (`204`); subtasks cascade, time entries are unlinked |
+
+List query params: `page`, `pageSize`, `projectId`, `parentTaskId`, `status`,
+`priority`, `search` (title substring), `tags` (any of; repeat the param:
+`tags=a&tags=b`), `dueBefore`, `dueAfter` (ISO), `overdueOnly=true` (due in
+the past and not `done`/`cancelled`), `rootOnly=true` (no parent).
+
+Lists sort open work first: status (`in_progress`, `todo`, `blocked`, `done`,
+`cancelled`), then priority (`urgent` → `low`), then due date (undated last),
+then newest.
+
+`completedAt` is set exactly when status is `done`: setting status to `done`
+stamps it (or keeps the existing one), any other status clears it, and an
+explicit `completedAt` is only accepted for a done task (`409` otherwise).
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
