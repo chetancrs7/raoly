@@ -110,6 +110,29 @@ use this is effectively $0/month.
 6. Add `localhost` to Authentication → Settings → Authorized domains
 7. Enable the reCAPTCHA provider for localhost (Firebase handles this automatically for localhost)
 
+## Projects API
+
+All routes require authentication (global `AuthGuard`). Every query is scoped
+to the signed-in user, so another user's project ID returns `404`, not `403`.
+
+| Method | Path                    | Purpose                                          |
+| ------ | ----------------------- | ------------------------------------------------ |
+| GET    | `/projects`             | List (paginated; filter by status and search)    |
+| GET    | `/projects/:id`         | Get one                                          |
+| POST   | `/projects`             | Create (`201`)                                   |
+| PATCH  | `/projects/:id`         | Partial update                                   |
+| DELETE | `/projects/:id`         | Archive (soft delete); `404` if already archived |
+| POST   | `/projects/:id/restore` | Restore; `404` unless archived                   |
+
+List query params: `page` (default 1), `pageSize` (default 20, max 100),
+`status` (`active` / `archived` / `completed`), `search` (name substring,
+case-insensitive). Archived projects are hidden unless `status=archived`.
+
+Request bodies, params and queries are validated with the `@pm/shared` Zod
+schemas (`zodBody` / `zodQuery` / `zodParam` pipes). Every error, from any
+Nest route, uses the `zApiError` envelope:
+`{ "error": { "code": "...", "message": "...", "details"?: { "field": ["..."] } } }`.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
