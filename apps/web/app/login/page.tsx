@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getServerSession } from '@/lib/session';
@@ -16,6 +17,14 @@ export default async function LoginPage() {
           Continue with Google to access your projects.
         </p>
         <SignInButton />
+        {/* v1: phone is linked to an existing account first (needs a session);
+            a standalone phone-only sign-in page can come in a later branch. */}
+        <p className="text-muted-foreground text-sm">
+          Sign in with phone instead?{' '}
+          <Link href="/settings/phone" className="underline">
+            Verify your phone first.
+          </Link>
+        </p>
       </div>
     </main>
   );
