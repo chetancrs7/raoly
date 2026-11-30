@@ -12,6 +12,7 @@ import { Pool } from 'pg';
 
 import { AppModule } from './app.module';
 import { auth } from './auth';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { env } from './env';
 
 const logger = new Logger('Bootstrap');
@@ -60,6 +61,9 @@ async function bootstrap() {
 
   // CORS — credential mode for cross-origin cookie auth
   app.enableCors({ origin: env.CORS_ORIGIN, credentials: true });
+
+  // Every error from a Nest route leaves as the ApiError envelope.
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   // Mount BetterAuth first — it owns everything under /api/auth.
   // Express 5 needs a named wildcard (`*splat`, not `*`).
