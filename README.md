@@ -53,3 +53,17 @@ Git hooks (Husky v9):
 - **commit-msg** — enforces Conventional Commits via commitlint
 
 Bypass in an emergency with `git commit --no-verify` — but never do this on `main`.
+
+## CI
+
+GitHub Actions runs on every pull request and every push to `main`:
+
+- `pnpm lint` — ESLint across all packages
+- `pnpm typecheck` — TypeScript across all packages
+- `pnpm build` — production builds
+
+Turborepo cache is restored from `.turbo` and saved on miss, so repeat runs
+with no changes complete in under a minute.
+
+**Branch protection (recommended):** enable "Require status checks to pass"
+on `main` and select the `ci` job. This ensures no PR merges with a red CI.
