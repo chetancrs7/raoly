@@ -6,6 +6,7 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 | ----------------- | ------------ | ------------------------------------- |
 | `apps/web`        | `@pm/web`    | Next.js 15 (App Router) + Tailwind v4 |
 | `apps/api`        | `@pm/api`    | NestJS 11 API                         |
+| `packages/env`    | `@pm/env`    | Zod-validated env schemas             |
 | `packages/shared` | `@pm/shared` | Shared TypeScript used by both apps   |
 
 ## Requirements
@@ -28,6 +29,22 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 
 The API health check is at `GET http://localhost:3001/health`. On boot the API checks once that Postgres and Redis are reachable and logs a warning if not, so it still starts without Docker running.
 
+## Environment variables
+
+Env schemas live in `@pm/env` and are validated with Zod at startup.
+Dev runs use convenient localhost defaults; **production runs require every
+variable to be explicitly set** — the API refuses to boot otherwise.
+
+- `apps/api/.env` — copy from `apps/api/.env.example`
+- `apps/web/.env.local` — copy from `apps/web/.env.example`
+
+`pnpm check:env` verifies both `.env.example` files match the schemas.
+It runs in CI on every PR, so adding a new env var means:
+
+1. Add to the Zod schema in `packages/env/src/*.ts`
+2. Add to the matching `.env.example`
+3. Add to your local `.env` / `.env.local`
+
 ## Scripts
 
 | Command          | Does                                   |
@@ -38,6 +55,7 @@ The API health check is at `GET http://localhost:3001/health`. On boot the API c
 | `pnpm typecheck` | Type-check every package               |
 | `pnpm lint`      | Lint every package                     |
 | `pnpm format`    | Format the repo with Prettier          |
+| `pnpm check:env` | Check `.env.example` files vs schemas  |
 | `pnpm clean`     | Remove build output and `node_modules` |
 
 ## Code quality

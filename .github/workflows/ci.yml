@@ -50,6 +50,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check env examples
+        run: pnpm check:env
+
       # restore-only: the explicit save step below writes the cache once, on a miss
       # (plain actions/cache would also save in its post-job step).
       - name: Restore Turborepo cache
@@ -66,8 +69,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # Production builds require every env var (see @pm/env). CI has no
+      # .env.local, so supply a placeholder; NEXT_PUBLIC_* is inlined at build time.
       - name: Build
         run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
 
       - name: Save Turborepo cache
         if: always() && steps.turbo-cache.outputs.cache-hit != 'true'

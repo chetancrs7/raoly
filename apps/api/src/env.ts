@@ -1,13 +1,8 @@
-// Load apps/api/.env into process.env if it exists (Node's built-in loader;
-// variables already set in the shell take precedence). Validation comes later.
-try {
-  process.loadEnvFile('.env');
-} catch {
-  // No .env file: fall back to the defaults below.
-}
+import { type ApiEnv, parseApiEnv } from '@pm/env/api';
+import { config } from 'dotenv';
 
-export const env = Object.freeze({
-  PORT: Number(process.env.PORT ?? 3001),
-  DATABASE_URL: process.env.DATABASE_URL ?? 'postgresql://pm:pm@localhost:5432/pm',
-  REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
-});
+// Load .env BEFORE parsing. In production (Docker), no .env file exists
+// and env vars are injected directly — dotenv silently no-ops.
+config({ quiet: true });
+
+export const env: ApiEnv = parseApiEnv(process.env);
