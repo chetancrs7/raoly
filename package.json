@@ -15,12 +15,16 @@
     "lint:fix": "turbo run lint -- --fix",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "check:env": "tsx scripts/check-env-examples.ts",
     "clean": "turbo run clean && node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true})\"",
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx}": [
+    "{apps,packages}/**/*.{ts,tsx}": [
       "eslint --flag v10_config_lookup_from_file --fix",
+      "prettier --write"
+    ],
+    "scripts/**/*.ts": [
       "prettier --write"
     ],
     "*.{js,jsx,mjs,cjs,json,md,css}": [
@@ -30,11 +34,13 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@pm/env": "workspace:*",
     "eslint": "9.39.5",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",
+    "tsx": "4.23.15",
     "turbo": "2.11.13",
     "typescript": "5.9.3"
   }

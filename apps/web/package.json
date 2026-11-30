@@ -12,6 +12,7 @@
     "clean": "node -e \"for (const d of ['.next','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@pm/env": "workspace:*",
     "@pm/shared": "workspace:*",
     "next": "15.5.29",
     "react": "19.3.1",
