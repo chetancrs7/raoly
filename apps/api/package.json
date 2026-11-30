@@ -19,11 +19,14 @@
     "@pm/env": "workspace:*",
     "@pm/shared": "workspace:*",
     "better-auth": "1.7.29",
+    "better-auth-firebase-auth": "2.2.2",
     "dotenv": "18.0.10",
+    "firebase-admin": "14.5.1",
     "ioredis": "6.1.0",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
