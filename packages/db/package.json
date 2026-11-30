@@ -14,6 +14,9 @@
     "lint:fix": "eslint . --fix",
     "db:generate": "drizzle-kit generate --config ../../drizzle.config.ts",
     "db:push": "drizzle-kit push --config ../../drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config ../../drizzle.config.ts",
+    "db:seed": "tsx src/seed/index.ts",
+    "db:reset": "tsx src/seed/reset.ts",
     "db:studio": "drizzle-kit studio --config ../../drizzle.config.ts",
     "clean": "node -e \"for (const d of ['dist','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\""
   },
@@ -22,9 +25,11 @@
     "postgres": "4.2.0"
   },
   "devDependencies": {
+    "@faker-js/faker": "10.6.0",
     "@pm/eslint-config": "workspace:*",
     "@types/node": "22.20.7",
     "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
 }
