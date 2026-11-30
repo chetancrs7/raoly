@@ -1,0 +1,169 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  ApiError,
+  CreateTaskInput,
+  Task,
+  TaskFilter,
+  TaskList,
+  TaskTree,
+  TaskTreeNode,
+  UpdateTaskInput,
+} from '@pm/shared';
+
+import { ProjectsService } from '../projects';
+import { type CompletedAtChange, TasksRepository } from './tasks.repository';
+
+@Injectable()
+export class TasksService {
+  constructor(
+    private readonly repo: TasksRepository,
+    private readonly projects: ProjectsService,
+  ) {}
+
+  async list(
+    userId: string,
+    filter: TaskFilter,
+    page: number,
+    pageSize: number,
+  ): Promise<TaskList> {
+    const { items, total } = await this.repo.list(userId, filter, page, pageSize);
+    return { items, page, pageSize, total, totalPages: Math.ceil(total / pageSize) };
+  }
+
+  /** 404 for both "missing" and "another user's" — never reveal that it exists. */
+  async get(userId: string, taskId: string): Promise<Task> {
+    return orNotFound(await this.repo.findById(userId, taskId));
+  }
+
+  /**
+   * The project must be the caller's (404 otherwise, from ProjectsService).
+   * A parent must exist, be in the same project, and be top-level: nesting
+   * stops at task → subtask. Parent problems are 409s — the request is well
+   * formed but conflicts with existing data.
+   */
+  async create(userId: string, input: CreateTaskInput): Promise<Task> {
+    const project = await this.projects.get(userId, input.projectId);
+
+    if (input.parentTaskId) {
+      const parent = await this.repo.findById(userId, input.parentTaskId);
+      if (!parent) {
+        throw conflict('Parent task does not exist', 'parentTaskId', 'Parent task not found');
+      }
+      if (parent.projectId !== project.id) {
+        throw conflict(
+          'Parent task belongs to a different project',
+          'parentTaskId',
+          'Parent task must be in the same project',
+        );
+      }
+      if (parent.parentTaskId !== null) {
+        throw conflict(
+          'Only two levels of nesting are allowed (task → subtask)',
+          'parentTaskId',
+          'Cannot nest a subtask under another subtask',
+        );
+      }
+    }
+
+    return this.repo.create(userId, input);
+  }
+
+  async update(userId: string, taskId: string, input: UpdateTaskInput): Promise<Task> {
+    const { completedAt: requested, ...fields } = input;
+    const completedAt = await this.resolveCompletedAt(userId, taskId, input.status, requested);
+    return orNotFound(await this.repo.update(userId, taskId, { ...fields, completedAt }));
+  }
+
+  /** Idempotent: completing a done task returns it unchanged. */
+  async complete(userId: string, taskId: string): Promise<Task> {
+    return (await this.repo.complete(userId, taskId)) ?? this.get(userId, taskId);
+  }
+
+  /** Idempotent: reopening an open task returns it unchanged. */
+  async reopen(userId: string, taskId: string): Promise<Task> {
+    return (await this.repo.reopen(userId, taskId)) ?? this.get(userId, taskId);
+  }
+
+  async delete(userId: string, taskId: string): Promise<void> {
+    if (!(await this.repo.delete(userId, taskId))) throw notFound();
+  }
+
+  /** A project's top-level tasks, each with its subtasks, in list order. */
+  async tree(userId: string, projectId: string): Promise<TaskTree> {
+    await this.projects.get(userId, projectId); // 404 unless the caller owns it
+
+    const all = await this.repo.findAllByProject(userId, projectId);
+    const roots: TaskTreeNode[] = [];
+    const byId = new Map<string, TaskTreeNode>();
+    for (const task of all) {
+      if (task.parentTaskId === null) {
+        const node = { ...task, subtasks: [] };
+        roots.push(node);
+        byId.set(task.id, node);
+      }
+    }
+    for (const task of all) {
+      if (task.parentTaskId !== null) byId.get(task.parentTaskId)?.subtasks.push(task);
+    }
+    return roots;
+  }
+
+  /**
+   * Keeps "completedAt is set exactly when status is done":
+   * - status → done: use the given completedAt, else keep the existing one or stamp now
+   * - status → anything else: clear it
+   * - completedAt alone: only a done task can be given a (non-null) completion time
+   */
+  private async resolveCompletedAt(
+    userId: string,
+    taskId: string,
+    status: UpdateTaskInput['status'],
+    requested: UpdateTaskInput['completedAt'],
+  ): Promise<CompletedAtChange | undefined> {
+    if (status !== undefined) {
+      if (status === 'done') {
+        if (requested === null) throw doneNeedsCompletedAt();
+        return requested ? new Date(requested) : 'keepOrNow';
+      }
+      if (requested) throw onlyDoneHasCompletedAt();
+      return null;
+    }
+
+    if (requested === undefined) return undefined;
+    const current = await this.get(userId, taskId);
+    if (current.status !== 'done') throw onlyDoneHasCompletedAt();
+    if (requested === null) throw doneNeedsCompletedAt();
+    return new Date(requested);
+  }
+}
+
+function orNotFound(task: Task | null): Task {
+  if (!task) throw notFound();
+  return task;
+}
+
+function notFound(): NotFoundException {
+  return new NotFoundException({
+    error: { code: 'NOT_FOUND', message: 'Task not found' },
+  } satisfies ApiError);
+}
+
+function conflict(message: string, field: string, detail: string): ConflictException {
+  return new ConflictException({
+    error: { code: 'CONFLICT', message, details: { [field]: [detail] } },
+  } satisfies ApiError);
+}
+
+const onlyDoneHasCompletedAt = () =>
+  conflict(
+    'Only a done task has a completion time',
+    'completedAt',
+    'Set status to done, or leave completedAt out',
+  );
+
+const doneNeedsCompletedAt = () =>
+  conflict(
+    'A done task needs a completion time',
+    'completedAt',
+    'Use POST /tasks/:id/reopen to reopen the task instead',
+  );

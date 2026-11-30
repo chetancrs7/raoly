@@ -43,6 +43,8 @@ export const zTaskFilter = z.object({
   // Query strings: stringbool maps "false"/"0"/"no" to false, whereas
   // z.coerce.boolean would turn the string "false" into true.
   overdueOnly: z.stringbool().optional(),
+  // Only top-level tasks (no parent).
+  rootOnly: z.stringbool().optional(),
   search: z.string().trim().min(1).max(100).optional(),
 });
 export type TaskFilter = z.infer<typeof zTaskFilter>;
