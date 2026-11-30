@@ -16,6 +16,9 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
     "check:env": "tsx scripts/check-env-examples.ts",
+    "db:generate": "pnpm --filter @pm/db db:generate",
+    "db:push": "pnpm --filter @pm/db db:push",
+    "db:studio": "pnpm --filter @pm/db db:studio",
     "clean": "turbo run clean && node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true})\"",
     "prepare": "husky"
   },
@@ -34,7 +37,9 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@pm/db": "workspace:*",
     "@pm/env": "workspace:*",
+    "dotenv": "18.0.10",
     "eslint": "9.39.5",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
