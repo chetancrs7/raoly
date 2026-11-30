@@ -18,7 +18,9 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 ## Local development
 
 1. `docker compose up -d` — starts Postgres 17 (with pgvector), Redis 7, and Adminer
-2. `cp apps/api/.env.example apps/api/.env`
+2. `cp apps/api/.env.example apps/api/.env`, then set `BETTER_AUTH_SECRET` and the
+   `GOOGLE_*` values (see [Google OAuth setup](#google-oauth-setup-one-time) below) —
+   the API refuses to start without them
 3. `cp apps/web/.env.example apps/web/.env.local`
 4. `pnpm install`
 5. `pnpm dev` — web on :3000, api on :3001
@@ -29,6 +31,31 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
   - System: PostgreSQL, Server: `postgres`, Username: `pm`, Password: `pm`, Database: `pm`
 
 The API health check is at `GET http://localhost:3001/health`. On boot the API checks once that Postgres and Redis are reachable and logs a warning if not, so it still starts without Docker running.
+
+### Google OAuth setup (one-time)
+
+1. Go to https://console.cloud.google.com/apis/credentials
+2. Create (or select) a project
+3. Configure OAuth consent screen → External → Testing
+   - App name: "PM Platform (dev)"
+   - User type: External
+   - Test users: add your own Google email
+   - Scopes: `openid`, `email`, `profile` (add more in later branches as needed)
+4. Create credentials → OAuth 2.0 Client ID → Web application
+   - Authorized JavaScript origins: `http://localhost:3000`
+   - Authorized redirect URIs: `http://localhost:3001/api/auth/callback/google`
+5. Copy the Client ID and Client Secret into `apps/api/.env`:
+   - `GOOGLE_CLIENT_ID=...`
+   - `GOOGLE_CLIENT_SECRET=...`
+6. Generate an auth secret: `openssl rand -base64 32` → `BETTER_AUTH_SECRET=...`
+
+### Authentication
+
+BetterAuth runs inside the API and owns every route under `/api/auth`
+(`GET /api/auth/get-session` returns `null` when signed out). The web app talks
+to it with `better-auth/react` using `credentials: 'include'`. After Google sign-in
+the API sets the session cookie on `localhost` (shared across ports) and redirects
+back to the web app. Sessions last 30 days.
 
 ## Environment variables
 

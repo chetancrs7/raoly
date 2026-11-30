@@ -1,9 +1,17 @@
+// Side-effect import first: loads apps/api/.env before anything else is
+// evaluated. @pm/db reads DATABASE_URL when its module loads, so .env must be
+// in process.env by then.
+import './env';
+
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { toNodeHandler } from 'better-auth/node';
 import { Redis } from 'ioredis';
 import { Pool } from 'pg';
 
 import { AppModule } from './app.module';
+import { auth } from './auth';
 import { env } from './env';
 
 const logger = new Logger('Bootstrap');
@@ -44,8 +52,22 @@ async function checkRedis(): Promise<void> {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: 'http://localhost:3000' });
+  // BetterAuth reads the raw request body itself, so Nest's global body parser
+  // is off; it is re-enabled below, after the auth handler.
+  // Nest types its options as a class, but the documented API takes a plain object.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+
+  // CORS — credential mode for cross-origin cookie auth
+  app.enableCors({ origin: env.CORS_ORIGIN, credentials: true });
+
+  // Mount BetterAuth first — it owns everything under /api/auth.
+  // Express 5 needs a named wildcard (`*splat`, not `*`).
+  app.use('/api/auth/*splat', toNodeHandler(auth));
+
+  // Body parsing for every other Nest route.
+  app.useBodyParser('json');
+  app.useBodyParser('urlencoded', { extended: true });
 
   await Promise.all([checkDatabase(), checkRedis()]);
 

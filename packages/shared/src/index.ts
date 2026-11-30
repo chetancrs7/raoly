@@ -1,5 +1,6 @@
 export const APP_NAME = 'PM Platform';
 
+export * from './auth';
 export * from './common';
 export * from './enums';
 export * from './project';
