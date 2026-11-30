@@ -76,6 +76,17 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001
 
+      # Applies the committed migrations to a fresh Postgres (pgvector image +
+      # init.sql via Docker Compose) and seeds it. `db:migrate` rather than
+      # `db:push`: push runs with strict: true, which prompts and needs a TTY.
+      - name: Seed smoke test
+        run: |
+          docker compose up -d --wait postgres
+          pnpm db:migrate
+          pnpm db:seed
+        env:
+          DATABASE_URL: postgresql://pm:pm@localhost:5432/pm
+
       - name: Save Turborepo cache
         if: always() && steps.turbo-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
