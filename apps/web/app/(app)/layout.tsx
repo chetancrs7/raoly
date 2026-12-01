@@ -1,0 +1,28 @@
+import { redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
+
+import { Sidebar } from '@/components/sidebar';
+import { getServerSession } from '@/lib/session';
+
+/**
+ * The signed-in shell: icon rail + content. Every route in (app) requires a
+ * session. The redirect happens on the server, so signed-out browsers never
+ * receive the shell's HTML. (This is UX; the API enforces auth itself.)
+ */
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const session = await getServerSession();
+  if (!session) redirect('/login');
+
+  const { name, email } = session.user;
+
+  return (
+    <div className="flex min-h-screen gap-3">
+      {/* The rail stays put while the page scrolls. Below 640px the design
+          swaps it for bottom tabs, which land with the mobile branch. */}
+      <div className="sticky top-0 hidden h-screen shrink-0 py-4 pl-4 sm:block">
+        <Sidebar user={{ name, email }} />
+      </div>
+      <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-12">{children}</main>
+    </div>
+  );
+}
