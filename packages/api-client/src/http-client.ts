@@ -1,0 +1,68 @@
+/**
+ * The fetch every generated function and hook goes through.
+ * - Sends the BetterAuth session cookie (`credentials: 'include'`).
+ * - Prefixes relative paths with the API base URL.
+ * - Resolves to the parsed JSON body (undefined for 204); throws
+ *   ApiClientError for any non-2xx response.
+ */
+
+/**
+ * NEXT_PUBLIC_API_URL is inlined by Next.js at build time (it must be read
+ * as this exact static expression). The web app validates it in lib/env.ts;
+ * the fallback only matters outside Next.js.
+ */
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+/**
+ * A non-2xx response. `body` is the parsed JSON body — for API errors the
+ * `@pm/shared` ApiError envelope `{ error: { code, message, details? } }` —
+ * or null when the body isn't JSON.
+ */
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+
+  constructor(status: number, body: unknown) {
+    super(errorMessage(body) ?? `HTTP ${String(status)}`);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
+export const customFetch = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
+  const headers = new Headers(options.headers);
+  // Only when there is a body: a Content-Type on a GET would force a CORS
+  // preflight for every read.
+  if (options.body != null && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(/^https?:\/\//.test(url) ? url : `${API_BASE_URL}${url}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+
+  const text = await res.text();
+  const body: unknown = text ? parseJson(text) : undefined;
+
+  if (!res.ok) throw new ApiClientError(res.status, body ?? null);
+  return body as T;
+};
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** The envelope's message, if the body is an ApiError. */
+function errorMessage(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return undefined;
+  const { error } = body;
+  if (typeof error !== 'object' || error === null || !('message' in error)) return undefined;
+  return typeof error.message === 'string' ? error.message : undefined;
+}
