@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  type TimeEntry,
   type TimerStatus,
+  type UpdateTimeEntryInput,
   useGetCurrentTimer,
   useStopTimer,
   useUpdateTimeEntry,
@@ -10,7 +12,7 @@ import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-import { getErrorMessage } from '@/lib/api-error';
+import { getErrorMessage, isNotFound } from '@/lib/api-error';
 import { formatDuration } from '@/lib/time-format';
 
 import { clearDraft, readDraft } from './timer-draft';
@@ -66,9 +68,22 @@ export function useInvalidateTime() {
   );
 }
 
+export interface StopOptions {
+  /**
+   * Cap the saved entry at this many minutes. A pomodoro noticed late (the
+   * tab was closed when it ended) logs its planned length, not the overrun.
+   */
+  maxMinutes?: number;
+  /** Replaces the "Timer stopped" toast; return null for no toast. */
+  successToast?: (entry: TimeEntry) => string | null;
+  /** No error toast when the timer was already stopped elsewhere. */
+  quietIfGone?: boolean;
+}
+
 /**
  * Stop the timer, then apply the draft (description, billable) edited while
- * it ran to the saved entry. A failed stop leaves the timer running.
+ * it ran, and any cap, to the saved entry. A failed stop leaves the timer
+ * running. Resolves to the saved entry, or null if stopping failed.
  */
 export function useStopRunningTimer() {
   const stop = useStopTimer();
@@ -76,26 +91,34 @@ export function useStopRunningTimer() {
   const invalidate = useInvalidateTime();
 
   const run = useCallback(
-    async (startedAt: string | null) => {
+    async (startedAt: string | null, options: StopOptions = {}): Promise<TimeEntry | null> => {
       try {
         let entry = await stop.mutateAsync();
         const draft = startedAt ? readDraft(startedAt) : null;
         const description = draft?.description.trim() ?? '';
+        const patch: UpdateTimeEntryInput = {};
         if (
           draft &&
           (description !== (entry.description ?? '') || draft.isBillable !== entry.isBillable)
         ) {
-          entry = await update.mutateAsync({
-            id: entry.id,
-            data: { description: description || null, isBillable: draft.isBillable },
-          });
+          patch.description = description || null;
+          patch.isBillable = draft.isBillable;
+        }
+        if (options.maxMinutes !== undefined && entry.durationMinutes > options.maxMinutes) {
+          patch.durationMinutes = options.maxMinutes;
+        }
+        if (Object.keys(patch).length > 0) {
+          entry = await update.mutateAsync({ id: entry.id, data: patch });
         }
         clearDraft();
-        toast.success(`Timer stopped · ${formatDuration(entry.durationMinutes)} logged`, {
-          description: entry.description ?? undefined,
-        });
+        const message = options.successToast
+          ? options.successToast(entry)
+          : `Timer stopped · ${formatDuration(entry.durationMinutes)} logged`;
+        if (message) toast.success(message, { description: entry.description ?? undefined });
+        return entry;
       } catch (err) {
-        toast.error(getErrorMessage(err));
+        if (!(options.quietIfGone && isNotFound(err))) toast.error(getErrorMessage(err));
+        return null;
       } finally {
         await invalidate();
       }
