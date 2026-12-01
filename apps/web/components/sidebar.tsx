@@ -18,6 +18,7 @@ import { usePathname } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
+import { useCurrentTimer } from './timer/use-timer';
 import { type SidebarUser, UserMenu } from './user-menu';
 
 interface NavItem {
@@ -42,7 +43,16 @@ function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
+function RailLink({
+  item,
+  active,
+  live = false,
+}: {
+  item: NavItem;
+  active: boolean;
+  /** A mint dot: something is running here (the timer on Time tracking). */
+  live?: boolean;
+}) {
   const { href, label, icon: Icon } = item;
 
   return (
@@ -50,7 +60,7 @@ function RailLink({ item, active }: { item: NavItem; active: boolean }) {
       <TooltipTrigger asChild>
         <Link
           href={href}
-          aria-label={label}
+          aria-label={live ? `${label} (timer running)` : label}
           aria-current={active ? 'page' : undefined}
           className={cn(
             'relative flex size-11 items-center justify-center rounded-control transition-colors duration-160 ease-raoly',
@@ -69,10 +79,16 @@ function RailLink({ item, active }: { item: NavItem; active: boolean }) {
             />
           )}
           <Icon className="relative size-5" strokeWidth={1.6} aria-hidden />
+          {live && (
+            <span
+              aria-hidden
+              className="absolute top-1.5 right-1.5 size-2 animate-pulse rounded-full bg-mint ring-2 ring-surface"
+            />
+          )}
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>
-        {label}
+        {live ? `${label} · timer running` : label}
       </TooltipContent>
     </Tooltip>
   );
@@ -80,6 +96,7 @@ function RailLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
+  const timerRunning = useCurrentTimer().data?.running === true;
 
   return (
     <nav
@@ -102,7 +119,12 @@ export function Sidebar({ user }: { user: SidebarUser }) {
       </Link>
 
       {mainNav.map((item) => (
-        <RailLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+        <RailLink
+          key={item.href}
+          item={item}
+          active={isActive(pathname, item.href)}
+          live={item.href === '/time' && timerRunning}
+        />
       ))}
 
       <div className="min-h-6 flex-1" />

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { ProjectPanel } from '@/components/projects/project-panel';
 import { Sidebar } from '@/components/sidebar';
+import { RunningTimerPill } from '@/components/timer/running-timer-pill';
 import { getServerSession } from '@/lib/session';
 
 /**
@@ -26,7 +27,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
       {/* Only on /projects/* and /github (renders nothing elsewhere). */}
       <ProjectPanel />
-      <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-12">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-24">{children}</main>
+      {/* A running timer stays in view on every page but /time. */}
+      <RunningTimerPill />
     </div>
   );
 }
