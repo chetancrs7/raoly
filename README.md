@@ -166,6 +166,69 @@ then newest.
 stamps it (or keeps the existing one), any other status clears it, and an
 explicit `completedAt` is only accepted for a done task (`409` otherwise).
 
+## Time entries and timers
+
+All routes require authentication and are scoped to the signed-in user. An
+entry's project must be yours (`404` otherwise), and its task, if given, must
+belong to that project (`409 CONFLICT`, `details.taskId`).
+
+| Method | Path                                                           | Purpose                                                  |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------------- |
+| GET    | `/time-entries`                                                | List, newest first (paginated, filtered)                 |
+| GET    | `/time-entries/summary?from=&to=&groupBy=project\|day\|source` | Totals and buckets for a time range                      |
+| GET    | `/time-entries/:id`                                            | Get one                                                  |
+| POST   | `/time-entries`                                                | Create (`201`): `mode` = `manual`, `timer` or `pomodoro` |
+| PATCH  | `/time-entries/:id`                                            | Partial update (audited)                                 |
+| DELETE | `/time-entries/:id`                                            | Delete (`204`, audited)                                  |
+| GET    | `/timers/current`                                              | The running timer, with server-computed `elapsedSeconds` |
+| POST   | `/timers/start`                                                | Start (`200`); returns the running timer if one exists   |
+| POST   | `/timers/stop`                                                 | Stop (`201`): saves the timer as a time entry            |
+
+**Creating entries.** `manual` takes `durationMinutes`; the end is
+`startedAt + duration`. `timer` and `pomodoro` take `endedAt`; the duration is
+`endedAt − startedAt`, rounded and at least one minute. The end must be after
+the start, or the request gets a `409`. `isBillable` defaults to `true`.
+
+**Updating entries.** Start, end and duration stay consistent:
+
+- `durationMinutes` moves the end
+- `endedAt` recomputes the duration
+- `startedAt` alone moves the whole entry and keeps its length
+- sending both `endedAt` and `durationMinutes` is a `400`
+
+**List filters:** `projectId`, `taskId`, `from` / `to` (bounds on `startedAt`, inclusive),
+`source`, and `billableOnly=true`. `billableOnly=false` means no filter.
+
+**Summary:** buckets per project (with its name), per UTC day (`YYYY-MM-DD`,
+ascending), or per source. Each bucket has total minutes, billable minutes and
+an entry count; the response also has overall totals. `from` must not be after
+`to`.
+
+**Timers.**
+
+- **One per user:** the timer is the Redis key `timer:{userId}`.
+- **Start** uses `SET … NX GET`, so of two racing starts exactly one wins, and the other gets
+  the winner's timer back with `alreadyRunning: true`.
+- **Stop** uses `GETDEL`, so a timer becomes exactly one entry. A second stop gets
+  `404 No active timer`.
+- **Failed stop:** if saving the entry fails, the timer is put back.
+- **Deleted task:** if the task was deleted while the timer ran, the time is logged to the
+  project without it.
+- **No TTL:** a forgotten timer keeps running until it's stopped.
+- **Persistence:** Redis runs with AOF, so timers survive a Redis restart, but not a
+  `FLUSHALL`.
+- **Redis connection:** the client connects lazily (`lazyConnect`), so building the OpenAPI
+  document needs no Redis.
+
+**Audit log.** Every create, update and delete writes an `audit_log` row:
+
+- `entity: 'time_entry'`, `action: 'create' | 'update' | 'delete'`
+- `before`: the entry before the change, `null` on create
+- `after`: the entry after the change, `null` on delete
+
+Writes are best-effort: a failed audit insert is logged, and the change still succeeds.
+`AuditService` lives in `apps/api/src/audit` for other modules to reuse.
+
 ## API docs and client generation
 
 The API describes itself with OpenAPI. In dev, Swagger UI is at
