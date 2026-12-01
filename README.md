@@ -2,13 +2,14 @@
 
 Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 
-| Path              | Package      | What it is                            |
-| ----------------- | ------------ | ------------------------------------- |
-| `apps/web`        | `@pm/web`    | Next.js 15 (App Router) + Tailwind v4 |
-| `apps/api`        | `@pm/api`    | NestJS 11 API                         |
-| `packages/db`     | `@pm/db`     | Drizzle ORM schema + migrations       |
-| `packages/env`    | `@pm/env`    | Zod-validated env schemas             |
-| `packages/shared` | `@pm/shared` | Zod API contracts used by both apps   |
+| Path                  | Package          | What it is                                    |
+| --------------------- | ---------------- | --------------------------------------------- |
+| `apps/web`            | `@pm/web`        | Next.js 15 (App Router) + Tailwind v4         |
+| `apps/api`            | `@pm/api`        | NestJS 11 API                                 |
+| `packages/db`         | `@pm/db`         | Drizzle ORM schema + migrations               |
+| `packages/env`        | `@pm/env`        | Zod-validated env schemas                     |
+| `packages/shared`     | `@pm/shared`     | Zod API contracts used by both apps           |
+| `packages/api-client` | `@pm/api-client` | Generated typed client + TanStack Query hooks |
 
 ## Requirements
 
@@ -165,6 +166,38 @@ then newest.
 stamps it (or keeps the existing one), any other status clears it, and an
 explicit `completedAt` is only accepted for a done task (`409` otherwise).
 
+## API docs and client generation
+
+The API describes itself with OpenAPI. In dev, Swagger UI is at
+http://localhost:3001/api/docs and the raw document at `/api/docs-json`
+(neither is served in production).
+
+The document is built from the `@pm/shared` Zod schemas — no DTO classes.
+Controllers use the decorators in `apps/api/src/common/swagger`:
+`@ApiZodResponse`, `@ApiZodBody`, `@ApiZodQuery`, `@ApiUuidParam`,
+`@ApiErrorResponses`. Named models (`Project`, `Task`, `CreateTaskInput`, …)
+are registered in `common/swagger/models.ts`. Every route sets an explicit
+`operationId`, which names the generated function and hook.
+
+`@pm/api-client` is generated from that document by **orval**: typed fetchers
+(`listProjects`, `createTask`, …) and TanStack Query v5 hooks
+(`useListProjects`, `useCreateTask`, …). Requests send the session cookie, and
+non-2xx responses throw `ApiClientError` (`status`, and the `ApiError` envelope
+as `body`).
+
+**When you change a controller:**
+
+1. Update its Swagger decorators (a new body or response type also goes in
+   `common/swagger/models.ts`)
+2. `pnpm codegen` — regenerates `openapi.json` **and** `@pm/api-client`
+3. Commit both `openapi.json` and `packages/api-client/src/generated/`
+4. Use it in the web app: `import { useListProjects } from '@pm/api-client'`
+
+**CI guard:** CI rebuilds `openapi.json` from the controllers on every PR and
+fails if it differs from the committed file — so you cannot forget step 2.
+
+**Do not hand-edit generated files.** They are overwritten on every `pnpm codegen`.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
@@ -234,16 +267,18 @@ Demo user: `demo@pm.local` — real login is wired in Branch 9.
 
 ## Scripts
 
-| Command          | Does                                   |
-| ---------------- | -------------------------------------- |
-| `pnpm dev`       | Start every app in watch mode          |
-| `pnpm build`     | Build every app                        |
-| `pnpm start`     | Run the built apps                     |
-| `pnpm typecheck` | Type-check every package               |
-| `pnpm lint`      | Lint every package                     |
-| `pnpm format`    | Format the repo with Prettier          |
-| `pnpm check:env` | Check `.env.example` files vs schemas  |
-| `pnpm clean`     | Remove build output and `node_modules` |
+| Command                 | Does                                                 |
+| ----------------------- | ---------------------------------------------------- |
+| `pnpm dev`              | Start every app in watch mode                        |
+| `pnpm build`            | Build every app                                      |
+| `pnpm start`            | Run the built apps                                   |
+| `pnpm typecheck`        | Type-check every package                             |
+| `pnpm lint`             | Lint every package                                   |
+| `pnpm format`           | Format the repo with Prettier                        |
+| `pnpm check:env`        | Check `.env.example` files vs schemas                |
+| `pnpm openapi:generate` | Build the API and write `openapi.json`               |
+| `pnpm codegen`          | `openapi:generate`, then regenerate `@pm/api-client` |
+| `pnpm clean`            | Remove build output and `node_modules`               |
 
 ## Code quality
 
@@ -266,6 +301,7 @@ GitHub Actions runs on every pull request and every push to `main`:
 - `pnpm lint` — ESLint across all packages
 - `pnpm typecheck` — TypeScript across all packages
 - `pnpm build` — production builds
+- OpenAPI drift check — `openapi.json` must match the controllers
 
 Turborepo cache is restored from `.turbo` and saved on miss, so repeat runs
 with no changes complete in under a minute.
