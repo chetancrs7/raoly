@@ -3,14 +3,23 @@ import {
   zApiError,
   zCreateProjectInput,
   zCreateTaskInput,
+  zCreateTimeEntryInput,
   zProject,
   zProjectList,
+  zStartTimerInput,
   zTask,
   zTaskList,
   zTaskTree,
   zTaskTreeNode,
+  zTimeEntry,
+  zTimeEntryList,
+  zTimeEntrySummary,
+  zTimeEntrySummaryBucket,
+  zTimerStartResult,
+  zTimerStatus,
   zUpdateProjectInput,
   zUpdateTaskInput,
+  zUpdateTimeEntryInput,
 } from '@pm/shared';
 import { z } from 'zod';
 
@@ -29,6 +38,12 @@ responseModels.add(zTask, { id: 'Task' });
 responseModels.add(zTaskList, { id: 'TaskList' });
 responseModels.add(zTaskTreeNode, { id: 'TaskTreeNode' });
 responseModels.add(zTaskTree, { id: 'TaskTree' });
+responseModels.add(zTimeEntry, { id: 'TimeEntry' });
+responseModels.add(zTimeEntryList, { id: 'TimeEntryList' });
+responseModels.add(zTimeEntrySummaryBucket, { id: 'TimeEntrySummaryBucket' });
+responseModels.add(zTimeEntrySummary, { id: 'TimeEntrySummary' });
+responseModels.add(zTimerStatus, { id: 'TimerStatus' });
+responseModels.add(zTimerStartResult, { id: 'TimerStartResult' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -36,6 +51,9 @@ inputModels.add(zCreateProjectInput, { id: 'CreateProjectInput' });
 inputModels.add(zUpdateProjectInput, { id: 'UpdateProjectInput' });
 inputModels.add(zCreateTaskInput, { id: 'CreateTaskInput' });
 inputModels.add(zUpdateTaskInput, { id: 'UpdateTaskInput' });
+inputModels.add(zCreateTimeEntryInput, { id: 'CreateTimeEntryInput' });
+inputModels.add(zUpdateTimeEntryInput, { id: 'UpdateTimeEntryInput' });
+inputModels.add(zStartTimerInput, { id: 'StartTimerInput' });
 
 type Io = 'input' | 'output';
 
