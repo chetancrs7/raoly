@@ -80,6 +80,15 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
           NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
 
+      # openapi.json is committed and is the input for @pm/api-client. Rebuild
+      # it from the controllers; any diff means a controller changed without
+      # `pnpm codegen`. Needs no .env: the generator uses placeholder secrets
+      # and never binds a port or touches the DB.
+      - name: Verify OpenAPI spec is up to date
+        run: |
+          pnpm openapi:generate
+          git diff --exit-code openapi.json
+
       # Applies the committed migrations to a fresh Postgres (pgvector image +
       # init.sql via Docker Compose) and seeds it. `db:migrate` rather than
       # `db:push`: push runs with strict: true, which prompts and needs a TTY.
