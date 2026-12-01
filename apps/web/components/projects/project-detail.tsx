@@ -6,6 +6,7 @@ import { Play } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
+import { ProjectTasks } from '@/components/tasks/project-tasks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,7 +17,7 @@ import { ProjectActionsMenu } from './project-actions-menu';
 import { formatBudget, ProjectDot } from './project-dot';
 import { ProjectsErrorState } from './projects-states';
 
-// Project.html tabs. Only Tasks exists so far; the rest arrive with time
+// Project.html tabs. Only Tasks works so far; the rest arrive with time
 // tracking, the GitHub and Drive integrations, and health scores.
 const TABS = ['Tasks', 'Time', 'GitHub', 'Files · Drive', 'Health'] as const;
 
@@ -128,14 +129,7 @@ function ProjectView({ project }: { project: Project }) {
         })}
       </div>
 
-      <section
-        role="tabpanel"
-        aria-label="Tasks"
-        className="w-full max-w-[760px] rounded-card border border-border bg-surface px-5 py-6"
-      >
-        <h2 className="font-display text-xl font-medium">{project.name}</h2>
-        <p className="mt-2 text-sm text-ink-muted">Tasks for this project are coming soon.</p>
-      </section>
+      <ProjectTasks project={project} />
     </>
   );
 }
