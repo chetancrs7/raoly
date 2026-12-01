@@ -15,6 +15,20 @@ export function formatClock(seconds: number): string {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
+/** 1 → "1 minute", 25 → "25 minutes". */
+export function pluralMinutes(n: number): string {
+  return `${String(n)} ${n === 1 ? 'minute' : 'minutes'}`;
+}
+
+/** Seconds → "25:00", "4:10"-style countdown ("1:05:00" from an hour up). */
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${String(h)}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
 /**
  * "1h 30m", "1h30m", "1.5h", "90m", "90" (minutes) or "1:30" → minutes.
  * Null for anything else, or for zero. Never throws.
