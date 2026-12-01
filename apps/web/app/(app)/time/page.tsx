@@ -1,8 +1,11 @@
+import { Timer } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { ManualEntryButton, TimeEntries } from '@/components/time/time-entries';
 import { WeekOverview } from '@/components/time/week-overview';
 import { TimerCard } from '@/components/timer/timer-card';
+import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = { title: 'Time tracking' };
 
@@ -19,6 +22,12 @@ export default function TimePage() {
           Time tracking
         </h1>
         <ManualEntryButton />
+        <Button variant="secondary" asChild>
+          <Link href="/focus">
+            <Timer className="size-4" aria-hidden />
+            Pomodoro
+          </Link>
+        </Button>
       </header>
       <TimerCard />
       <WeekOverview />
