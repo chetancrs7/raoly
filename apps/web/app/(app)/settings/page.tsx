@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { PageHeader } from '@/components/page-header';
+import { IdleSettingsCard } from '@/components/settings/idle-settings-card';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -17,7 +18,13 @@ const sections = [
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Account and sign-in." />
+      <PageHeader
+        title="Settings"
+        description="Account, sign-in and preferences for this device."
+      />
+      <div className="max-w-xl">
+        <IdleSettingsCard />
+      </div>
       <ul className="flex max-w-xl flex-col gap-2">
         {sections.map((s) => (
           <li key={s.href}>
