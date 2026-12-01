@@ -55,10 +55,15 @@ export function useElapsed(status: TimerStatus | undefined, receivedAt: number):
   return elapsed;
 }
 
-/** Everything that shows time: entry lists, summaries, the timer. */
+/**
+ * Everything that changes when time does: entry lists, summaries, the timer,
+ * and the audit log (every entry change writes an audit row).
+ */
 const isTimeQuery = (key: QueryKey) =>
   typeof key[0] === 'string' &&
-  (key[0].startsWith('/time-entries') || key[0].startsWith('/timers'));
+  (key[0].startsWith('/time-entries') ||
+    key[0].startsWith('/timers') ||
+    key[0].startsWith('/audit-log'));
 
 export function useInvalidateTime() {
   const qc = useQueryClient();
