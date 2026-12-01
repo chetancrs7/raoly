@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
+import { IdleDetection } from '@/components/timer/idle-detection';
 import { getServerSession } from '@/lib/session';
 
 /**
@@ -17,6 +18,7 @@ export default async function FocusLayout({ children }: { children: ReactNode })
     <>
       {children}
       <PomodoroWatcher />
+      <IdleDetection />
     </>
   );
 }
