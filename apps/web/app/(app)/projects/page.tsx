@@ -1,17 +1,35 @@
 import type { Metadata } from 'next';
 
-import { ComingSoon, PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/page-header';
+import { CreateProjectDialog } from '@/components/projects/create-project-dialog';
+import { ProjectsFilters } from '@/components/projects/projects-filters';
+import { ProjectsList } from '@/components/projects/projects-list';
+import { parseStatusFilter } from '@/components/projects/status-filter';
 
 export const metadata: Metadata = { title: 'Projects' };
 
-export default function ProjectsPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** Filters live in the URL: ?status=active|completed|archived&search=…&page=2 */
+export default async function ProjectsPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const status = parseStatusFilter(first(params.status));
+  const search = first(params.search)?.trim().slice(0, 100) ?? '';
+  const pageNumber = Number(first(params.page));
+  const page = Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+
   return (
     <>
-      <PageHeader
-        title="Projects"
-        description="Every project, with its tasks, time, GitHub, files and health."
-      />
-      <ComingSoon>The project list is coming in the next branch.</ComingSoon>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeader title="Projects" description="Every project, in one place." />
+        <CreateProjectDialog />
+      </div>
+      <ProjectsFilters />
+      <ProjectsList status={status} search={search} page={page} />
     </>
   );
 }
