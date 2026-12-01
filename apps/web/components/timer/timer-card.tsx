@@ -4,6 +4,7 @@ import { useGetTask, useListProjects, useStartTimer } from '@pm/api-client';
 import type { TimerStatus } from '@pm/shared';
 import { format, parseISO } from 'date-fns';
 import { Play, Square } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -204,7 +205,16 @@ function RunningCard({ status, elapsed }: { status: TimerStatus; elapsed: number
       <div className="flex flex-wrap items-center gap-5">
         <span className="inline-flex items-center gap-2 text-[13px] text-mint">
           <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-mint" />
-          Running since {startedAt ? format(parseISO(startedAt), 'HH:mm') : '…'}
+          {status.mode === 'pomodoro' ? 'Pomodoro since' : 'Running since'}{' '}
+          {startedAt ? format(parseISO(startedAt), 'HH:mm') : '…'}
+          {status.mode === 'pomodoro' && (
+            <Link
+              href="/focus"
+              className="text-ink-muted underline underline-offset-2 hover:text-ink"
+            >
+              Open focus
+            </Link>
+          )}
         </span>
         <span
           role="timer"

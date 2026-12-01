@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
 import { ProjectPanel } from '@/components/projects/project-panel';
 import { Sidebar } from '@/components/sidebar';
 import { RunningTimerPill } from '@/components/timer/running-timer-pill';
@@ -30,6 +31,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-24">{children}</main>
       {/* A running timer stays in view on every page but /time. */}
       <RunningTimerPill />
+      {/* Ends a pomodoro (and its break) on time, whichever page is open. */}
+      <PomodoroWatcher />
     </div>
   );
 }

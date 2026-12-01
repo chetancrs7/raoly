@@ -5,10 +5,12 @@
  * Personal project management platform — projects, tasks, time entries.
  * OpenAPI spec version: 1.0
  */
+import type { StartTimerInputMode } from './startTimerInputMode';
 
 export interface StartTimerInput {
   projectId: string;
   taskId?: string;
   /** @maxLength 2000 */
   description?: string;
+  mode?: StartTimerInputMode;
 }

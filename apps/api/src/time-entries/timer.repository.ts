@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { zTimerMode } from '@pm/shared';
 import type Redis from 'ioredis';
 import { z } from 'zod';
 
@@ -6,6 +7,8 @@ import { REDIS_CLIENT } from '../redis';
 
 /** What Redis holds while a timer runs (`timer:{userId}`, JSON). */
 const zActiveTimer = z.object({
+  // A timer started before modes existed has none: it is a plain timer.
+  mode: zTimerMode.default('timer'),
   projectId: z.string(),
   taskId: z.string().nullable(),
   description: z.string().nullable(),

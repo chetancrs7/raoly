@@ -92,10 +92,19 @@ export const zTimeEntrySummaryQuery = z
   });
 export type TimeEntrySummaryQuery = z.infer<typeof zTimeEntrySummaryQuery>;
 
-/** POST /timers/start. One running timer per user. */
+/** A running timer saves a `timer` or a `pomodoro` entry when stopped. */
+export const TIMER_MODES = ['timer', 'pomodoro'] as const;
+export const zTimerMode = z.enum(TIMER_MODES);
+export type TimerMode = z.infer<typeof zTimerMode>;
+
+/**
+ * POST /timers/start. One running timer per user. `mode` defaults to
+ * `timer`, so clients that don't send it behave as before.
+ */
 export const zStartTimerInput = z.object({
   projectId: zId,
   taskId: zId.optional(),
   description: z.string().trim().max(2000).optional(),
+  mode: zTimerMode.default('timer'),
 });
 export type StartTimerInput = z.infer<typeof zStartTimerInput>;

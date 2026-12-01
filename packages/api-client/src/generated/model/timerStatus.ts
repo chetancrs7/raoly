@@ -5,9 +5,12 @@
  * Personal project management platform — projects, tasks, time entries.
  * OpenAPI spec version: 1.0
  */
+import type { TimerStatusMode } from './timerStatusMode';
 
 export interface TimerStatus {
   running: boolean;
+  /** @nullable */
+  mode: TimerStatusMode;
   /** @nullable */
   projectId: string | null;
   /** @nullable */
