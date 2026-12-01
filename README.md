@@ -219,6 +219,9 @@ an entry count; the response also has overall totals. `from` must not be after
   `FLUSHALL`.
 - **Redis connection:** the client connects lazily (`lazyConnect`), so building the OpenAPI
   document needs no Redis.
+- **Mode:** `POST /timers/start` takes `mode: 'timer' | 'pomodoro'` (default `timer`), and
+  `GET /timers/current` returns it (`null` when nothing runs). Stop saves the entry with
+  that mode as its `source`. A timer stored before modes existed counts as `timer`.
 
 **Audit log.** Every create, update and delete writes an `audit_log` row:
 
@@ -448,6 +451,38 @@ another timer runs shows that timer (`alreadyRunning`).
 
 **Invalidation:** every time mutation refetches every `/time-entries…` and `/timers…`
 query, so the timer, chart, By project and list all update together.
+
+## Pomodoro
+
+`/focus` is full-screen focus mode from `docs/design/screens/Focus.html`, with no rail. Open
+it with **Pomodoro** on `/time` (or the pill while one runs); **Exit focus** or Esc goes back.
+
+- **Focus** is the shared server timer started with `mode: 'pomodoro'`, so it survives
+  reloads, other pages and Redis restarts, and the pill and `/time` card show it. One timer at
+  a time: while a plain timer runs, `/focus` offers to stop it first.
+- **Start** opens a dialog: a project (the last one used by default), an optional task and a
+  note. The countdown and ring come from the server's elapsed time.
+- **When focus ends,** the timer stops and a `source: 'pomodoro'` entry is saved. A rising
+  three-note chime plays (Web Audio, no audio file), and a system notification appears if the
+  tab is hidden and permission was granted. Then the break starts.
+  - This runs from `PomodoroWatcher`, mounted in both layouts, so it happens on any signed-in
+    page, not only `/focus`.
+  - A pomodoro noticed late (no tab open when it ended) is saved at its planned length, not
+    the overrun.
+- **Break:** client-only, stored in `localStorage` (`raoly:pomodoro-phase`), so it survives
+  reloads. **Skip break** or **+5 min**; a falling chime when it ends. A break that ended more
+  than 5 minutes ago ends quietly.
+- **Stop early** logs what was done; **Skip to break** logs it and starts the break.
+- **Settings:** focus 1–120 and break 1–60 minutes, with 25 / 5 and 50 / 10 presets
+  (`raoly:pomodoro-settings`, per browser). The running pomodoro keeps the lengths it started
+  with (`raoly:pomodoro-plan`); a pomodoro started on another device uses the current settings.
+- **Stats:** today's sessions (and this week's), minutes focused today, and the streak of
+  consecutive local days with a pomodoro, which isn't broken by today being empty yet. They are
+  computed in the browser from the last 30 days of `GET /time-entries?source=pomodoro`
+  (`lib/pomodoro-stats.ts`), so streaks stop at 30 days.
+
+**Not in v1:** long breaks after N sessions, session dots, Pause, ambient sound (Branch 49),
+idle detection (Branch 21), auto-completing the task, and syncing the break across devices.
 
 ## Environment variables
 
