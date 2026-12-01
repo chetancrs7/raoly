@@ -101,7 +101,7 @@ export function PhoneForm({ initialPhone }: { initialPhone: string | null }) {
           <button
             type="submit"
             disabled={busy}
-            className="bg-primary text-primary-foreground rounded px-4 py-2 disabled:opacity-50"
+            className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
           >
             {busy ? 'Sending…' : 'Send code'}
           </button>
@@ -128,7 +128,7 @@ export function PhoneForm({ initialPhone }: { initialPhone: string | null }) {
           <button
             type="submit"
             disabled={busy}
-            className="bg-primary text-primary-foreground rounded px-4 py-2 disabled:opacity-50"
+            className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
           >
             {busy ? 'Verifying…' : 'Verify'}
           </button>

@@ -13,7 +13,7 @@ export default async function PhoneSettingsPage() {
   return (
     <main className="mx-auto max-w-md space-y-6 p-6">
       <h1 className="text-xl font-semibold">Phone verification</h1>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         Add a phone number for OTP sign-in. You can still use Google anytime.
       </p>
       {phoneNumber && phoneNumberVerified && (

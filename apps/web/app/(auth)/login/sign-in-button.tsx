@@ -17,7 +17,7 @@ export function SignInButton() {
         void signIn.social({ provider: 'google', callbackURL: `${window.location.origin}/` });
       }}
       disabled={loading}
-      className="bg-primary text-primary-foreground w-full rounded-md px-4 py-2 disabled:opacity-50"
+      className="w-full rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
     >
       {loading ? 'Redirecting…' : 'Continue with Google'}
     </button>
