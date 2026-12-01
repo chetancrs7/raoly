@@ -182,7 +182,7 @@ belong to that project (`409 CONFLICT`, `details.taskId`).
 | DELETE | `/time-entries/:id`                                            | Delete (`204`, audited)                                  |
 | GET    | `/timers/current`                                              | The running timer, with server-computed `elapsedSeconds` |
 | POST   | `/timers/start`                                                | Start (`200`); returns the running timer if one exists   |
-| POST   | `/timers/stop`                                                 | Stop (`201`): saves the timer as a time entry            |
+| POST   | `/timers/stop`                                                 | Stop (`201`), now or at `endedAt`: saves a time entry    |
 
 **Creating entries.** `manual` takes `durationMinutes`; the end is
 `startedAt + duration`. `timer` and `pomodoro` take `endedAt`; the duration is
@@ -211,6 +211,11 @@ an entry count; the response also has overall totals. `from` must not be after
   the winner's timer back with `alreadyRunning: true`.
 - **Stop** uses `GETDEL`, so a timer becomes exactly one entry. A second stop gets
   `404 No active timer`.
+- **Stop at a time:** the optional body `{ "endedAt": "<ISO>" }` ends the entry there instead
+  of now. It must be after the start and at most 30s in the future (clock skew; that much is
+  clamped to now), otherwise `409 CONFLICT` with `details.endedAt`. The end is checked before
+  the timer is taken out of Redis, so a rejected stop leaves it running. No body, or `{}`,
+  stops now as before.
 - **Failed stop:** if saving the entry fails, the timer is put back.
 - **Deleted task:** if the task was deleted while the timer ran, the time is logged to the
   project without it.
@@ -482,7 +487,36 @@ it with **Pomodoro** on `/time` (or the pill while one runs); **Exit focus** or 
   (`lib/pomodoro-stats.ts`), so streaks stop at 30 days.
 
 **Not in v1:** long breaks after N sessions, session dots, Pause, ambient sound (Branch 49),
-idle detection (Branch 21), auto-completing the task, and syncing the break across devices.
+auto-completing the task, and syncing the break across devices.
+
+## Idle detection
+
+If a timer (plain or pomodoro) runs while you're away, a **Still working?** prompt asks what
+to log. It shows how long the timer has run and when you were last active, then offers:
+
+- **Still working — keep it running:** nothing changes; the full time is logged on stop.
+- **I stepped away at HH:mm:** stops with `endedAt` = the last activity, so only the active
+  time is logged. Disabled when there was no activity since the timer started.
+- **Stop now:** stops at this moment.
+
+Escape, clicks outside and a close button are all off: the time logged is always a choice.
+
+**How it detects idleness** (`lib/use-idle-detector.ts`, mounted by `IdleDetection` in both
+signed-in layouts, so `/focus` too):
+
+- Only while a timer runs and detection is on. A timer starting counts as activity.
+- Activity is mouse, keyboard, scroll, wheel and touch, kept in a ref (no re-renders).
+- Tabs share activity over a `BroadcastChannel` (at most one message per 10s), so working in
+  one tab keeps the others from prompting.
+- A visible tab checks every 30s, and immediately when the tab becomes visible again, so
+  waking the laptop prompts at once.
+- If the timer is stopped elsewhere while the prompt is open, the prompt closes by itself.
+
+**Settings:** `/settings` → Idle detection: on/off and the threshold (5, 10, 15, 30 or
+60 minutes, default 15). Stored per device in `localStorage` (`raoly:timer-settings`).
+
+Detection is deliberately client-only: there is no server-side auto-stop, because a long
+meeting or time thinking away from the keyboard is still work. The prompt lets you decide.
 
 ## Environment variables
 
