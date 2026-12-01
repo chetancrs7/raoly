@@ -2,14 +2,14 @@
 
 Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 
-| Path                  | Package          | What it is                                    |
-| --------------------- | ---------------- | --------------------------------------------- |
-| `apps/web`            | `@pm/web`        | Next.js 15 (App Router) + Tailwind v4         |
-| `apps/api`            | `@pm/api`        | NestJS 11 API                                 |
-| `packages/db`         | `@pm/db`         | Drizzle ORM schema + migrations               |
-| `packages/env`        | `@pm/env`        | Zod-validated env schemas                     |
-| `packages/shared`     | `@pm/shared`     | Zod API contracts used by both apps           |
-| `packages/api-client` | `@pm/api-client` | Generated typed client + TanStack Query hooks |
+| Path                  | Package          | What it is                                        |
+| --------------------- | ---------------- | ------------------------------------------------- |
+| `apps/web`            | `@pm/web`        | Next.js 15 (App Router) + Tailwind v4 + shadcn/ui |
+| `apps/api`            | `@pm/api`        | NestJS 11 API                                     |
+| `packages/db`         | `@pm/db`         | Drizzle ORM schema + migrations                   |
+| `packages/env`        | `@pm/env`        | Zod-validated env schemas                         |
+| `packages/shared`     | `@pm/shared`     | Zod API contracts used by both apps               |
+| `packages/api-client` | `@pm/api-client` | Generated typed client + TanStack Query hooks     |
 
 ## Requirements
 
@@ -197,6 +197,59 @@ as `body`).
 fails if it differs from the committed file — so you cannot forget step 2.
 
 **Do not hand-edit generated files.** They are overwritten on every `pnpm codegen`.
+
+## App shell
+
+The web UI follows the Raoly design spec in `docs/design` (kept out of git):
+dark only, Outfit for headings and numbers, Inter for UI text.
+
+- **Root layout** (`app/layout.tsx`) loads the fonts and wraps every page in
+  `Providers`: TanStack Query, `TooltipProvider`, and Motion with
+  `reducedMotion="user"`.
+- **`(app)` route group** is the signed-in shell: the icon rail plus the page.
+  Its layout redirects to `/login` on the server when there is no session, so
+  signed-out browsers never get the shell's HTML. The API still enforces auth.
+- **`(auth)` route group** holds `/login`, with no rail.
+- **Error handling:** `not-found.tsx` serves the 404. `error.tsx` boundaries sit at
+  the root and inside `(app)`, so the rail stays visible when a page throws.
+  "Try again" refetches the route.
+
+**Rail** (`components/sidebar.tsx`): 64px, icons only, with a tooltip and
+`aria-label` on each item. It has the R mark, Dashboard, Projects, Tasks, Time
+tracking, Calendar, GitHub, then Settings and the account menu (Settings,
+Sign out). The off-white active square slides between items through a shared
+Motion `layoutId`. Below 640px the rail is hidden, because the design puts
+bottom tabs there; those come with the mobile work.
+
+**Styling:** `app/tokens.css` is a verbatim copy of
+`docs/design/tokens/tokens.css`. `app/globals.css` turns the tokens into
+Tailwind utilities (`bg-surface`, `text-ink-muted`, `rounded-card`,
+`font-display`, `bg-mint-tint`, …) and maps the shadcn/ui variables onto them.
+shadcn components live in `components/ui` (Radix base). Add more with
+`pnpm dlx shadcn@latest add <name>` from `apps/web`, then restyle them with the
+tokens.
+
+**Query defaults** (`app/providers.tsx`):
+
+- `staleTime` 30s and `gcTime` 5m
+- No refetch on window focus
+- Queries never retry a 4xx (`ApiClientError`); anything else is retried up to 2 times
+- Mutations never retry
+- Devtools are dev only, bottom-right
+
+**Routes:**
+
+| Route             | Page                        |
+| ----------------- | --------------------------- |
+| `/`               | Dashboard (placeholder)     |
+| `/projects`       | Projects (placeholder)      |
+| `/tasks`          | Tasks (placeholder)         |
+| `/time`           | Time tracking (placeholder) |
+| `/calendar`       | Calendar (placeholder)      |
+| `/github`         | GitHub (placeholder)        |
+| `/settings`       | Settings index              |
+| `/settings/phone` | Phone verification          |
+| `/login`          | Sign in (outside the shell) |
 
 ## Environment variables
 

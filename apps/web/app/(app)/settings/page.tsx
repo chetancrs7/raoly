@@ -1,0 +1,39 @@
+import { ChevronRight } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+
+import { PageHeader } from '@/components/page-header';
+
+export const metadata: Metadata = { title: 'Settings' };
+
+const sections = [
+  {
+    href: '/settings/phone',
+    title: 'Phone verification',
+    description: 'Add a phone number for OTP sign-in.',
+  },
+];
+
+export default function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="Settings" description="Account and sign-in." />
+      <ul className="flex max-w-xl flex-col gap-2">
+        {sections.map((s) => (
+          <li key={s.href}>
+            <Link
+              href={s.href}
+              className="flex items-center gap-4 rounded-inner border border-border bg-surface px-5 py-4 transition-colors duration-160 ease-raoly hover:bg-raised"
+            >
+              <span className="flex-1">
+                <span className="block text-sm font-medium">{s.title}</span>
+                <span className="block text-xs text-ink-muted">{s.description}</span>
+              </span>
+              <ChevronRight className="size-5 text-ink-faint" strokeWidth={1.6} aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

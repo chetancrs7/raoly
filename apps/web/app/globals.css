@@ -1,1 +1,112 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+/* Raoly design tokens, copied verbatim from docs/design/tokens/tokens.css. */
+@import './tokens.css';
+
+/* Raoly is dark only in v1. <html> always carries .dark, so the dark:
+   variants inside the shadcn components apply. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tailwind utilities generated from the Raoly tokens: bg-surface, text-ink-muted,
+ * border-border-strong, bg-mint-tint, rounded-card, font-display, ease-raoly …
+ */
+@theme inline {
+  /* Fonts are loaded by next/font in app/layout.tsx. */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-outfit), system-ui, sans-serif;
+
+  --color-canvas: var(--raoly-canvas);
+  --color-surface: var(--raoly-surface);
+  --color-raised: var(--raoly-raised);
+  --color-inner-card: var(--raoly-inner-card);
+  --color-border-strong: var(--raoly-border-strong);
+  --color-divider: var(--raoly-divider);
+
+  --color-ink: var(--raoly-ink);
+  --color-ink-soft: var(--raoly-ink-soft);
+  --color-ink-muted: var(--raoly-ink-muted);
+  --color-ink-faint: var(--raoly-ink-faint);
+
+  --color-mint: var(--raoly-mint);
+  --color-mint-tint: var(--raoly-mint-tint);
+  --color-butter: var(--raoly-butter);
+  --color-butter-tint: var(--raoly-butter-tint);
+  --color-coral: var(--raoly-coral);
+  --color-coral-tint: var(--raoly-coral-tint);
+  --color-lilac: var(--raoly-lilac);
+  --color-lilac-tint: var(--raoly-lilac-tint);
+  --color-sky: var(--raoly-sky);
+  --color-sky-tint: var(--raoly-sky-tint);
+  --color-orange: var(--raoly-orange);
+  --color-orange-tint: var(--raoly-orange-tint);
+
+  --radius-chip: var(--raoly-r-chip-box);
+  --radius-control: var(--raoly-r-control);
+  --radius-inner: var(--raoly-r-inner);
+  --radius-card: var(--raoly-r-card);
+
+  --ease-raoly: var(--raoly-ease-out);
+
+  /* shadcn/ui semantic colours, mapped onto the tokens below. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  color-scheme: dark;
+
+  --background: var(--raoly-canvas);
+  --foreground: var(--raoly-ink);
+  --card: var(--raoly-surface);
+  --card-foreground: var(--raoly-ink);
+  --popover: var(--raoly-raised);
+  --popover-foreground: var(--raoly-ink);
+  /* One bright action per view: primary is the off-white ink with dark text. */
+  --primary: var(--raoly-ink);
+  --primary-foreground: var(--raoly-canvas);
+  --secondary: var(--raoly-raised);
+  --secondary-foreground: var(--raoly-ink);
+  --muted: var(--raoly-raised);
+  --muted-foreground: var(--raoly-ink-muted);
+  /* Selected rows in the design (project panel, menus). */
+  --accent: #262626;
+  --accent-foreground: var(--raoly-ink);
+  --destructive: var(--raoly-coral);
+  --border: var(--raoly-border);
+  --input: var(--raoly-border-strong);
+  --ring: var(--raoly-ink-faint);
+  --radius: var(--raoly-r-control);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+}
