@@ -235,7 +235,8 @@ an entry count; the response also has overall totals. `from` must not be after
 - `after`: the entry after the change, `null` on delete
 
 Writes are best-effort: a failed audit insert is logged, and the change still succeeds.
-`AuditService` lives in `apps/api/src/audit` for other modules to reuse.
+`AuditService` lives in `apps/api/src/audit` for other modules to reuse. Reading the log is
+`GET /audit-log` (see [Audit log](#audit-log)).
 
 ## API docs and client generation
 
@@ -454,8 +455,11 @@ The clock ticks every second from the server's `elapsedSeconds` plus the time si
 response arrived, so it never drifts and snaps to the server on each poll. Starting while
 another timer runs shows that timer (`alreadyRunning`).
 
-**Invalidation:** every time mutation refetches every `/time-entries…` and `/timers…`
-query, so the timer, chart, By project and list all update together.
+- **Audit log** (beside Entries): the latest five changes, one line each, with a link to the
+  full log at `/settings/audit`. See [Audit log](#audit-log).
+
+**Invalidation:** every time mutation refetches every `/time-entries…`, `/timers…` and
+`/audit-log…` query, so the timer, chart, By project, list and audit log all update together.
 
 ## Pomodoro
 
@@ -517,6 +521,41 @@ signed-in layouts, so `/focus` too):
 
 Detection is deliberately client-only: there is no server-side auto-stop, because a long
 meeting or time thinking away from the keyboard is still work. The prompt lets you decide.
+
+## Audit log
+
+Every create, edit and delete of a time entry, as written by `AuditService` (see
+[Time entries and timers](#time-entries-and-timers)). Rows are never pruned.
+
+**API:** `GET /audit-log?entity=&entityId=&action=&from=&to=&page=&pageSize=`
+(`apps/api/src/audit-log`), newest first, scoped to you.
+
+- Returns `{ items, page, pageSize, total, totalPages }`. `from`/`to` bound `createdAt`,
+  inclusive. An unknown `action` or `entity` is a `400`.
+- Each item has the `before`/`after` snapshots and a `context` (project id and name,
+  description) for labels.
+- The context comes from the row's own snapshot, with the project name joined from
+  `projects`. So a deleted entry's rows still name its project; `projectName` is null only
+  when the project itself was deleted.
+
+**UI:**
+
+- `/time` has the design's Audit log card: the latest five changes as one line each
+  ("Reproduce bug: marked Billable", "Client portal: moved 14:00 → 13:30") and **View all**.
+- `/settings/audit` (linked from Settings) has the whole log, grouped by local day, 50 per
+  page.
+  - Filter by action (created, edited, deleted) and by a day range with presets. Filters
+    are in the URL: `?action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=`.
+  - Click a row to expand it. **Edits** show a Field / Before / After table of the changed
+    fields only. `updatedAt` is left out, since it changes on every edit. A changed duration
+    also moves the end, so both show. **Creates** show every field of the new entry, and
+    **deletes** show the entry as it last was.
+  - Values are readable: local times, `1h 30m`, Billable / Non-billable, and project and
+    task names instead of ids.
+
+**Not audited yet:** projects and tasks. Only `TimeEntriesService` calls `AuditService`
+today. Adding them is a change in each service plus adding the entity to `AUDIT_ENTITIES`
+in `@pm/shared`, with no schema change. The UI has no entity filter until then.
 
 ## Environment variables
 
