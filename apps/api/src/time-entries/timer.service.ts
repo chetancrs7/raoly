@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   ApiError,
   StartTimerInput,
+  StopTimerInput,
   TimeEntry,
   TimerStartResult,
   TimerStatus,
@@ -54,18 +55,24 @@ export class TimerService {
   }
 
   /**
-   * Takes the timer out of Redis atomically, then saves the entry. If saving
-   * fails the timer is put back, so a failed stop never loses tracked time.
+   * Ends the timer at `endedAt` (default now) and saves the entry.
+   *
+   * Peek, validate, then take: a bad `endedAt` is rejected while the timer is
+   * still in Redis, so it keeps running. The take is atomic (`GETDEL`), and
+   * the end is checked again against the timer actually taken, in case
+   * another request stopped and restarted it in between. If anything fails
+   * after the take, the timer is put back, so a failed stop never loses time.
    */
-  async stop(userId: string): Promise<TimeEntry> {
+  async stop(userId: string, input: StopTimerInput = {}): Promise<TimeEntry> {
+    const peeked = await this.repo.get(userId);
+    if (!peeked) throw noActiveTimer();
+    resolveEnd(peeked, input.endedAt);
+
     const timer = await this.repo.take(userId);
-    if (!timer) {
-      throw new NotFoundException({
-        error: { code: 'NOT_FOUND', message: 'No active timer' },
-      } satisfies ApiError);
-    }
+    if (!timer) throw noActiveTimer();
 
     try {
+      const endedAt = resolveEnd(timer, input.endedAt);
       return await this.entries.create(userId, {
         mode: timer.mode,
         projectId: timer.projectId,
@@ -74,7 +81,7 @@ export class TimerService {
         taskId: (await this.taskStillExists(userId, timer.taskId)) ?? undefined,
         description: timer.description ?? undefined,
         startedAt: timer.startedAt,
-        endedAt: new Date().toISOString(),
+        endedAt,
         isBillable: true,
       });
     } catch (err) {
@@ -93,6 +100,40 @@ export class TimerService {
       throw err;
     }
   }
+}
+
+/** How far past the server's clock a client's `endedAt` may be (clock skew). */
+const CLOCK_SKEW_GRACE_MS = 30_000;
+
+function noActiveTimer(): NotFoundException {
+  return new NotFoundException({
+    error: { code: 'NOT_FOUND', message: 'No active timer' },
+  } satisfies ApiError);
+}
+
+/**
+ * The end to save, as ISO: `requested`, or now. 409 if it isn't after the
+ * start or is more than the grace in the future; within the grace it is
+ * clamped to now, so an entry never ends in the future.
+ */
+function resolveEnd(timer: ActiveTimer, requested: string | undefined): string {
+  const now = Date.now();
+  if (requested === undefined) return new Date(now).toISOString();
+
+  const end = new Date(requested).getTime();
+  if (end <= new Date(timer.startedAt).getTime()) {
+    throw endConflict('endedAt must be after the timer started', 'Must be after startedAt');
+  }
+  if (end > now + CLOCK_SKEW_GRACE_MS) {
+    throw endConflict('endedAt cannot be in the future', 'Must not be in the future');
+  }
+  return new Date(Math.min(end, now)).toISOString();
+}
+
+function endConflict(message: string, detail: string): ConflictException {
+  return new ConflictException({
+    error: { code: 'CONFLICT', message, details: { endedAt: [detail] } },
+  } satisfies ApiError);
 }
 
 function toStatus(timer: ActiveTimer): TimerStatus {

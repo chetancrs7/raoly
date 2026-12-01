@@ -78,6 +78,8 @@ export interface StopOptions {
   successToast?: (entry: TimeEntry) => string | null;
   /** No error toast when the timer was already stopped elsewhere. */
   quietIfGone?: boolean;
+  /** End the entry here (ISO) instead of now, e.g. at the last activity. */
+  endedAt?: string;
 }
 
 /**
@@ -93,7 +95,9 @@ export function useStopRunningTimer() {
   const run = useCallback(
     async (startedAt: string | null, options: StopOptions = {}): Promise<TimeEntry | null> => {
       try {
-        let entry = await stop.mutateAsync();
+        let entry = await stop.mutateAsync({
+          data: options.endedAt ? { endedAt: options.endedAt } : {},
+        });
         const draft = startedAt ? readDraft(startedAt) : null;
         const description = draft?.description.trim() ?? '';
         const patch: UpdateTimeEntryInput = {};

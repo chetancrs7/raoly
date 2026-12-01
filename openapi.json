@@ -1578,6 +1578,16 @@
       "post": {
         "operationId": "stopTimer",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopTimerInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Created time entry",
@@ -1585,6 +1595,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1608,9 +1628,19 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
-        "summary": "Stop the running timer and save it as a time entry",
+        "summary": "Stop the running timer (now, or at endedAt) and save it as a time entry",
         "tags": [
           "timers"
         ]
@@ -2656,6 +2686,16 @@
         "required": [
           "projectId"
         ]
+      },
+      "StopTimerInput": {
+        "type": "object",
+        "properties": {
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
       }
     }
   },

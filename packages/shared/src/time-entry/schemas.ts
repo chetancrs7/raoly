@@ -108,3 +108,14 @@ export const zStartTimerInput = z.object({
   mode: zTimerMode.default('timer'),
 });
 export type StartTimerInput = z.infer<typeof zStartTimerInput>;
+
+/**
+ * POST /timers/stop. The body is optional; without `endedAt` the timer ends
+ * now. `endedAt` must be after the timer started and not in the future
+ * (30s of clock-skew grace); otherwise the stop is a `409` and the timer keeps
+ * running.
+ */
+export const zStopTimerInput = z.strictObject({
+  endedAt: zIsoDateTime.optional(),
+});
+export type StopTimerInput = z.infer<typeof zStopTimerInput>;
