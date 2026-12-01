@@ -6,6 +6,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { MotionConfig } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 
+import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 /** 4xx responses (validation, auth, not found) won't change on a retry. */
@@ -41,16 +42,20 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* reducedMotion="user": with prefers-reduced-motion, Motion skips
+    <>
+      <QueryClientProvider client={queryClient}>
+        {/* reducedMotion="user": with prefers-reduced-motion, Motion skips
           transform/layout animations (docs/design: fades only). */}
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-      </MotionConfig>
-      {process.env.NODE_ENV === 'development' && (
-        // Bottom-right: the rail's account avatar sits bottom-left.
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-      )}
-    </QueryClientProvider>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+        </MotionConfig>
+        {process.env.NODE_ENV === 'development' && (
+          // Bottom-right: the rail's account avatar sits bottom-left.
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+        )}
+      </QueryClientProvider>
+      {/* Outside the query provider so toasts work from anywhere. */}
+      <Toaster richColors closeButton position="bottom-right" />
+    </>
   );
 }
