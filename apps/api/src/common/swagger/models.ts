@@ -1,0 +1,98 @@
+import type { SchemaObject } from '@nestjs/swagger';
+import {
+  zApiError,
+  zCreateProjectInput,
+  zCreateTaskInput,
+  zProject,
+  zProjectList,
+  zTask,
+  zTaskList,
+  zTaskTree,
+  zTaskTreeNode,
+  zUpdateProjectInput,
+  zUpdateTaskInput,
+} from '@pm/shared';
+import { z } from 'zod';
+
+/**
+ * The `@pm/shared` Zod schemas that appear in the OpenAPI document as named
+ * models (`components.schemas`). Responses are described by their output type;
+ * request bodies by their input type, so fields with defaults are optional.
+ *
+ * Zod stays the only definition: nothing here is hand-written, and
+ * `@pm/shared` knows nothing about Swagger.
+ */
+const responseModels = z.registry<{ id: string }>();
+responseModels.add(zProject, { id: 'Project' });
+responseModels.add(zProjectList, { id: 'ProjectList' });
+responseModels.add(zTask, { id: 'Task' });
+responseModels.add(zTaskList, { id: 'TaskList' });
+responseModels.add(zTaskTreeNode, { id: 'TaskTreeNode' });
+responseModels.add(zTaskTree, { id: 'TaskTree' });
+responseModels.add(zApiError, { id: 'ApiError' });
+
+const inputModels = z.registry<{ id: string }>();
+inputModels.add(zCreateProjectInput, { id: 'CreateProjectInput' });
+inputModels.add(zUpdateProjectInput, { id: 'UpdateProjectInput' });
+inputModels.add(zCreateTaskInput, { id: 'CreateTaskInput' });
+inputModels.add(zUpdateTaskInput, { id: 'UpdateTaskInput' });
+
+type Io = 'input' | 'output';
+
+const ref = (id: string) => `#/components/schemas/${id}`;
+
+const jsonSchemaOptions = (io: Io) =>
+  ({ target: 'openapi-3.0', io, uri: ref, unrepresentable: 'throw' }) as const;
+
+// Zod's JSON Schema types and Swagger's SchemaObject don't line up
+// structurally, but with target 'openapi-3.0' the JSON is OpenAPI 3.0.
+type Models = Record<string, SchemaObject>;
+
+/** Every registered model, keyed by name, for `components.schemas`. */
+export function openApiModels(): Models {
+  return {
+    ...(tidy(z.toJSONSchema(responseModels, jsonSchemaOptions('output')).schemas) as Models),
+    ...(tidy(z.toJSONSchema(inputModels, jsonSchemaOptions('input')).schemas) as Models),
+  };
+}
+
+/**
+ * A `$ref` to the schema's model if it is registered, otherwise the schema
+ * inlined. Throws for an unregistered object schema, so a new response or
+ * body type gets a name instead of silently becoming an anonymous blob.
+ */
+export function schemaRef(schema: z.ZodType, io: Io): SchemaObject {
+  const registry = io === 'output' ? responseModels : inputModels;
+  const meta = registry.get(schema);
+  if (meta) return { $ref: ref(meta.id) } as SchemaObject;
+  if (schema instanceof z.ZodObject) {
+    throw new Error(`Register this ${io} schema in common/swagger/models.ts`);
+  }
+  return toOpenApi(schema, io);
+}
+
+/** One schema converted inline (query params, path params). */
+export function toOpenApi(schema: z.ZodType, io: Io): SchemaObject {
+  return tidy(z.toJSONSchema(schema, jsonSchemaOptions(io))) as SchemaObject;
+}
+
+/**
+ * Drops what OpenAPI 3.0 doesn't use or that only adds noise: `$id`/`$schema`,
+ * Zod's long regexes where a `format` already says it (uuid, date-time), and
+ * the ±MAX_SAFE_INTEGER bounds Zod puts on every integer.
+ */
+function tidy(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(tidy);
+  if (value === null || typeof value !== 'object') return value;
+
+  const out: Record<string, unknown> = {};
+  const obj = value as Record<string, unknown>;
+  for (const [key, child] of Object.entries(obj)) {
+    if (key === '$id' || key === '$schema') continue;
+    if (key === 'pattern' && (obj.format === 'uuid' || obj.format === 'date-time')) continue;
+    if (key === 'maximum' && child === Number.MAX_SAFE_INTEGER) continue;
+    if (key === 'minimum' && child === Number.MIN_SAFE_INTEGER) continue;
+    out[key] = tidy(child);
+  }
+  return out;
+}
