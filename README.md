@@ -244,7 +244,8 @@ tokens.
 | `/`               | Dashboard (placeholder)     |
 | `/projects`       | Projects list               |
 | `/projects/:id`   | Project detail              |
-| `/tasks`          | Tasks (placeholder)         |
+| `/tasks`          | Tasks (list or board)       |
+| `/tasks/:id`      | Task detail                 |
 | `/time`           | Time tracking (placeholder) |
 | `/calendar`       | Calendar (placeholder)      |
 | `/github`         | GitHub (placeholder)        |
@@ -258,8 +259,8 @@ tokens.
   Archived), pagination, create and edit dialogs, and archive/restore. "All" means
   everything except archived, matching the API's default.
 - **`/projects/:id`** follows `docs/design/screens/Project.html`: a breadcrumb, the colour
-  ring, the title and an actions menu. Only the Tasks tab exists yet, and it holds a
-  placeholder until the tasks UI. Unknown or malformed ids show "Project not found".
+  ring, the title and an actions menu. Only the Tasks tab works yet; it lists the project's
+  tasks (see Tasks UI). Unknown or malformed ids show "Project not found".
 - **The project panel** (240px, from `Sidebar.html`) sits next to the rail on `/projects/*`
   and `/github`, at 1024px and wider. It lists non-archived projects with a local filter,
   links to the archived ones, and creates new ones. Favourites wait for a favourite flag
@@ -289,6 +290,60 @@ blank when editing keeps the current one.
 **Every list has three states:** a loading skeleton, an empty state, and an error with
 "Try again". There are two empty states: "No projects yet" offers to create one, and
 "No projects match your filters" offers to clear them.
+
+## Tasks UI
+
+- **`/tasks`** follows `docs/design/screens/Tasks.html`:
+  - one card per project, with Google Tasks–style rows: a round checkbox, the title with its
+    notes underneath, chips, and a due pill (coral when overdue, sky for today)
+  - subtasks indented under their parent, and foldable
+  - an always-visible quick-add bar (title, date and project, then Enter)
+  - a full **New task** dialog for every field
+- **Filters** sit in the URL (`?when=&projectId=&priority=&search=`):
+  - The design's pills: **All · Today · Upcoming · Overdue · Completed**. Everything except
+    Completed shows open tasks only.
+  - Search, project and priority sit on a second row. Status is covered by the pills and the board.
+- **List or board.** The board has four columns (To do, In progress, Blocked, Done).
+  - Drag a card to change its status. Pointer only, with a 6px threshold so clicks still work.
+  - On narrow screens the columns scroll sideways.
+  - The choice is a per-browser preference in `localStorage` (`lib/tasks-view.ts`), not part
+    of the URL.
+- **`/tasks/:id`** follows `TaskDetail.html`:
+  - a description card
+  - the subtasks as a checklist, with progress and an inline "+ Add subtask"
+  - a Details panel: status, priority, tags, due date, the estimate against the project
+    budget, and timestamps
+  - Edit and Delete buttons
+  - Start timer, Drive, the time log and the connections arrive with their branches.
+- **The project page's Tasks tab** (`Project.html`) lists that project's open tasks, with an
+  inline "Add a task" and a collapsible "Completed (n)".
+
+**Data:** `useListTasks` (one query, pageSize 100). Subtasks are nested on the client
+(`nestTasks` in `lib/tasks.ts`), so every filter applies to subtasks too. The pills translate
+to API params in `toListParams`:
+
+- **Today:** `dueAfter` / `dueBefore` around the browser's day
+- **Upcoming:** `dueAfter` set to the end of today
+- **Overdue:** `overdueOnly`
+- **Completed:** `status=done`
+
+**Mutations:**
+
+- **Complete and reopen** are optimistic everywhere the task is cached, and completing
+  offers Undo.
+- **Moving a card** on the board is optimistic too.
+- **Rollback:** a failure restores the cache and toasts the error. If a refetch fails while
+  data is on screen, the data stays up with a "Couldn't refresh" banner.
+- **Create, edit and delete** toast on success and on error, then invalidate every
+  `/tasks…` query.
+- **Deleting** a task also deletes its subtasks (FK cascade), and unlinks its time entries.
+
+**The dialog** uses react-hook-form with `zodResolver`, and title and notes reuse the shared
+schemas. A task's project and parent are fixed once it exists, so editing doesn't move it. A
+picked due date is stored as the end of that day, so a task due today isn't overdue until
+midnight.
+
+**The contract can't clear** a due date or an estimate on update. The dialog says so.
 
 ## Environment variables
 
