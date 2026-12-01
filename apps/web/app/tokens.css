@@ -1,0 +1,61 @@
+/* Raoly design tokens — dark theme (v1) */
+:root {
+  /* Surfaces */
+  --raoly-canvas: #0e0e0e;
+  --raoly-surface: #161616; /* cards, nav rail, project panel */
+  --raoly-raised: #1c1c1c; /* stat tiles, buttons, inner rows */
+  --raoly-inner-card: #1e1e1e; /* cards inside cards */
+  --raoly-border: #242424; /* card borders */
+  --raoly-border-strong: #2e2e2e; /* control borders */
+  --raoly-divider: #222222;
+
+  /* Ink */
+  --raoly-ink: #f2f1ec; /* from the logo; also the primary button fill */
+  --raoly-ink-soft: #c9c8c2;
+  --raoly-ink-muted: #a3a29c;
+  --raoly-ink-faint: #908f89;
+
+  /* Signals: text colour on a dark tint of the same hue */
+  --raoly-mint: #8fd4a8;
+  --raoly-mint-tint: #1f3327; /* done, billable, healthy, running */
+  --raoly-butter: #e8c468;
+  --raoly-butter-tint: #332c17; /* in progress, medium, watch */
+  --raoly-coral: #e58a80;
+  --raoly-coral-tint: #3a1f1c; /* urgent, overdue, at risk, stop */
+  --raoly-lilac: #a99be6;
+  --raoly-lilac-tint: #262033; /* review, PRs, tags, GitHub */
+  --raoly-sky: #7fb2e8;
+  --raoly-sky-tint: #1f2a33; /* calendar, low, info */
+  --raoly-orange: #e8a868;
+  --raoly-orange-tint: #3a2a1a; /* high priority */
+
+  /* Heatmap scales (empty -> max) */
+  --raoly-heat-time: #1f1f1f, #2c4a37, #4f8a63, #8fd4a8;
+  --raoly-heat-github: #1f1f1f, #3a3352, #6b5fa8, #a99be6;
+
+  /* Type */
+  --raoly-font-display: 'Outfit', system-ui, sans-serif; /* headings, numbers, timers */
+  --raoly-font-body: 'Inter', system-ui, sans-serif; /* UI + reading */
+
+  /* Radius */
+  --raoly-r-chip-box: 10px;
+  --raoly-r-control: 14px; /* buttons, inputs (12px for small) */
+  --raoly-r-inner: 20px;
+  --raoly-r-card: 24px;
+  --raoly-r-pill: 999px;
+
+  /* Spacing (4px base) */
+  --raoly-s-1: 4px;
+  --raoly-s-2: 8px;
+  --raoly-s-3: 12px;
+  --raoly-s-4: 16px;
+  --raoly-s-5: 20px;
+  --raoly-s-6: 24px;
+  --raoly-s-8: 32px;
+  --raoly-s-12: 48px;
+
+  /* Motion */
+  --raoly-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --raoly-dur-fast: 160ms; /* hover / press */
+  --raoly-dur-base: 240ms; /* cards, drawers (spring in Motion) */
+}
