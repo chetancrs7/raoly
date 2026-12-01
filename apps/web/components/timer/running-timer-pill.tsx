@@ -44,9 +44,15 @@ export function RunningTimerPill() {
         >
           <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-mint" />
           <Link
-            href="/time"
+            href={status.mode === 'pomodoro' ? '/focus' : '/time'}
+            aria-label={status.mode === 'pomodoro' ? 'Open focus mode' : 'Open time tracking'}
             className="flex min-w-0 items-center gap-3 rounded-full outline-none hover:text-ink-soft focus-visible:ring-2 focus-visible:ring-ring"
           >
+            {status.mode === 'pomodoro' && (
+              <span className="rounded-full bg-mint-tint px-2 py-0.5 text-[11px] font-medium text-mint">
+                Pomodoro
+              </span>
+            )}
             <span className="font-display text-lg font-light tabular-nums">
               {formatClock(elapsed)}
             </span>
