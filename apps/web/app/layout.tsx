@@ -1,7 +1,7 @@
 import './globals.css';
 
 import type { Metadata } from 'next';
-import { Inter, Outfit } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -9,10 +9,21 @@ import { cn } from '@/lib/utils';
 import { Providers } from './providers';
 
 // Outfit for headings, numbers and timers; Inter for UI text (docs/design).
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const outfit = Outfit({
-  subsets: ['latin'],
-  weight: ['200', '300', '400', '500', '600'],
+// Self-hosted from the Fontsource packages (variable woff2, Latin subset)
+// instead of next/font/google: builds then never fetch from Google Fonts,
+// which made CI fail whenever that request broke.
+const inter = localFont({
+  src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-inter',
+});
+const outfit = localFont({
+  src: '../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
   variable: '--font-outfit',
 });
 
