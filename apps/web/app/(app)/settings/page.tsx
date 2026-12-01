@@ -13,6 +13,11 @@ const sections = [
     title: 'Phone verification',
     description: 'Add a phone number for OTP sign-in.',
   },
+  {
+    href: '/settings/audit',
+    title: 'Audit log',
+    description: 'Every change to your time entries, newest first.',
+  },
 ];
 
 export default function SettingsPage() {
