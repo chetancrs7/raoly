@@ -6,6 +6,7 @@ import './env';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
 import { Redis } from 'ioredis';
 import { Pool } from 'pg';
@@ -14,6 +15,7 @@ import { AppModule } from './app.module';
 import { auth } from './auth';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { env } from './env';
+import { buildOpenApiDocument } from './swagger';
 
 const logger = new Logger('Bootstrap');
 
@@ -72,6 +74,14 @@ async function bootstrap() {
   // Body parsing for every other Nest route.
   app.useBodyParser('json');
   app.useBodyParser('urlencoded', { extended: true });
+
+  // API docs, dev only: the spec isn't served in production. The committed
+  // openapi.json (pnpm openapi:generate) is built from the same document.
+  if (env.NODE_ENV !== 'production') {
+    SwaggerModule.setup('api/docs', app, buildOpenApiDocument(app), {
+      jsonDocumentUrl: 'api/docs-json',
+    });
+  }
 
   await Promise.all([checkDatabase(), checkRedis()]);
 
