@@ -4,10 +4,12 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth';
 import { ProjectsModule } from './projects';
+import { RedisModule } from './redis';
 import { TasksModule } from './tasks';
+import { TimeEntriesModule } from './time-entries';
 
 @Module({
-  imports: [AuthModule, ProjectsModule, TasksModule],
+  imports: [RedisModule, AuthModule, ProjectsModule, TasksModule, TimeEntriesModule],
   controllers: [AppController],
   providers: [AppService],
 })
