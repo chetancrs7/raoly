@@ -1,13 +1,15 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { ProjectPanel } from '@/components/projects/project-panel';
 import { Sidebar } from '@/components/sidebar';
 import { getServerSession } from '@/lib/session';
 
 /**
- * The signed-in shell: icon rail + content. Every route in (app) requires a
- * session. The redirect happens on the server, so signed-out browsers never
- * receive the shell's HTML. (This is UX; the API enforces auth itself.)
+ * The signed-in shell: icon rail, the project panel on project pages, then
+ * the page. Every route in (app) requires a session. The redirect happens on
+ * the server, so signed-out browsers never receive the shell's HTML. (This
+ * is UX; the API enforces auth itself.)
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await getServerSession();
@@ -22,6 +24,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div className="sticky top-0 hidden h-screen shrink-0 py-4 pl-4 sm:block">
         <Sidebar user={{ name, email }} />
       </div>
+      {/* Only on /projects/* and /github (renders nothing elsewhere). */}
+      <ProjectPanel />
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-12">{children}</main>
     </div>
   );
