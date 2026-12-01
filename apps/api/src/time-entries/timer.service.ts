@@ -13,6 +13,7 @@ import { type ActiveTimer, TimerRepository } from './timer.repository';
 
 const STOPPED: TimerStatus = {
   running: false,
+  mode: null,
   projectId: null,
   taskId: null,
   description: null,
@@ -22,8 +23,9 @@ const STOPPED: TimerStatus = {
 
 /**
  * The running timer lives in Redis until it is stopped, which turns it into a
- * `source: 'timer'` time entry. One timer per user; starting again returns
- * the one already running.
+ * time entry whose source is the timer's mode (`timer` or `pomodoro`). One
+ * timer per user; starting again returns the one already running, whatever
+ * its mode.
  */
 @Injectable()
 export class TimerService {
@@ -42,6 +44,7 @@ export class TimerService {
   async start(userId: string, input: StartTimerInput): Promise<TimerStartResult> {
     await this.entries.assertProjectAndTask(userId, input.projectId, input.taskId);
     const { timer, alreadyRunning } = await this.repo.startIfAbsent(userId, {
+      mode: input.mode,
       projectId: input.projectId,
       taskId: input.taskId ?? null,
       description: input.description ?? null,
@@ -64,7 +67,7 @@ export class TimerService {
 
     try {
       return await this.entries.create(userId, {
-        mode: 'timer',
+        mode: timer.mode,
         projectId: timer.projectId,
         // The task may have been deleted while the timer ran: keep the time,
         // log it to the project.
@@ -96,6 +99,7 @@ function toStatus(timer: ActiveTimer): TimerStatus {
   const elapsedMs = Date.now() - new Date(timer.startedAt).getTime();
   return {
     running: true,
+    mode: timer.mode,
     projectId: timer.projectId,
     taskId: timer.taskId,
     description: timer.description,

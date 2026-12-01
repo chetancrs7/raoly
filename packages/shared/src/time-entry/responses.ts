@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { zId, zIsoDateTime, zPaginated } from '../common';
 import { zTimeEntrySource } from '../enums/time-entry';
-import { zTimeEntrySummaryGroup } from './schemas';
+import { zTimeEntrySummaryGroup, zTimerMode } from './schemas';
 
 export const zTimeEntry = z.object({
   id: zId,
@@ -52,6 +52,8 @@ export type TimeEntrySummary = z.infer<typeof zTimeEntrySummary>;
  */
 export const zTimerStatus = z.object({
   running: z.boolean(),
+  /** What stopping saves the entry as. Null when nothing is running. */
+  mode: zTimerMode.nullable(),
   projectId: zId.nullable(),
   taskId: zId.nullable(),
   description: z.string().nullable(),
@@ -66,3 +68,18 @@ export const zTimerStartResult = z.object({
   alreadyRunning: z.boolean(),
 });
 export type TimerStartResult = z.infer<typeof zTimerStartResult>;
+
+/**
+ * Pomodoro counts for the focus screen. No endpoint returns this: the web app
+ * derives it from the last 30 days of `source: 'pomodoro'` entries.
+ */
+export const zPomodoroStats = z.object({
+  todayCount: z.number().int().nonnegative(),
+  weekCount: z.number().int().nonnegative(),
+  /** Minutes focused today. */
+  todayMinutes: z.number().int().nonnegative(),
+  /** Consecutive local days with a pomodoro, ending today (or yesterday). */
+  streakDays: z.number().int().nonnegative(),
+  lastPomodoroAt: zIsoDateTime.nullable(),
+});
+export type PomodoroStats = z.infer<typeof zPomodoroStats>;

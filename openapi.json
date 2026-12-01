@@ -2195,6 +2195,14 @@
           "running": {
             "type": "boolean"
           },
+          "mode": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "timer",
+              "pomodoro"
+            ]
+          },
           "projectId": {
             "nullable": true,
             "type": "string",
@@ -2221,6 +2229,7 @@
         },
         "required": [
           "running",
+          "mode",
           "projectId",
           "taskId",
           "description",
@@ -2634,6 +2643,14 @@
           "description": {
             "type": "string",
             "maxLength": 2000
+          },
+          "mode": {
+            "default": "timer",
+            "type": "string",
+            "enum": [
+              "timer",
+              "pomodoro"
+            ]
           }
         },
         "required": [
