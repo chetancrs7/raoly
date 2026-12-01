@@ -242,7 +242,8 @@ tokens.
 | Route             | Page                        |
 | ----------------- | --------------------------- |
 | `/`               | Dashboard (placeholder)     |
-| `/projects`       | Projects (placeholder)      |
+| `/projects`       | Projects list               |
+| `/projects/:id`   | Project detail              |
 | `/tasks`          | Tasks (placeholder)         |
 | `/time`           | Time tracking (placeholder) |
 | `/calendar`       | Calendar (placeholder)      |
@@ -250,6 +251,44 @@ tokens.
 | `/settings`       | Settings index              |
 | `/settings/phone` | Phone verification          |
 | `/login`          | Sign in (outside the shell) |
+
+## Projects UI
+
+- **`/projects`** is a card grid. It has search, a status filter (All · Active · Completed ·
+  Archived), pagination, create and edit dialogs, and archive/restore. "All" means
+  everything except archived, matching the API's default.
+- **`/projects/:id`** follows `docs/design/screens/Project.html`: a breadcrumb, the colour
+  ring, the title and an actions menu. Only the Tasks tab exists yet, and it holds a
+  placeholder until the tasks UI. Unknown or malformed ids show "Project not found".
+- **The project panel** (240px, from `Sidebar.html`) sits next to the rail on `/projects/*`
+  and `/github`, at 1024px and wider. It lists non-archived projects with a local filter,
+  links to the archived ones, and creates new ones. Favourites wait for a favourite flag
+  in the API.
+
+**Data:** components call the generated hooks from `@pm/api-client` (`useListProjects`,
+`useGetProject`, `useCreateProject`, `useUpdateProject`, `useArchiveProject`,
+`useRestoreProject`).
+
+**Filters live in the URL** (`?status=archived&search=web&page=2`), so a filtered view
+survives refresh and back/forward, and can be bookmarked. Search writes to the URL 300ms
+after typing stops. Changing a filter goes back to page 1.
+
+**Mutations:**
+
+- Each one shows a toast on success and on error. Errors are worded by `getErrorMessage`
+  (`lib/api-error.ts`), which adds the per-field details from the `ApiError` envelope.
+- On success they invalidate the list queries, and the project's own query where there
+  is one, rather than writing to the cache. That keeps filters, sorting and totals right.
+- Archive and restore aren't optimistic: they wait for the API.
+
+**Forms** use react-hook-form with `zodResolver`. Name, description and colour reuse the
+`@pm/shared` field schemas, so the client checks what the API validates. The budget is
+entered in hours and sent as minutes. The contract can't clear a budget, so leaving it
+blank when editing keeps the current one.
+
+**Every list has three states:** a loading skeleton, an empty state, and an error with
+"Try again". There are two empty states: "No projects yet" offers to create one, and
+"No projects match your filters" offers to clear them.
 
 ## Environment variables
 
