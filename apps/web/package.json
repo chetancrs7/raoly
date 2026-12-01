@@ -12,8 +12,10 @@
     "clean": "node -e \"for (const d of ['.next','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@pm/api-client": "workspace:*",
     "@pm/env": "workspace:*",
     "@pm/shared": "workspace:*",
+    "@tanstack/react-query": "5.107.1",
     "better-auth": "1.7.29",
     "firebase": "13.4.0",
     "next": "15.5.29",
