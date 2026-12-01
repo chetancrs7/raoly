@@ -309,7 +309,7 @@ tokens.
 | `/projects/:id`   | Project detail              |
 | `/tasks`          | Tasks (list or board)       |
 | `/tasks/:id`      | Task detail                 |
-| `/time`           | Time tracking (placeholder) |
+| `/time`           | Time tracking               |
 | `/calendar`       | Calendar (placeholder)      |
 | `/github`         | GitHub (placeholder)        |
 | `/settings`       | Settings index              |
@@ -407,6 +407,47 @@ picked due date is stored as the end of that day, so a task due today isn't over
 midnight.
 
 **The contract can't clear** a due date or an estimate on update. The dialog says so.
+
+## Time tracking UI
+
+`/time` follows `docs/design/screens/Time.html`, top to bottom:
+
+- **The timer card.**
+  - **Idle:** shows `00:00:00`. Pick **1. a project**, add **2. a description**, set Billable
+    and an optional task, then **Start timer**.
+  - **Running:** shows "Running since HH:mm", a live `HH:MM:SS` clock and a coral **Stop
+    timer**. The project and task are fixed once a timer starts (`POST /timers/start` takes
+    them, and nothing edits a running timer). The description and Billable can still be
+    changed: they are kept as a draft (`components/timer/timer-draft.ts`, in
+    `localStorage`) and written to the entry with a `PATCH` right after Stop, whichever Stop
+    button is used. Without that, timer entries would always be billable.
+- **This week:** a billable vs non-billable bar per local day, Monday to Sunday, plus
+  **By project**. Totals come from `GET /time-entries/summary`. The day bars are built from
+  the week's entries, because the summary's day buckets are UTC.
+- **Entries:** grouped by local day, newest first, each day with its total. Each row has the
+  time range, the project ring, the task or project, the note, chips (Edited, Pomodoro,
+  Billable / Non-billable), the duration, and a menu with Edit and Delete.
+  - **Filters** are in the URL: `?project=&from=YYYY-MM-DD&to=YYYY-MM-DD&billable=true&page=`.
+    Without a range, the list shows this month. The range picker has presets (this week,
+    last 7 days, this month, last 30 days) or takes two clicks on the calendar.
+  - **Manual entry / Edit** is one dialog: project and task (fixed when editing), a native
+    date and start time, the duration, the description and Billable. The duration accepts
+    `1h 30m`, `1.5h`, `90` or `1:30` (`parseDuration` in `lib/time-format.ts`), up to 24h,
+    and shows the parsed value as you type.
+
+**The running timer everywhere else:**
+
+- A floating pill on every page except `/time`, with the live clock, project, description
+  and Stop. It slides in and out with Motion.
+- A mint dot on the rail's Time tracking icon.
+
+All of these read one cached `GET /timers/current`, polled every 15s and on window focus.
+The clock ticks every second from the server's `elapsedSeconds` plus the time since that
+response arrived, so it never drifts and snaps to the server on each poll. Starting while
+another timer runs shows that timer (`alreadyRunning`).
+
+**Invalidation:** every time mutation refetches every `/time-entries…` and `/timers…`
+query, so the timer, chart, By project and list all update together.
 
 ## Environment variables
 
