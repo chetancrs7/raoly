@@ -23,9 +23,12 @@ export function ApiZodResponse(options: {
   );
 }
 
-/** The request body, described by the schema the route validates against. */
-export function ApiZodBody(schema: z.ZodType) {
-  return ApiBody({ required: true, schema: schemaRef(schema, 'input') });
+/**
+ * The request body, described by the schema the route validates against.
+ * `required: false` for a body the client may leave out entirely.
+ */
+export function ApiZodBody(schema: z.ZodType, { required = true }: { required?: boolean } = {}) {
+  return ApiBody({ required, schema: schemaRef(schema, 'input') });
 }
 
 /**

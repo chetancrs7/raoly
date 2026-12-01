@@ -1,0 +1,86 @@
+'use client';
+
+import { useId } from 'react';
+import { toast } from 'sonner';
+
+import { NativeSelect } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
+import {
+  IDLE_THRESHOLDS,
+  type IdleThreshold,
+  type TimerSettings,
+  useTimerSettings,
+  writeTimerSettings,
+} from '@/lib/timer-settings';
+import { cn } from '@/lib/utils';
+
+/**
+ * Settings.html card with switch rows: idle detection on/off and after how
+ * long. Saved per device, as soon as it changes.
+ */
+export function IdleSettingsCard() {
+  const settings = useTimerSettings();
+  const ids = { enabled: useId(), threshold: useId() };
+
+  function update(patch: Partial<TimerSettings>, message: string) {
+    writeTimerSettings({ ...settings, ...patch });
+    toast.success(message);
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
+      <div>
+        <h2 className="font-display text-base font-medium">Idle detection</h2>
+        <p className="mt-1 text-[13px] text-ink-muted">
+          If a timer runs while you’re away, you’ll be asked what to log. Saved on this device.
+        </p>
+      </div>
+
+      <div className="flex items-center gap-3 border-t border-divider pt-3">
+        <label htmlFor={ids.enabled} className="flex-1 cursor-pointer">
+          <span className="block text-sm">Ask when I’m idle</span>
+          <span className="block text-xs text-ink-faint">
+            Only while a timer or pomodoro is running
+          </span>
+        </label>
+        <Switch
+          id={ids.enabled}
+          checked={settings.idleDetectionEnabled}
+          onCheckedChange={(on) => {
+            update({ idleDetectionEnabled: on }, on ? 'Idle detection on' : 'Idle detection off');
+          }}
+        />
+      </div>
+
+      <div
+        className={cn(
+          'flex items-center gap-3 border-t border-divider pt-3',
+          !settings.idleDetectionEnabled && 'opacity-50',
+        )}
+      >
+        <label htmlFor={ids.threshold} className="flex-1">
+          <span className="block text-sm">Consider me idle after</span>
+          <span className="block text-xs text-ink-faint">
+            No mouse, keyboard or scrolling in any tab
+          </span>
+        </label>
+        <NativeSelect
+          id={ids.threshold}
+          value={String(settings.idleThresholdMinutes)}
+          disabled={!settings.idleDetectionEnabled}
+          onChange={(e) => {
+            const minutes = Number(e.target.value) as IdleThreshold;
+            update({ idleThresholdMinutes: minutes }, `Idle after ${String(minutes)} minutes`);
+          }}
+          className="w-36"
+        >
+          {IDLE_THRESHOLDS.map((n) => (
+            <option key={n} value={n}>
+              {n} minutes
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+    </section>
+  );
+}

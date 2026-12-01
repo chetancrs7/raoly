@@ -2,10 +2,12 @@ import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type StartTimerInput,
+  type StopTimerInput,
   type TimeEntry,
   type TimerStartResult,
   type TimerStatus,
   zStartTimerInput,
+  zStopTimerInput,
   zTimeEntry,
   zTimerStartResult,
   zTimerStatus,
@@ -15,6 +17,9 @@ import { CurrentUser } from '../auth';
 import { zodBody } from '../common/pipes/zod-validation.pipe';
 import { ApiErrorResponses, ApiZodBody, ApiZodResponse } from '../common/swagger';
 import { TimerService } from './timer.service';
+
+/** An empty request body arrives as undefined: treat it as `{}`. */
+const zStopBody = zStopTimerInput.optional().transform((v) => v ?? {});
 
 @ApiTags('timers')
 @ApiErrorResponses(401)
@@ -52,16 +57,24 @@ export class TimerController {
     return this.service.start(userId, input);
   }
 
-  /** 201: stopping creates the time entry. 404 if no timer is running. */
+  /**
+   * 201: stopping creates the time entry. 404 if no timer is running, 409 if
+   * `endedAt` doesn't fit the timer (the timer then keeps running). The body
+   * is optional: no body means "now", exactly as before it existed.
+   */
   @Post('stop')
   @HttpCode(201)
   @ApiOperation({
     operationId: 'stopTimer',
-    summary: 'Stop the running timer and save it as a time entry',
+    summary: 'Stop the running timer (now, or at endedAt) and save it as a time entry',
   })
+  @ApiZodBody(zStopTimerInput, { required: false })
   @ApiZodResponse({ status: 201, description: 'Created time entry', schema: zTimeEntry })
-  @ApiErrorResponses(404)
-  stop(@CurrentUser('id') userId: string): Promise<TimeEntry> {
-    return this.service.stop(userId);
+  @ApiErrorResponses(400, 404, 409)
+  stop(
+    @CurrentUser('id') userId: string,
+    @Body(zodBody(zStopBody)) input: StopTimerInput,
+  ): Promise<TimeEntry> {
+    return this.service.stop(userId, input);
   }
 }

@@ -21,7 +21,14 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { ApiError, StartTimerInput, TimeEntry, TimerStartResult, TimerStatus } from '../model';
+import type {
+  ApiError,
+  StartTimerInput,
+  StopTimerInput,
+  TimeEntry,
+  TimerStartResult,
+  TimerStatus,
+} from '../model';
 
 import { customFetch } from '../../http-client';
 
@@ -268,23 +275,36 @@ export const getStopTimerUrl = () => {
 };
 
 /**
- * @summary Stop the running timer and save it as a time entry
+ * @summary Stop the running timer (now, or at endedAt) and save it as a time entry
  */
 export const stopTimer = async (
+  stopTimerInput?: StopTimerInput,
   options?: Parameters<typeof customFetch>[1],
 ): Promise<TimeEntry> => {
   return customFetch<TimeEntry>(getStopTimerUrl(), {
     ...options,
     method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stopTimerInput),
   });
 };
 
 export const getStopTimerMutationKey = () => ['stopTimer'] as const;
 
 export const getStopTimerMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof stopTimer>>, TError, void, TContext>;
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stopTimer>>,
+    TError,
+    StopTimerMutationVariables,
+    TContext
+  >;
   request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<Awaited<ReturnType<typeof stopTimer>>, TError, void, TContext> => {
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof stopTimer>>,
+  TError,
+  StopTimerMutationVariables,
+  TContext
+> => {
   const mutationKey = getStopTimerMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
@@ -292,24 +312,40 @@ export const getStopTimerMutationOptions = <TError = ApiError, TContext = unknow
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof stopTimer>>, void> = () => {
-    return stopTimer(requestOptions);
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof stopTimer>>,
+    StopTimerMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return stopTimer(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
 export type StopTimerMutationResult = NonNullable<Awaited<ReturnType<typeof stopTimer>>>;
-
+export type StopTimerMutationBody = StopTimerInput | undefined;
 export type StopTimerMutationError = ApiError;
+export type StopTimerMutationVariables = { data?: StopTimerInput };
 
-/** @summary Stop the running timer and save it as a time entry */
+/** @summary Stop the running timer (now, or at endedAt) and save it as a time entry */
 export const useStopTimer = <TError = ApiError, TContext = unknown>(
   options?: {
-    mutation?: UseMutationOptions<Awaited<ReturnType<typeof stopTimer>>, TError, void, TContext>;
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof stopTimer>>,
+      TError,
+      StopTimerMutationVariables,
+      TContext
+    >;
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof stopTimer>>, TError, void, TContext> => {
+): UseMutationResult<
+  Awaited<ReturnType<typeof stopTimer>>,
+  TError,
+  StopTimerMutationVariables,
+  TContext
+> => {
   return useMutation(getStopTimerMutationOptions(options), queryClient);
 };

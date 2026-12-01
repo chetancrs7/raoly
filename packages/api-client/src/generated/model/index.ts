@@ -30,6 +30,7 @@ export * from './projectList';
 export * from './projectStatus';
 export * from './startTimerInput';
 export * from './startTimerInputMode';
+export * from './stopTimerInput';
 export * from './task';
 export * from './taskList';
 export * from './taskPriority';

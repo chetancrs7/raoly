@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
 import { ProjectPanel } from '@/components/projects/project-panel';
 import { Sidebar } from '@/components/sidebar';
+import { IdleDetection } from '@/components/timer/idle-detection';
 import { RunningTimerPill } from '@/components/timer/running-timer-pill';
 import { getServerSession } from '@/lib/session';
 
@@ -33,6 +34,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <RunningTimerPill />
       {/* Ends a pomodoro (and its break) on time, whichever page is open. */}
       <PomodoroWatcher />
+      {/* "Still working?" when a timer runs with no activity. */}
+      <IdleDetection />
     </div>
   );
 }

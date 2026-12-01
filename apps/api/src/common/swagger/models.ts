@@ -7,6 +7,7 @@ import {
   zProject,
   zProjectList,
   zStartTimerInput,
+  zStopTimerInput,
   zTask,
   zTaskList,
   zTaskTree,
@@ -54,6 +55,7 @@ inputModels.add(zUpdateTaskInput, { id: 'UpdateTaskInput' });
 inputModels.add(zCreateTimeEntryInput, { id: 'CreateTimeEntryInput' });
 inputModels.add(zUpdateTimeEntryInput, { id: 'UpdateTimeEntryInput' });
 inputModels.add(zStartTimerInput, { id: 'StartTimerInput' });
+inputModels.add(zStopTimerInput, { id: 'StopTimerInput' });
 
 type Io = 'input' | 'output';
 
