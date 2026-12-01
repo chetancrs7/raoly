@@ -14,8 +14,7 @@ import {
   startOfWeek,
   subDays,
 } from 'date-fns';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
-import Link from 'next/link';
+import { CalendarDays, Plus, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
@@ -25,6 +24,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
+import { UrlPagination } from '@/components/url-pagination';
 import { getErrorMessage } from '@/lib/api-error';
 import { formatDayHeader, formatDuration, localDayKey } from '@/lib/time-format';
 
@@ -154,10 +154,11 @@ export function TimeEntries() {
       ))}
 
       {entries.data && entries.data.totalPages > 1 && (
-        <Pagination
+        <UrlPagination
           page={entries.data.page}
           totalPages={entries.data.totalPages}
           total={entries.data.total}
+          noun="entries"
         />
       )}
 
@@ -286,56 +287,6 @@ function EntryFilters() {
         </Button>
       )}
     </div>
-  );
-}
-
-function Pagination({
-  page,
-  totalPages,
-  total,
-}: {
-  page: number;
-  totalPages: number;
-  total: number;
-}) {
-  const sp = useSearchParams();
-  const href = (p: number) => {
-    const params = new URLSearchParams(sp.toString());
-    if (p <= 1) params.delete('page');
-    else params.set('page', String(p));
-    const qs = params.toString();
-    return qs ? `/time?${qs}` : '/time';
-  };
-  return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-4 pt-2">
-      <p className="text-xs text-ink-muted">
-        Page {page} of {totalPages} · {total} entries
-      </p>
-      <div className="flex gap-2">
-        {page > 1 ? (
-          <Button variant="secondary" size="icon-sm" asChild>
-            <Link href={href(page - 1)} aria-label="Previous page" scroll={false}>
-              <ChevronLeft strokeWidth={1.6} aria-hidden />
-            </Link>
-          </Button>
-        ) : (
-          <Button variant="secondary" size="icon-sm" disabled aria-label="Previous page">
-            <ChevronLeft strokeWidth={1.6} aria-hidden />
-          </Button>
-        )}
-        {page < totalPages ? (
-          <Button variant="secondary" size="icon-sm" asChild>
-            <Link href={href(page + 1)} aria-label="Next page" scroll={false}>
-              <ChevronRight strokeWidth={1.6} aria-hidden />
-            </Link>
-          </Button>
-        ) : (
-          <Button variant="secondary" size="icon-sm" disabled aria-label="Next page">
-            <ChevronRight strokeWidth={1.6} aria-hidden />
-          </Button>
-        )}
-      </div>
-    </nav>
   );
 }
 

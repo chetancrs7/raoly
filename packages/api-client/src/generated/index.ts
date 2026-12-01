@@ -1,3 +1,4 @@
+export * from './audit-log/audit-log';
 export * from './projects/projects';
 export * from './tasks/tasks';
 export * from './time-entries/time-entries';

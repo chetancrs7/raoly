@@ -1,6 +1,8 @@
 import type { SchemaObject } from '@nestjs/swagger';
 import {
   zApiError,
+  zAuditLogEntry,
+  zAuditLogPage,
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
@@ -45,6 +47,8 @@ responseModels.add(zTimeEntrySummaryBucket, { id: 'TimeEntrySummaryBucket' });
 responseModels.add(zTimeEntrySummary, { id: 'TimeEntrySummary' });
 responseModels.add(zTimerStatus, { id: 'TimerStatus' });
 responseModels.add(zTimerStartResult, { id: 'TimerStartResult' });
+responseModels.add(zAuditLogEntry, { id: 'AuditLogEntry' });
+responseModels.add(zAuditLogPage, { id: 'AuditLogPage' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
