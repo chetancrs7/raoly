@@ -42,13 +42,23 @@ export const zCreateTimeEntryInput = z.discriminatedUnion('mode', [
 ]);
 export type CreateTimeEntryInput = z.infer<typeof zCreateTimeEntryInput>;
 
-export const zUpdateTimeEntryInput = z.object({
-  description: z.string().trim().max(2000).nullable().optional(),
-  isBillable: z.boolean().optional(),
-  startedAt: zIsoDateTime.optional(),
-  endedAt: zIsoDateTime.optional(),
-  durationMinutes: z.number().int().positive().max(MAX_ENTRY_MINUTES).optional(),
-});
+/**
+ * Partial update. The end of an entry is set either by `endedAt` or by
+ * `durationMinutes`, never both; the server keeps start, end and duration
+ * consistent (changing only `startedAt` moves the entry, keeping its length).
+ */
+export const zUpdateTimeEntryInput = z
+  .object({
+    description: z.string().trim().max(2000).nullable().optional(),
+    isBillable: z.boolean().optional(),
+    startedAt: zIsoDateTime.optional(),
+    endedAt: zIsoDateTime.optional(),
+    durationMinutes: z.number().int().positive().max(MAX_ENTRY_MINUTES).optional(),
+  })
+  .refine((v) => v.endedAt === undefined || v.durationMinutes === undefined, {
+    error: 'Send endedAt or durationMinutes, not both',
+    path: ['durationMinutes'],
+  });
 export type UpdateTimeEntryInput = z.infer<typeof zUpdateTimeEntryInput>;
 
 export const zTimeEntryFilter = z.object({
@@ -61,3 +71,31 @@ export const zTimeEntryFilter = z.object({
   billableOnly: z.stringbool().optional(),
 });
 export type TimeEntryFilter = z.infer<typeof zTimeEntryFilter>;
+
+export const TIME_ENTRY_SUMMARY_GROUPS = ['project', 'day', 'source'] as const;
+export const zTimeEntrySummaryGroup = z.enum(TIME_ENTRY_SUMMARY_GROUPS);
+export type TimeEntrySummaryGroup = z.infer<typeof zTimeEntrySummaryGroup>;
+
+/**
+ * GET /time-entries/summary. Entries count when `from <= startedAt <= to`.
+ * `day` buckets are UTC calendar days.
+ */
+export const zTimeEntrySummaryQuery = z
+  .object({
+    from: zIsoDateTime,
+    to: zIsoDateTime,
+    groupBy: zTimeEntrySummaryGroup.default('project'),
+  })
+  .refine((q) => new Date(q.from) <= new Date(q.to), {
+    error: 'Must not be after `to`',
+    path: ['from'],
+  });
+export type TimeEntrySummaryQuery = z.infer<typeof zTimeEntrySummaryQuery>;
+
+/** POST /timers/start. One running timer per user. */
+export const zStartTimerInput = z.object({
+  projectId: zId,
+  taskId: zId.optional(),
+  description: z.string().trim().max(2000).optional(),
+});
+export type StartTimerInput = z.infer<typeof zStartTimerInput>;
