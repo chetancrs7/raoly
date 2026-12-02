@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { TaskGoogleTasksStatus } from '@/components/google-tasks/google-tasks-indicators';
 import { formatBudget } from '@/components/projects/project-dot';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -410,6 +411,11 @@ function DetailsPanel({ task, project }: { task: Task; project: Project | undefi
         <Link href={`/projects/${task.projectId}`} className="truncate hover:underline">
           {project?.name ?? '…'}
         </Link>
+      </Prop>
+      <div className="my-3 h-px bg-border" />
+      <h2 className="mb-2 font-display text-base font-medium">Connections</h2>
+      <Prop label="Google Tasks">
+        <TaskGoogleTasksStatus task={task} project={project} />
       </Prop>
       <div className="my-3 h-px bg-border" />
       <p className="text-xs text-ink-muted">
