@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {/* Only on /projects/* and /github (renders nothing elsewhere). */}
       <ProjectPanel />
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pt-6 pb-24">{children}</main>
-      {/* A running timer stays in view on every page but /time. */}
+      {/* A running timer stays in view on every page but / and /time. */}
       <RunningTimerPill />
       {/* Ends a pomodoro (and its break) on time, whichever page is open. */}
       <PomodoroWatcher />

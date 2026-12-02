@@ -313,7 +313,7 @@ tokens.
 
 | Route             | Page                        |
 | ----------------- | --------------------------- |
-| `/`               | Dashboard (placeholder)     |
+| `/`               | Dashboard                   |
 | `/projects`       | Projects list               |
 | `/projects/:id`   | Project detail              |
 | `/tasks`          | Tasks (list or board)       |
@@ -323,6 +323,7 @@ tokens.
 | `/github`         | GitHub (placeholder)        |
 | `/settings`       | Settings index              |
 | `/settings/phone` | Phone verification          |
+| `/settings/audit` | Audit log                   |
 | `/login`          | Sign in (outside the shell) |
 
 ## Projects UI
@@ -446,8 +447,8 @@ midnight.
 
 **The running timer everywhere else:**
 
-- A floating pill on every page except `/time`, with the live clock, project, description
-  and Stop. It slides in and out with Motion.
+- A floating pill on every page except `/time` and the dashboard (both have a timer card),
+  with the live clock, project, description and Stop. It slides in and out with Motion.
 - A mint dot on the rail's Time tracking icon.
 
 All of these read one cached `GET /timers/current`, polled every 15s and on window focus.
@@ -521,6 +522,39 @@ signed-in layouts, so `/focus` too):
 
 Detection is deliberately client-only: there is no server-side auto-stop, because a long
 meeting or time thinking away from the keyboard is still work. The prompt lets you decide.
+
+## Dashboard
+
+`/` follows `docs/design/screens/Main.html`, built from data that already exists (no new
+endpoints):
+
+- **Header:** today's date and a greeting by the browser's clock, with your first name, then
+  **Log time** and **New task** (the existing manual entry and task dialogs).
+- **Timer:** a ring with the live clock that fills once an hour, the project and description,
+  then **Stop timer** and **Focus mode**. Idle, **Start timer** opens a dialog with the same
+  fields as the `/time` card (both use `useStartTimerForm`).
+- **Today:** four tiles:
+  - **Tracked:** today's total, plus this week's.
+  - **Billable:** billable time and its share.
+  - **Pomodoros:** today's count and the streak.
+  - **Tasks done:** tasks completed today, and how many due ones are left.
+- **Due today:** open tasks due today and overdue ones ("Overdue 3d"), soonest first, with
+  the round checkbox to complete them. Up to six, then a link to the rest.
+- **Coming up** and **Recent activity** sit where the design has the Calendar, until Google
+  Calendar arrives (Branch 28). Coming up lists the next open tasks after today. Recent
+  activity is the `/time` audit card.
+- **Tracked time — last 12 months:** one square per day, shaded by hours (none, under 2h,
+  under 4h, 4h or more), with the year's total and billable share. It reads
+  `GET /time-entries/summary?groupBy=day`, whose days are UTC, so an entry started near
+  midnight can land on the neighbouring square. The GitHub heatmap joins it in Branch 39.
+
+**Every widget is independent.** Each card is a `WidgetShell` (`components/widget-shell.tsx`)
+with its own loading skeleton, error message with Retry, and empty state. A failing request
+only empties its own card. Dates come from the browser clock, so "today" is your day, and the
+cards render after mount to avoid server/browser time zone mismatches.
+
+**Not here yet:** Search / ⌘K (Branch 49), Calendar (Branch 28), GitHub contributions
+(Branch 39), project health (Branch 48).
 
 ## Audit log
 

@@ -1,24 +1,23 @@
 'use client';
 
-import { useGetTask, useListProjects, useStartTimer } from '@pm/api-client';
+import { useGetTask, useListProjects } from '@pm/api-client';
 import type { TimerStatus } from '@pm/shared';
 import { format, parseISO } from 'date-fns';
 import { Play, Square } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
-import { toast } from 'sonner';
+import { useId, useState } from 'react';
 
 import { ProjectDot } from '@/components/projects/project-dot';
-import { rememberedProject, rememberProject } from '@/components/tasks/last-project';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 import { formatClock } from '@/lib/time-format';
-import { cn } from '@/lib/utils';
 
+import { BillableToggle } from './billable-toggle';
 import { TaskSelect } from './task-select';
 import { readDraft, writeDraft } from './timer-draft';
-import { useCurrentTimer, useElapsed, useInvalidateTime, useStopRunningTimer } from './use-timer';
+import { useStartTimerForm } from './use-start-timer-form';
+import { useCurrentTimer, useElapsed, useStopRunningTimer } from './use-timer';
 
 /**
  * The big timer card from Time.html. Idle: 00:00:00, the project, work
@@ -57,51 +56,19 @@ export function TimerCard() {
 
 function IdleCard() {
   const ids = { project: useId(), description: useId(), billable: useId(), task: useId() };
-  const projects = useListProjects({ pageSize: 100 });
-  const start = useStartTimer();
-  const invalidate = useInvalidateTime();
-  const [projectId, setProjectId] = useState('');
-  const [taskId, setTaskId] = useState('');
-  const [description, setDescription] = useState('');
-  const [isBillable, setIsBillable] = useState(true);
-
-  // Start from the last project used, if it still exists.
-  const items = projects.data?.items ?? [];
-  useEffect(() => {
-    if (projectId || items.length === 0) return;
-    const remembered = rememberedProject();
-    setProjectId(
-      items.some((p) => p.id === remembered) ? (remembered ?? '') : (items[0]?.id ?? ''),
-    );
-  }, [items, projectId]);
-
-  async function onStart() {
-    if (!projectId) {
-      toast.error('Pick a project first');
-      return;
-    }
-    try {
-      const { status, alreadyRunning } = await start.mutateAsync({
-        data: {
-          projectId,
-          taskId: taskId || undefined,
-          description: description.trim() || undefined,
-        },
-      });
-      if (alreadyRunning) {
-        toast.info('A timer was already running — showing that one');
-      } else if (status.startedAt) {
-        writeDraft({ startedAt: status.startedAt, description: description.trim(), isBillable });
-        rememberProject(projectId);
-        setDescription('');
-        setTaskId('');
-      }
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      await invalidate();
-    }
-  }
+  const form = useStartTimerForm();
+  const {
+    projects: items,
+    projectsPending,
+    projectId,
+    setProjectId,
+    taskId,
+    setTaskId,
+    description,
+    setDescription,
+    isBillable,
+    setIsBillable,
+  } = form;
 
   return (
     <section className="flex flex-col items-center gap-6 rounded-card border border-border bg-surface px-6 py-10 text-center">
@@ -122,12 +89,11 @@ function IdleCard() {
             value={projectId}
             onChange={(e) => {
               setProjectId(e.target.value);
-              setTaskId('');
             }}
-            disabled={projects.isPending}
+            disabled={projectsPending}
           >
             {items.length === 0 && (
-              <option value="">{projects.isPending ? 'Loading…' : 'No projects yet'}</option>
+              <option value="">{projectsPending ? 'Loading…' : 'No projects yet'}</option>
             )}
             {items.map((p) => (
               <option key={p.id} value={p.id}>
@@ -164,12 +130,12 @@ function IdleCard() {
 
       <button
         type="button"
-        onClick={() => void onStart()}
-        disabled={start.isPending || !projectId}
+        onClick={() => void form.start()}
+        disabled={form.pending || !projectId}
         className="inline-flex h-[72px] items-center gap-3.5 rounded-full bg-ink px-11 font-display text-xl font-semibold text-canvas transition-colors duration-160 ease-raoly hover:bg-ink/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
       >
         <Play className="size-[22px] fill-current" aria-hidden />
-        {start.isPending ? 'Starting…' : 'Start timer'}
+        {form.pending ? 'Starting…' : 'Start timer'}
       </button>
       <p className="text-[13px] text-ink-muted">
         One active timer at a time · saved as an entry when you stop.
@@ -276,31 +242,6 @@ function RunningCard({ status, elapsed }: { status: TimerStatus; elapsed: number
         </span>
       </div>
     </section>
-  );
-}
-
-function BillableToggle({
-  id,
-  checked,
-  onChange,
-}: {
-  id: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label htmlFor={id} className="flex cursor-pointer items-center gap-2 text-ink">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => {
-          onChange(e.target.checked);
-        }}
-        className={cn('size-[18px] cursor-pointer accent-mint')}
-      />
-      Billable
-    </label>
   );
 }
 

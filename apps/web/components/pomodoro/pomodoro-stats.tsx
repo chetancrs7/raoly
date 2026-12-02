@@ -21,7 +21,7 @@ const MAX_PAGES = 5; // 500 pomodoros in 30 days is ~17 a day
  * Every pomodoro entry of the last 30 days (a page at a time; the API caps a
  * page at 100). Keyed under /time-entries, so any time mutation refetches it.
  */
-function usePomodoroEntries() {
+export function usePomodoroEntries() {
   // Fixed for the day, so the key doesn't change on every render.
   const from = startOfDay(subDays(new Date(), STATS_WINDOW_DAYS)).toISOString();
   const params: ListTimeEntriesParams = { source: 'pomodoro', from, pageSize: PAGE_SIZE };

@@ -11,10 +11,14 @@ import { formatClock } from '@/lib/time-format';
 
 import { useCurrentTimer, useElapsed, useStopRunningTimer } from './use-timer';
 
+/** Pages that show the timer in a card of their own. */
+const PAGES_WITH_TIMER = new Set(['/', '/time']);
+
 /**
  * A running timer stays visible on every page: a floating pill with the live
- * clock, the project and Stop. Hidden on /time, where the big timer card is.
- * It slides in and out with Motion (a fade only with reduced motion).
+ * clock, the project and Stop. Hidden on /time and the dashboard, which have
+ * their own timer card. It slides in and out with Motion (a fade only with
+ * reduced motion).
  */
 export function RunningTimerPill() {
   const pathname = usePathname();
@@ -27,7 +31,7 @@ export function RunningTimerPill() {
   const { stop, pending } = useStopRunningTimer();
 
   const status = timer.data;
-  const visible = status?.running === true && pathname !== '/time';
+  const visible = status?.running === true && !PAGES_WITH_TIMER.has(pathname);
   const project = projects.data?.items.find((p) => p.id === status?.projectId);
 
   return (
