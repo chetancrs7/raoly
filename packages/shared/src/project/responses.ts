@@ -11,6 +11,8 @@ export const zProject = z.object({
   status: zProjectStatus,
   color: z.string().nullable(),
   budgetMinutes: z.number().int().nullable(),
+  /** The project's Google Tasks list, once its tasks have been pushed there. */
+  googleTaskListId: z.string().nullable(),
   createdAt: zIsoDateTime,
   updatedAt: zIsoDateTime,
   archivedAt: zIsoDateTime.nullable(),

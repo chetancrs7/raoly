@@ -1,24 +1,40 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
+import { env } from './env';
 import { GoogleModule } from './google';
+import { GoogleTasksModule } from './google-tasks';
+import { OPENAPI_ONLY } from './openapi/mode';
 import { ProjectsModule } from './projects';
-import { RedisModule } from './redis';
+import { bullConnection, RedisModule } from './redis';
 import { TasksModule } from './tasks';
 import { TimeEntriesModule } from './time-entries';
+import { TimeZoneModule } from './time-zone';
 
 @Module({
   imports: [
+    // Background jobs (BullMQ), keys prefixed `pm-bull:`. Not while the
+    // OpenAPI spec is generated: no Redis there (see openapi/mode.ts).
+    ...(OPENAPI_ONLY
+      ? []
+      : [
+          BullModule.forRootAsync({
+            useFactory: () => ({ connection: bullConnection(env.REDIS_URL), prefix: 'pm-bull' }),
+          }),
+        ]),
     RedisModule,
+    TimeZoneModule,
     AuthModule,
     ProjectsModule,
     TasksModule,
     TimeEntriesModule,
     AuditLogModule,
     GoogleModule,
+    GoogleTasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

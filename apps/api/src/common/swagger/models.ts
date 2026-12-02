@@ -13,6 +13,8 @@ import {
   zProjectList,
   zStartTimerInput,
   zStopTimerInput,
+  zSyncAllResult,
+  zSyncTaskResult,
   zTask,
   zTaskList,
   zTaskTree,
@@ -54,6 +56,8 @@ responseModels.add(zAuditLogEntry, { id: 'AuditLogEntry' });
 responseModels.add(zAuditLogPage, { id: 'AuditLogPage' });
 responseModels.add(zGoogleConnectionStatus, { id: 'GoogleConnectionStatus' });
 responseModels.add(zGoogleConnectStartResponse, { id: 'GoogleConnectStartResponse' });
+responseModels.add(zSyncTaskResult, { id: 'SyncTaskResult' });
+responseModels.add(zSyncAllResult, { id: 'SyncAllResult' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();

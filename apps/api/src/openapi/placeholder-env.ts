@@ -27,3 +27,6 @@ const placeholders: Record<string, () => string> = {
 for (const [key, make] of Object.entries(placeholders)) {
   process.env[key] ??= make();
 }
+
+// No queues, workers or schedulers while building the spec (see mode.ts).
+process.env.PM_OPENAPI_ONLY = '1';

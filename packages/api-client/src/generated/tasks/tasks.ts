@@ -26,6 +26,8 @@ import type {
   CreateTaskInput,
   GetTasksTreeParams,
   ListTasksParams,
+  SyncAllResult,
+  SyncTaskResult,
   Task,
   TaskList,
   TaskTree,
@@ -840,4 +842,159 @@ export const useReopenTask = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getReopenTaskMutationOptions(options), queryClient);
+};
+export const getSyncAllTasksToGoogleUrl = () => {
+  return `/tasks/sync-google-all`;
+};
+
+/**
+ * @summary Push every task to Google Tasks (one list per project); failures are listed
+ */
+export const syncAllTasksToGoogle = async (
+  options?: Parameters<typeof customFetch>[1],
+): Promise<SyncAllResult> => {
+  return customFetch<SyncAllResult>(getSyncAllTasksToGoogleUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getSyncAllTasksToGoogleMutationKey = () => ['syncAllTasksToGoogle'] as const;
+
+export const getSyncAllTasksToGoogleMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncAllTasksToGoogle>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof syncAllTasksToGoogle>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getSyncAllTasksToGoogleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof syncAllTasksToGoogle>>,
+    void
+  > = () => {
+    return syncAllTasksToGoogle(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SyncAllTasksToGoogleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof syncAllTasksToGoogle>>
+>;
+
+export type SyncAllTasksToGoogleMutationError = ApiError;
+
+/** @summary Push every task to Google Tasks (one list per project); failures are listed */
+export const useSyncAllTasksToGoogle = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof syncAllTasksToGoogle>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof syncAllTasksToGoogle>>, TError, void, TContext> => {
+  return useMutation(getSyncAllTasksToGoogleMutationOptions(options), queryClient);
+};
+export const getSyncTaskToGoogleUrl = (id: string) => {
+  return `/tasks/${id}/sync-google`;
+};
+
+/**
+ * @summary Push one task to Google Tasks (create or update)
+ */
+export const syncTaskToGoogle = async (
+  id: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<SyncTaskResult> => {
+  return customFetch<SyncTaskResult>(getSyncTaskToGoogleUrl(id), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getSyncTaskToGoogleMutationKey = () => ['syncTaskToGoogle'] as const;
+
+export const getSyncTaskToGoogleMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncTaskToGoogle>>,
+    TError,
+    SyncTaskToGoogleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof syncTaskToGoogle>>,
+  TError,
+  SyncTaskToGoogleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSyncTaskToGoogleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof syncTaskToGoogle>>,
+    SyncTaskToGoogleMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return syncTaskToGoogle(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SyncTaskToGoogleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof syncTaskToGoogle>>
+>;
+
+export type SyncTaskToGoogleMutationError = ApiError;
+export type SyncTaskToGoogleMutationVariables = { id: string };
+
+/** @summary Push one task to Google Tasks (create or update) */
+export const useSyncTaskToGoogle = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof syncTaskToGoogle>>,
+      TError,
+      SyncTaskToGoogleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof syncTaskToGoogle>>,
+  TError,
+  SyncTaskToGoogleMutationVariables,
+  TContext
+> => {
+  return useMutation(getSyncTaskToGoogleMutationOptions(options), queryClient);
 };
