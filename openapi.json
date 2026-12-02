@@ -2005,6 +2005,16 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "calendarId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -2039,7 +2049,39 @@
             }
           }
         },
-        "summary": "Synced events overlapping [from, to) (at most 100 days), by start time",
+        "summary": "Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/calendars": {
+      "get": {
+        "operationId": "listCalendars",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Calendars",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCalendarList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your Google calendars with their colours (primary first); shown ones are synced",
         "tags": [
           "calendar"
         ]
@@ -2165,7 +2207,7 @@
             }
           }
         },
-        "summary": "Refresh the mirror from Google now (default window: 30 days back, 90 ahead)",
+        "summary": "Refresh the mirror from Google now: every shown calendar (default window: 30 days back, 90 ahead)",
         "tags": [
           "calendar"
         ]
@@ -3118,6 +3160,10 @@
             "nullable": true,
             "type": "string"
           },
+          "hangoutLink": {
+            "nullable": true,
+            "type": "string"
+          },
           "attendees": {
             "type": "array",
             "items": {
@@ -3145,11 +3191,57 @@
           "isAllDay",
           "status",
           "htmlLink",
+          "hangoutLink",
           "attendees",
           "recurringEventId",
           "syncedAt"
         ],
         "additionalProperties": false
+      },
+      "UserCalendar": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "backgroundColor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "foregroundColor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "calendarId",
+          "summary",
+          "description",
+          "backgroundColor",
+          "foregroundColor",
+          "primary",
+          "selected"
+        ],
+        "additionalProperties": false
+      },
+      "UserCalendarList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UserCalendar"
+        }
       },
       "CalendarEventList": {
         "type": "array",
@@ -3160,6 +3252,10 @@
       "CalendarSyncResult": {
         "type": "object",
         "properties": {
+          "calendars": {
+            "type": "integer",
+            "minimum": 0
+          },
           "fetched": {
             "type": "integer",
             "minimum": 0
@@ -3179,14 +3275,35 @@
           "to": {
             "type": "string",
             "format": "date-time"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "calendarId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "calendarId",
+                "message"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
+          "calendars",
           "fetched",
           "upserted",
           "deleted",
           "from",
-          "to"
+          "to",
+          "errors"
         ],
         "additionalProperties": false
       },

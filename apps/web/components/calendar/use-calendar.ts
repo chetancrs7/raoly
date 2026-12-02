@@ -1,7 +1,12 @@
 'use client';
 
-import { useGetCalendarSyncStatus, useGetGoogleStatus, useSyncCalendar } from '@pm/api-client';
-import { GOOGLE_SCOPES } from '@pm/shared';
+import {
+  useGetCalendarSyncStatus,
+  useGetGoogleStatus,
+  useListCalendars,
+  useSyncCalendar,
+} from '@pm/api-client';
+import { GOOGLE_SCOPES, type UserCalendar } from '@pm/shared';
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
@@ -32,10 +37,15 @@ export function useCalendarSyncNow() {
     async ({ quiet = false }: { quiet?: boolean } = {}) => {
       try {
         const r = await sync.mutateAsync({ data: {} });
-        if (!quiet) {
-          toast.success('Calendar synced', {
-            description: `${String(r.upserted)} events · ${String(r.deleted)} removed`,
-          });
+        const summary = `${String(r.calendars)} ${r.calendars === 1 ? 'calendar' : 'calendars'} · ${String(r.upserted)} events · ${String(r.deleted)} removed`;
+        if (r.errors.length > 0) {
+          // Shown even for the quiet first sync: a calendar is missing.
+          toast.warning(
+            `${String(r.errors.length)} ${r.errors.length === 1 ? 'calendar' : 'calendars'} couldn’t be synced`,
+            { description: r.errors[0]?.message },
+          );
+        } else if (!quiet) {
+          toast.success('Calendar synced', { description: summary });
         }
       } catch (err) {
         toast.error(getErrorMessage(err));
@@ -62,4 +72,25 @@ export function useCalendarStatus(access: CalendarAccess) {
     void run({ quiet: true });
   }, [access, status.data, run]);
   return { status, firstSync: pending && !status.data?.lastSyncedAt };
+}
+
+/** Google's own colour for events of a calendar we don't know (yet). */
+const FALLBACK_COLOR = '#7FB2E8';
+
+/** The user's calendars (primary first), cached for every event block. */
+export function useCalendars(): UserCalendar[] {
+  const access = useCalendarAccess();
+  const calendars = useListCalendars({ query: { enabled: access === 'ready', staleTime: 60_000 } });
+  return calendars.data ?? [];
+}
+
+export interface CalendarInfo {
+  name: string;
+  color: string;
+}
+
+/** An event's calendar: its name and its Google colour. */
+export function useCalendarInfo(calendarId: string): CalendarInfo {
+  const cal = useCalendars().find((c) => c.calendarId === calendarId);
+  return { name: cal?.summary ?? 'Google Calendar', color: cal?.backgroundColor ?? FALLBACK_COLOR };
 }

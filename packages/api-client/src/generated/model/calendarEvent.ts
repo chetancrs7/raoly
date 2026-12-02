@@ -23,6 +23,8 @@ export interface CalendarEvent {
   status: CalendarEventStatus;
   /** @nullable */
   htmlLink: string | null;
+  /** @nullable */
+  hangoutLink: string | null;
   attendees: CalendarAttendee[];
   /** @nullable */
   recurringEventId: string | null;

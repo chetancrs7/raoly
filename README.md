@@ -557,8 +557,9 @@ endpoints):
   - **Tasks done:** tasks completed today, and how many due ones are left.
 - **Due today:** open tasks due today and overdue ones ("Overdue 3d"), soonest first, with
   the round checkbox to complete them. Up to six, then a link to the rest.
-- **Calendar** (beside Due today): today's Google Calendar events as a timeline, time then a
-  blue block; with nothing today, the next few. See [Calendar](#calendar).
+- **Calendar** (beside Due today): today's events from every calendar as a timeline, time then
+  a blue block with its calendar's colour; with nothing today, the next few. Click one for its
+  details. See [Calendar](#calendar).
 - **Coming up** and **Recent activity**, under the Calendar card: the next open tasks after
   today, and the `/time` audit card.
 - **Tracked time — last 12 months:** one square per day, shaded by hours (none, under 2h,
@@ -739,7 +740,7 @@ list, a per-service on/off switch, and a "last synced" time.
 
 ## Calendar
 
-A read-only mirror of your primary Google Calendar (`apps/api/src/google-calendar`), shown on
+A read-only mirror of your Google calendars (`apps/api/src/google-calendar`), shown on
 `/calendar` (`docs/design/screens/Views.html`) and on the dashboard.
 
 **`/calendar`:**
@@ -749,28 +750,43 @@ A read-only mirror of your primary Google Calendar (`apps/api/src/google-calenda
   08:00, or to now if later.
 - **Month**, from the **Week ▾** switch: whole weeks around the month, up to three events a
   day, then "+N more", which opens that day's week.
-- The URL holds the view: `?view=week|month&date=YYYY-MM-DD`. ‹ Today › move by a week or a
-  month.
+- **List**, from the same switch: the month's events day by day ("Today", "Tomorrow",
+  "Thu 3 Dec"), all-day ones first; days without events are left out.
+- **Calendars:** each event has a bar in its calendar's Google colour, and the legend shows one
+  swatch per calendar. With several calendars, **All calendars** picks one.
+- **Event details:** click an event for a popover with its calendar, time, place, Google Meet
+  link, attendees (and how many are going), description, a repeat mark for recurring events,
+  and **Open in Google Calendar**. Descriptions are shown as plain text, never as HTML.
+- The URL holds the view: `?view=week|month|list&date=YYYY-MM-DD&cal=<calendar id>`.
+  ‹ Today › move by a week or a month.
 - The header shows "Google Calendar connected · synced 3 minutes ago", with Sync now.
 - The grid always renders. Anything missing is a note above it: not connected, Calendar not
   allowed, the first sync running, a load error, or a range outside the synced window.
-- Events open in Google Calendar; editing happens there.
+- Editing happens in Google Calendar; Raoly only reads.
 
 **Sync** (`CalendarSyncService`):
 
+- **Calendars:** Google's calendar list (hidden calendars left out) is stored in
+  `google_calendars` with each calendar's name and colours. Events are synced for every
+  calendar shown in Google ("selected"). A calendar removed from the list, or no longer shown,
+  loses its events here too.
+- **One calendar failing** (a shared one you lost access to, say) is listed in the result's
+  `errors` and left as it was; the others still sync. The calendar list failing stops the
+  sync before anything changes.
 - **Window:** 30 days back to 90 days ahead. Recurring events come expanded into instances
   (`singleEvents`), and pages are followed until Google stops.
-- **Upsert** on `(user_id, google_event_id)`, in batches of 500, so syncing again never
-  duplicates.
-- **Stale rows:** rows in the window Google didn't return (deleted, cancelled, moved out) are
-  deleted, using the same overlap rule Google uses for the window. Rows outside the window are
-  never touched.
+- **Upsert** on `(user_id, calendar_id, google_event_id)` (an invite can sit on two
+  calendars), in batches of 500, so syncing again never duplicates.
+- **Stale rows:** per calendar, rows in the window Google didn't return (deleted, cancelled,
+  moved out) are deleted, using the same overlap rule Google uses for the window. Rows outside
+  the window are never touched.
 - **When Google fails, nothing is deleted:** a failed call throws before the delete. A
   successful empty answer means the window really is empty.
 - **When it runs:** every 15 minutes for every user with Calendar access (a BullMQ job
   scheduler, idempotent like Tasks'), on Sync now, and once on its own after connecting, so
   the calendar isn't empty until the next run.
-- **Disconnecting Google**, or access being revoked at Google, deletes the mirror.
+- **Disconnecting Google**, or access being revoked at Google, deletes the mirror: events
+  and calendars.
 
 **All-day events** carry a date, not a time. They're stored as midnight UTC of the first day
 to midnight UTC of the day after the last (Google's end date is exclusive), and the web app
@@ -779,18 +795,22 @@ events are placed by local time, and multi-day ones show on each day they cover.
 
 **Endpoints:**
 
-- `GET /calendar/events?from=&to=`: events overlapping the range (at most 100 days), by start.
-  Cancelled events never show.
+- `GET /calendar/events?from=&to=&calendarId=`: events overlapping the range (at most 100
+  days), by start, from every calendar or just `calendarId`. Cancelled events never show.
+- `GET /calendar/calendars`: your calendars with their colours, primary first, and whether
+  each is shown (`selected`).
 - `GET /calendar/upcoming`: the next 5 within 14 days. An event happening now counts, since
   `endsAt` is after now.
 - `GET /calendar/status`: `{ lastSyncedAt, from, to }` of the last default-window sync.
-- `POST /calendar/sync` (optional `{ from, to }`, at most 400 days): refresh now.
+- `POST /calendar/sync` (optional `{ from, to }`, at most 400 days): refresh now →
+  `{ calendars, fetched, upserted, deleted, from, to, errors }`.
   - `403` without Calendar access.
   - `502` if Google fails, with Google's reason.
 
 **Not included:** creating or moving events and time-blocking tasks (Branch 27), meeting prep
-(Branch 28), calendars other than `primary`, event colours, RSVPs, reminders, and the design's
-Eisenhower matrix (it's about tasks, not the calendar).
+(Branch 28), per-event colours (events use their calendar's), RSVPs, reminders, choosing which
+calendars to sync from Raoly (it follows what you show in Google), and the design's Eisenhower
+matrix (it's about tasks, not the calendar).
 
 ## Environment variables
 

@@ -12,7 +12,7 @@ import {
   startOfWeek,
 } from 'date-fns';
 
-export type CalendarViewMode = 'week' | 'month';
+export type CalendarViewMode = 'week' | 'month' | 'list';
 
 /** Weeks start on Monday, as in Views.html. */
 export const WEEK_STARTS_ON = 1 as const;
@@ -28,8 +28,13 @@ export function parseDayParam(v: string | null | undefined, today = new Date()):
 
 export const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
 
-/** The days a view shows: Mon–Sun, or whole weeks around the month. */
+/** The days a view shows: Mon–Sun, whole weeks around the month, or the month (list). */
 export function visibleDays(view: CalendarViewMode, anchor: Date): Date[] {
+  if (view === 'list') {
+    const days: Date[] = [];
+    for (let d = startOfMonth(anchor); d <= endOfMonth(anchor); d = addDays(d, 1)) days.push(d);
+    return days;
+  }
   const first =
     view === 'week'
       ? startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON })

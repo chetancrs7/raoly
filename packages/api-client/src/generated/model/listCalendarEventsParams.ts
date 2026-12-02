@@ -9,4 +9,9 @@
 export type ListCalendarEventsParams = {
   from: string;
   to: string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  calendarId?: string;
 };

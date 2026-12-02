@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { eventsOn, layoutDay, timeLabel } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 
-import { EventLink } from './event-block';
+import { EventBlock } from './event-block';
 
 /** Views.html: 44px per hour, 10 hours in view; the rest scrolls. */
 const HOUR_PX = 44;
@@ -64,9 +64,9 @@ export function WeekView({ days, events }: { days: Date[]; events: CalendarEvent
                 className="flex min-w-0 flex-1 flex-col gap-1 border-l border-divider p-1"
               >
                 {list.map((e) => (
-                  <EventLink key={e.id} event={e} className="px-2 py-1">
+                  <EventBlock key={e.id} event={e} className="px-2 py-1">
                     <div className="truncate text-xs font-medium">{e.summary}</div>
-                  </EventLink>
+                  </EventBlock>
                 ))}
               </div>
             ))}
@@ -112,7 +112,7 @@ function DayColumn({ day, events, now }: { day: Date; events: CalendarEvent[]; n
         // Two lines (title, then time or place) need about 36px.
         const short = heightPx < 36;
         return (
-          <EventLink
+          <EventBlock
             key={p.event.id}
             event={p.event}
             className={cn('absolute px-2', short ? 'py-0.5' : 'py-1.5')}
@@ -129,7 +129,7 @@ function DayColumn({ day, events, now }: { day: Date; events: CalendarEvent[]; n
                 {p.event.location ?? timeLabel(p.event, day)}
               </div>
             )}
-          </EventLink>
+          </EventBlock>
         );
       })}
       {showNow && (

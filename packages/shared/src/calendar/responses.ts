@@ -29,22 +29,47 @@ export const zCalendarEvent = z.object({
   isAllDay: z.boolean(),
   status: z.enum(CALENDAR_EVENT_STATUSES),
   htmlLink: z.string().nullable(),
+  /** Google Meet link, if the event has one. */
+  hangoutLink: z.string().nullable(),
   attendees: z.array(zCalendarAttendee),
   recurringEventId: z.string().nullable(),
   syncedAt: zIsoDateTime,
 });
 export type CalendarEvent = z.infer<typeof zCalendarEvent>;
 
+/**
+ * One of the user's Google calendars (Google's calendarList). `calendarId`
+ * matches events' `calendarId`. Only `selected` ones (shown in Google) are
+ * synced; colours are the user's own choice in Google.
+ */
+export const zUserCalendar = z.object({
+  calendarId: z.string(),
+  summary: z.string(),
+  description: z.string().nullable(),
+  backgroundColor: z.string().nullable(),
+  foregroundColor: z.string().nullable(),
+  primary: z.boolean(),
+  selected: z.boolean(),
+});
+export type UserCalendar = z.infer<typeof zUserCalendar>;
+
+export const zUserCalendarList = z.array(zUserCalendar);
+export type UserCalendarList = z.infer<typeof zUserCalendarList>;
+
 export const zCalendarEventList = z.array(zCalendarEvent);
 export type CalendarEventList = z.infer<typeof zCalendarEventList>;
 
 /** POST /calendar/sync. `from`/`to` is the window that was mirrored. */
 export const zCalendarSyncResult = z.object({
+  /** Calendars synced (the ones shown in Google). */
+  calendars: z.number().int().nonnegative(),
   fetched: z.number().int().nonnegative(),
   upserted: z.number().int().nonnegative(),
   deleted: z.number().int().nonnegative(),
   from: zIsoDateTime,
   to: zIsoDateTime,
+  /** Calendars Google refused (e.g. a shared calendar you lost access to); the rest still synced. */
+  errors: z.array(z.object({ calendarId: z.string(), message: z.string() })),
 });
 export type CalendarSyncResult = z.infer<typeof zCalendarSyncResult>;
 

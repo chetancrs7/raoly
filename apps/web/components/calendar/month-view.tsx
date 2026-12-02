@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { dayKey, eventsOn } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 
-import { EventLink } from './event-block';
+import { EventBlock } from './event-block';
 
 const SHOWN = 3;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -59,7 +59,7 @@ export function MonthView({
                   {format(d, 'd')}
                 </span>
                 {list.slice(0, SHOWN).map((e) => (
-                  <EventLink
+                  <EventBlock
                     key={e.id}
                     event={e}
                     className={cn('px-1.5 py-0.5', e.isAllDay && 'border-sky/40 bg-sky-tint')}
@@ -72,7 +72,7 @@ export function MonthView({
                       )}
                       {e.summary}
                     </span>
-                  </EventLink>
+                  </EventBlock>
                 ))}
                 {more > 0 && (
                   <Link

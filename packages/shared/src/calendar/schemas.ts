@@ -13,9 +13,14 @@ const ordered = (max: number) => (v: { from?: string; to?: string }) =>
   !v.to ||
   (new Date(v.from) < new Date(v.to) && Date.parse(v.to) - Date.parse(v.from) <= max * DAY_MS);
 
-/** GET /calendar/events: events overlapping [from, to). */
+/** GET /calendar/events: events overlapping [from, to), from one calendar or all. */
 export const zCalendarRange = z
-  .object({ from: zIsoDateTime, to: zIsoDateTime })
+  .object({
+    from: zIsoDateTime,
+    to: zIsoDateTime,
+    /** A calendar's id (from GET /calendar/calendars); omit for every calendar. */
+    calendarId: z.string().min(1).max(500).optional(),
+  })
   .refine(ordered(MAX_CALENDAR_RANGE_DAYS), {
     error: `\`to\` must be after \`from\`, at most ${String(MAX_CALENDAR_RANGE_DAYS)} days later`,
     path: ['to'],
