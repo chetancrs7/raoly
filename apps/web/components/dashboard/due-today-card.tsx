@@ -4,10 +4,10 @@ import Link from 'next/link';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { WidgetShell } from '@/components/widget-shell';
+import { useNow } from '@/lib/use-now';
 
 import { DashboardTaskRow } from './dashboard-task-row';
 import { useDueByToday, useProjectLookup } from './task-queries';
-import { useNow } from './use-now';
 
 const SHOWN = 6;
 

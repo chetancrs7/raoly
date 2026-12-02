@@ -9,9 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { WidgetShell } from '@/components/widget-shell';
 import { computePomodoroStats } from '@/lib/pomodoro-stats';
 import { formatDuration } from '@/lib/time-format';
+import { useNow } from '@/lib/use-now';
 
 import { useDueByToday } from './task-queries';
-import { useNow } from './use-now';
 
 const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 
