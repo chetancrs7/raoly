@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "google_task_list_id" text;
