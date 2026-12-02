@@ -5,7 +5,7 @@ import type { CalendarEvent } from '@pm/shared';
 import { format, isToday, isTomorrow, parseISO, startOfDay } from 'date-fns';
 import Link from 'next/link';
 
-import { EventLink } from '@/components/calendar/event-block';
+import { EventBlock } from '@/components/calendar/event-block';
 import { useCalendarAccess } from '@/components/calendar/use-calendar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WidgetShell } from '@/components/widget-shell';
@@ -103,12 +103,12 @@ export function CalendarCard({ className }: { className?: string }) {
               <span className="w-12 shrink-0 pt-2.5 text-xs text-ink-faint tabular-nums">
                 {e.isAllDay ? 'All day' : startColumn(e, now)}
               </span>
-              <EventLink event={e} className="min-w-0 flex-1 px-3 py-2.5">
+              <EventBlock event={e} className="min-w-0 flex-1 px-3 py-2.5">
                 <div className="truncate text-sm">{e.summary}</div>
                 <div className="truncate text-xs text-ink-muted">
                   {[timeLabel(e, now), e.location].filter(Boolean).join(' · ')}
                 </div>
-              </EventLink>
+              </EventBlock>
             </li>
           ))}
         </ul>
@@ -118,12 +118,12 @@ export function CalendarCard({ className }: { className?: string }) {
           <ul className="flex flex-col gap-2">
             {next.slice(0, 3).map((e) => (
               <li key={e.id}>
-                <EventLink event={e} className="px-3 py-2.5">
+                <EventBlock event={e} className="px-3 py-2.5">
                   <div className="truncate text-sm">{e.summary}</div>
                   <div className="truncate text-xs text-ink-muted">
                     {[whenLabel(e), e.location].filter(Boolean).join(' · ')}
                   </div>
-                </EventLink>
+                </EventBlock>
               </li>
             ))}
           </ul>

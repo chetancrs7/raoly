@@ -1,6 +1,7 @@
 'use client';
 
 import { useListCalendarEvents } from '@pm/api-client';
+import type { UserCalendar } from '@pm/shared';
 import { addMonths, addWeeks, format, formatDistanceToNow, parseISO } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 import {
@@ -25,10 +27,12 @@ import {
 } from '@/lib/calendar';
 import { useNow } from '@/lib/use-now';
 
+import { ListView } from './list-view';
 import { MonthView } from './month-view';
 import {
   type CalendarAccess,
   useCalendarAccess,
+  useCalendars,
   useCalendarStatus,
   useCalendarSyncNow,
 } from './use-calendar';
@@ -52,17 +56,29 @@ function CalendarScreen({ today }: { today: Date }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
-  const view: CalendarViewMode = sp.get('view') === 'month' ? 'month' : 'week';
+  const rawView = sp.get('view');
+  const view: CalendarViewMode = rawView === 'month' || rawView === 'list' ? rawView : 'week';
   const anchor = parseDayParam(sp.get('date'), today);
   const days = visibleDays(view, anchor);
   const range = queryRange(days);
 
   const access = useCalendarAccess();
   const { status, firstSync } = useCalendarStatus(access);
-  const events = useListCalendarEvents(range, { query: { enabled: access === 'ready' } });
+  const calendars = useCalendars();
+  const shown = calendars.filter((c) => c.selected);
+  // ?cal= picks one calendar; one no longer shown falls back to all.
+  const cal = shown.find((c) => c.calendarId === sp.get('cal'))?.calendarId;
+  const events = useListCalendarEvents(
+    { ...range, ...(cal ? { calendarId: cal } : {}) },
+    { query: { enabled: access === 'ready' } },
+  );
 
-  function go(update: { view?: CalendarViewMode; date?: Date | null }) {
+  function go(update: { view?: CalendarViewMode; date?: Date | null; cal?: string | null }) {
     const params = new URLSearchParams(sp.toString());
+    if (update.cal !== undefined) {
+      if (update.cal) params.set('cal', update.cal);
+      else params.delete('cal');
+    }
     if (update.view) {
       if (update.view === 'week') params.delete('view');
       else params.set('view', update.view);
@@ -84,6 +100,7 @@ function CalendarScreen({ today }: { today: Date }) {
     view === 'week'
       ? `Calendar view · ${format(first, first.getMonth() === last.getMonth() ? 'd' : 'd MMM')} – ${format(last, 'd MMM')}`
       : `Calendar view · ${format(anchor, 'MMMM yyyy')}`;
+  const unit = view === 'week' ? 'week' : 'month';
 
   const outsideWindow =
     status.data?.from && status.data.to
@@ -100,7 +117,7 @@ function CalendarScreen({ today }: { today: Date }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary">
-              {view === 'week' ? 'Week' : 'Month'}
+              {VIEW_LABEL[view]}
               <ChevronDown strokeWidth={1.6} aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -108,11 +125,12 @@ function CalendarScreen({ today }: { today: Date }) {
             <DropdownMenuRadioGroup
               value={view}
               onValueChange={(v) => {
-                go({ view: v === 'month' ? 'month' : 'week' });
+                go({ view: v === 'month' || v === 'list' ? v : 'week' });
               }}
             >
               <DropdownMenuRadioItem value="week">Week</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="month">Month</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -126,18 +144,29 @@ function CalendarScreen({ today }: { today: Date }) {
           <h2 id="calendar-range" className="flex-1 font-display text-xl font-medium">
             {title}
           </h2>
-          <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <span
-              aria-hidden
-              className="size-2.5 rounded-[3px] border border-[#2A3A55] bg-[#1C2433]"
-            />
-            Google Calendar
-          </span>
+          <Legend calendars={shown} only={cal} />
+          {shown.length > 1 && (
+            <NativeSelect
+              aria-label="Calendar"
+              value={cal ?? ''}
+              onChange={(e) => {
+                go({ cal: e.target.value || null });
+              }}
+              className="h-9 w-48"
+            >
+              <option value="">All calendars</option>
+              {shown.map((c) => (
+                <option key={c.calendarId} value={c.calendarId}>
+                  {c.summary}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
           <div className="flex gap-2">
             <Button
               variant="secondary"
               size="icon-sm"
-              aria-label={view === 'week' ? 'Previous week' : 'Previous month'}
+              aria-label={`Previous ${unit}`}
               onClick={() => {
                 step(-1);
               }}
@@ -156,7 +185,7 @@ function CalendarScreen({ today }: { today: Date }) {
             <Button
               variant="secondary"
               size="icon-sm"
-              aria-label={view === 'week' ? 'Next week' : 'Next month'}
+              aria-label={`Next ${unit}`}
               onClick={() => {
                 step(1);
               }}
@@ -179,11 +208,52 @@ function CalendarScreen({ today }: { today: Date }) {
           <Skeleton className="h-[480px] w-full rounded-[14px]" />
         ) : view === 'week' ? (
           <WeekView days={days} events={events.data ?? []} />
-        ) : (
+        ) : view === 'month' ? (
           <MonthView days={days} month={anchor} events={events.data ?? []} />
+        ) : (
+          <ListView days={days} events={events.data ?? []} />
         )}
       </section>
     </>
+  );
+}
+
+const VIEW_LABEL: Record<CalendarViewMode, string> = { week: 'Week', month: 'Month', list: 'List' };
+
+/**
+ * Views.html legend: "Google Calendar", or one swatch per calendar in its
+ * Google colour once there are several (just the picked one when filtered).
+ */
+function Legend({ calendars, only }: { calendars: UserCalendar[]; only?: string }) {
+  const items = only ? calendars.filter((c) => c.calendarId === only) : calendars;
+  if (items.length <= 1) {
+    const c = items.at(0);
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+        <span
+          aria-hidden
+          className="size-2.5 rounded-[3px] border border-[#2A3A55] bg-[#1C2433]"
+          style={
+            c?.backgroundColor ? { boxShadow: `inset 2px 0 0 ${c.backgroundColor}` } : undefined
+          }
+        />
+        {c && !c.primary ? c.summary : 'Google Calendar'}
+      </span>
+    );
+  }
+  return (
+    <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+      {items.map((c) => (
+        <li key={c.calendarId} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="size-2.5 rounded-[3px]"
+            style={{ background: c.backgroundColor ?? '#7FB2E8' }}
+          />
+          <span className="max-w-40 truncate">{c.summary}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
