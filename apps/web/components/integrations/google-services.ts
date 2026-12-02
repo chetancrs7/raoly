@@ -1,0 +1,68 @@
+import { GOOGLE_SCOPES, type GoogleConnectError, type GoogleScope } from '@pm/shared';
+
+/** Settings.html integration cards, for the Google services one connection covers. */
+export interface GoogleService {
+  key: string;
+  name: string;
+  /** The design's one-line mode, e.g. "Send-only". */
+  mode: string;
+  abbr: string;
+  /** Icon tile background and text (the design's tints). */
+  tile: { bg: string; fg: string };
+  bullets: string[];
+  scope: GoogleScope;
+}
+
+export const GOOGLE_SERVICES: readonly GoogleService[] = [
+  {
+    key: 'calendar',
+    name: 'Google Calendar',
+    mode: 'Read events',
+    abbr: 'Ca',
+    tile: { bg: '#1C2433', fg: '#7FB2E8' },
+    bullets: ['Events on the dashboard and calendar view', 'Meeting-in-15-minutes alerts'],
+    scope: GOOGLE_SCOPES.calendar,
+  },
+  {
+    key: 'tasks',
+    name: 'Google Tasks',
+    mode: 'One-way sync · Raoly → Google',
+    abbr: 'Ta',
+    tile: { bg: '#1F3327', fg: '#8FD4A8' },
+    bullets: [
+      'Each project becomes a Google Tasks list',
+      'Due dates and completion pushed on save',
+      'Edits in Google Tasks are not pulled back',
+    ],
+    scope: GOOGLE_SCOPES.tasks,
+  },
+  {
+    key: 'gmail',
+    name: 'Gmail',
+    mode: 'Send-only',
+    abbr: 'Gm',
+    tile: { bg: '#3A1F1C', fg: '#E58A80' },
+    bullets: ['Plain weekly digest: your week in numbers', 'Overdue-task reminders'],
+    scope: GOOGLE_SCOPES.gmailSend,
+  },
+  {
+    key: 'drive',
+    name: 'Google Drive',
+    mode: 'Read-only · attach and search',
+    abbr: 'Dr',
+    tile: { bg: '#332C17', fg: '#E8C468' },
+    bullets: ['Attach Drive files to projects and tasks', 'Browse a folder and search by keyword'],
+    scope: GOOGLE_SCOPES.drive,
+  },
+];
+
+/** What to tell the user for each `?error=` the callback can send back. */
+export const CONNECT_ERROR_MESSAGES: Record<GoogleConnectError, string> = {
+  access_denied: 'You cancelled at Google. Nothing was connected.',
+  oauth_failed: 'Google didn’t finish connecting. Try again.',
+  state_expired: 'That connect link expired or was already used. Connect again.',
+  session_mismatch:
+    'Google came back to a different Raoly account than the one that started. Connect again.',
+  no_refresh_token: 'Google didn’t grant offline access. Try connecting again.',
+  exchange_failed: 'Couldn’t finish connecting to Google. Try again.',
+};

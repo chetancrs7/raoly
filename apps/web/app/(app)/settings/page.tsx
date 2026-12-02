@@ -9,6 +9,11 @@ export const metadata: Metadata = { title: 'Settings' };
 
 const sections = [
   {
+    href: '/settings/integrations',
+    title: 'Integrations',
+    description: 'Connect Google for Calendar, Tasks, Gmail and Drive.',
+  },
+  {
     href: '/settings/phone',
     title: 'Phone verification',
     description: 'Add a phone number for OTP sign-in.',
