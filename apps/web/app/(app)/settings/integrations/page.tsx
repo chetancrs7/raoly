@@ -1,0 +1,36 @@
+import { ChevronLeft } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
+
+import { GoogleIntegration } from '@/components/integrations/google-integration';
+import { PageHeader } from '@/components/page-header';
+
+export const metadata: Metadata = { title: 'Integrations' };
+
+/**
+ * docs/design Settings.html → Integrations. Google returns here after the
+ * consent screen (?connected=1 or ?error=…).
+ */
+export default function IntegrationsPage() {
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/settings"
+          className="inline-flex w-fit items-center gap-1 rounded-control text-sm text-ink-muted transition-colors duration-160 ease-raoly outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeft className="size-4" strokeWidth={1.6} aria-hidden />
+          Settings
+        </Link>
+        <PageHeader
+          title="Integrations"
+          description="Google apps use one consent screen. Connect once; each service uses the access you granted."
+        />
+      </div>
+      <Suspense>
+        <GoogleIntegration />
+      </Suspense>
+    </>
+  );
+}
