@@ -6,11 +6,12 @@ import {
   eq,
   type GoogleCalendarEventRow,
   googleCalendarEvents,
+  googleCalendars,
   gt,
   lt,
   ne,
 } from '@pm/db';
-import type { CalendarEvent } from '@pm/shared';
+import type { CalendarEvent, UserCalendar } from '@pm/shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const UPCOMING_LIMIT = 5;
@@ -21,9 +22,15 @@ export const UPCOMING_DAYS = 14;
 export class GoogleCalendarRepository {
   /**
    * Events overlapping [from, to), by start. Overlap, not "starts inside":
-   * a trip that began last week is still on this week's calendar.
+   * a trip that began last week is still on this week's calendar. Every
+   * synced calendar, or just `calendarId`.
    */
-  async listRange(userId: string, from: Date, to: Date): Promise<CalendarEvent[]> {
+  async listRange(
+    userId: string,
+    from: Date,
+    to: Date,
+    calendarId?: string,
+  ): Promise<CalendarEvent[]> {
     const rows = await db
       .select()
       .from(googleCalendarEvents)
@@ -33,10 +40,27 @@ export class GoogleCalendarRepository {
           gt(googleCalendarEvents.endsAt, from),
           lt(googleCalendarEvents.startsAt, to),
           ne(googleCalendarEvents.status, 'cancelled'),
+          calendarId ? eq(googleCalendarEvents.calendarId, calendarId) : undefined,
         ),
       )
       .orderBy(asc(googleCalendarEvents.startsAt), asc(googleCalendarEvents.summary));
     return rows.map(toEvent);
+  }
+
+  /** The user's calendars, primary first, then by name. */
+  async listCalendars(userId: string): Promise<UserCalendar[]> {
+    const rows = await db.select().from(googleCalendars).where(eq(googleCalendars.userId, userId));
+    return rows
+      .map((r) => ({
+        calendarId: r.calendarId,
+        summary: r.summary,
+        description: r.description,
+        backgroundColor: r.backgroundColor,
+        foregroundColor: r.foregroundColor,
+        primary: r.isPrimary,
+        selected: r.selected,
+      }))
+      .sort((a, b) => Number(b.primary) - Number(a.primary) || a.summary.localeCompare(b.summary));
   }
 
   /**
@@ -74,6 +98,7 @@ function toEvent(row: GoogleCalendarEventRow): CalendarEvent {
     isAllDay: row.isAllDay,
     status: row.status,
     htmlLink: row.htmlLink,
+    hangoutLink: row.hangoutLink,
     attendees: row.attendees ?? [],
     recurringEventId: row.recurringEventId,
     syncedAt: row.syncedAt.toISOString(),

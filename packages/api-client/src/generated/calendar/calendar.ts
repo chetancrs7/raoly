@@ -28,6 +28,7 @@ import type {
   CalendarSyncStatus,
   ListCalendarEventsParams,
   SyncCalendarInput,
+  UserCalendarList,
 } from '../model';
 
 import { customFetch } from '../../http-client';
@@ -95,7 +96,7 @@ export const getListCalendarEventsUrl = (params: ListCalendarEventsParams) => {
 };
 
 /**
- * @summary Synced events overlapping [from, to) (at most 100 days), by start time
+ * @summary Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one
  */
 export const listCalendarEvents = async (
   params: ListCalendarEventsParams,
@@ -140,7 +141,7 @@ export type ListCalendarEventsQueryResult = NonNullable<
 >;
 export type ListCalendarEventsQueryError = ApiError;
 
-/** @summary Synced events overlapping [from, to) (at most 100 days), by start time */
+/** @summary Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one */
 export function useListCalendarEvents<
   TData = Awaited<ReturnType<typeof listCalendarEvents>>,
   TError = ApiError,
@@ -160,7 +161,7 @@ export function useListCalendarEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Synced events overlapping [from, to) (at most 100 days), by start time */
+/** @summary Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one */
 export function useListCalendarEvents<
   TData = Awaited<ReturnType<typeof listCalendarEvents>>,
   TError = ApiError,
@@ -182,7 +183,7 @@ export function useListCalendarEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Synced events overlapping [from, to) (at most 100 days), by start time */
+/** @summary Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one */
 export function useListCalendarEvents<
   TData = Awaited<ReturnType<typeof listCalendarEvents>>,
   TError = ApiError,
@@ -194,7 +195,7 @@ export function useListCalendarEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Synced events overlapping [from, to) (at most 100 days), by start time */
+/** @summary Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one */
 export function useListCalendarEvents<
   TData = Awaited<ReturnType<typeof listCalendarEvents>>,
   TError = ApiError,
@@ -207,6 +208,119 @@ export function useListCalendarEvents<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListCalendarEventsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListCalendarsUrl = () => {
+  return `/calendar/calendars`;
+};
+
+/**
+ * @summary Your Google calendars with their colours (primary first); shown ones are synced
+ */
+export const listCalendars = async (
+  options?: Parameters<typeof customFetch>[1],
+): Promise<UserCalendarList> => {
+  return customFetch<UserCalendarList>(getListCalendarsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListCalendarsQueryKey = () => {
+  return [`/calendar/calendars`] as const;
+};
+
+export const getListCalendarsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCalendars>>,
+  TError = ApiError,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendars>>, TError, TData>>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCalendarsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalendars>>> = ({ signal }) =>
+    listCalendars({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCalendars>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListCalendarsQueryResult = NonNullable<Awaited<ReturnType<typeof listCalendars>>>;
+export type ListCalendarsQueryError = ApiError;
+
+/** @summary Your Google calendars with their colours (primary first); shown ones are synced */
+export function useListCalendars<
+  TData = Awaited<ReturnType<typeof listCalendars>>,
+  TError = ApiError,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendars>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendars>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Your Google calendars with their colours (primary first); shown ones are synced */
+export function useListCalendars<
+  TData = Awaited<ReturnType<typeof listCalendars>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendars>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalendars>>,
+          TError,
+          Awaited<ReturnType<typeof listCalendars>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Your Google calendars with their colours (primary first); shown ones are synced */
+export function useListCalendars<
+  TData = Awaited<ReturnType<typeof listCalendars>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendars>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Your Google calendars with their colours (primary first); shown ones are synced */
+export function useListCalendars<
+  TData = Awaited<ReturnType<typeof listCalendars>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCalendars>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCalendarsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -471,7 +585,7 @@ export const getSyncCalendarUrl = () => {
 };
 
 /**
- * @summary Refresh the mirror from Google now (default window: 30 days back, 90 ahead)
+ * @summary Refresh the mirror from Google now: every shown calendar (default window: 30 days back, 90 ahead)
  */
 export const syncCalendar = async (
   syncCalendarInput?: SyncCalendarInput,
@@ -525,7 +639,7 @@ export type SyncCalendarMutationBody = SyncCalendarInput | undefined;
 export type SyncCalendarMutationError = ApiError;
 export type SyncCalendarMutationVariables = { data?: SyncCalendarInput };
 
-/** @summary Refresh the mirror from Google now (default window: 30 days back, 90 ahead) */
+/** @summary Refresh the mirror from Google now: every shown calendar (default window: 30 days back, 90 ahead) */
 export const useSyncCalendar = <TError = ApiError, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<

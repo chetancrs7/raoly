@@ -7,11 +7,13 @@ import {
   type CalendarSyncResult,
   type CalendarSyncStatus,
   type SyncCalendarInput,
+  type UserCalendarList,
   zCalendarEventList,
   zCalendarRange,
   zCalendarSyncResult,
   zCalendarSyncStatus,
   zSyncCalendarInput,
+  zUserCalendarList,
 } from '@pm/shared';
 
 import { CurrentUser } from '../auth';
@@ -40,7 +42,8 @@ export class GoogleCalendarController {
   @Get('events')
   @ApiOperation({
     operationId: 'listCalendarEvents',
-    summary: 'Synced events overlapping [from, to) (at most 100 days), by start time',
+    summary:
+      'Synced events overlapping [from, to) (at most 100 days), by start; all calendars or one',
   })
   @ApiZodQuery(zCalendarRange)
   @ApiZodResponse({ status: 200, description: 'Events', schema: zCalendarEventList })
@@ -49,7 +52,17 @@ export class GoogleCalendarController {
     @CurrentUser('id') userId: string,
     @Query(zodQuery(zCalendarRange)) q: CalendarRange,
   ): Promise<CalendarEventList> {
-    return this.repo.listRange(userId, new Date(q.from), new Date(q.to));
+    return this.repo.listRange(userId, new Date(q.from), new Date(q.to), q.calendarId);
+  }
+
+  @Get('calendars')
+  @ApiOperation({
+    operationId: 'listCalendars',
+    summary: 'Your Google calendars with their colours (primary first); shown ones are synced',
+  })
+  @ApiZodResponse({ status: 200, description: 'Calendars', schema: zUserCalendarList })
+  calendars(@CurrentUser('id') userId: string): Promise<UserCalendarList> {
+    return this.repo.listCalendars(userId);
   }
 
   @Get('upcoming')
@@ -77,7 +90,8 @@ export class GoogleCalendarController {
   @HttpCode(200)
   @ApiOperation({
     operationId: 'syncCalendar',
-    summary: 'Refresh the mirror from Google now (default window: 30 days back, 90 ahead)',
+    summary:
+      'Refresh the mirror from Google now: every shown calendar (default window: 30 days back, 90 ahead)',
   })
   @ApiZodBody(zSyncCalendarInput, { required: false })
   @ApiZodResponse({ status: 200, description: 'Sync result', schema: zCalendarSyncResult })

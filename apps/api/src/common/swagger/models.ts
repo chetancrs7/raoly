@@ -34,6 +34,8 @@ import {
   zUpdateProjectInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
+  zUserCalendar,
+  zUserCalendarList,
 } from '@pm/shared';
 import { z } from 'zod';
 
@@ -66,6 +68,8 @@ responseModels.add(zSyncTaskResult, { id: 'SyncTaskResult' });
 responseModels.add(zSyncAllResult, { id: 'SyncAllResult' });
 responseModels.add(zCalendarAttendee, { id: 'CalendarAttendee' });
 responseModels.add(zCalendarEvent, { id: 'CalendarEvent' });
+responseModels.add(zUserCalendar, { id: 'UserCalendar' });
+responseModels.add(zUserCalendarList, { id: 'UserCalendarList' });
 responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });

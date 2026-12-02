@@ -5,8 +5,11 @@
  * Personal project management platform — projects, tasks, time entries.
  * OpenAPI spec version: 1.0
  */
+import type { CalendarSyncResultErrorsItem } from './calendarSyncResultErrorsItem';
 
 export interface CalendarSyncResult {
+  /** @minimum 0 */
+  calendars: number;
   /** @minimum 0 */
   fetched: number;
   /** @minimum 0 */
@@ -15,4 +18,5 @@ export interface CalendarSyncResult {
   deleted: number;
   from: string;
   to: string;
+  errors: CalendarSyncResultErrorsItem[];
 }
