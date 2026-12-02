@@ -1760,6 +1760,115 @@
           "audit-log"
         ]
       }
+    },
+    "/google/status": {
+      "get": {
+        "operationId": "getGoogleStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Connection status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnectionStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether Google is connected for API access, as whom and with which scopes",
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/google/connect-start": {
+      "post": {
+        "operationId": "startGoogleConnect",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleConnectStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Google consent URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnectStartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start connecting Google: returns the consent URL to navigate to",
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/google/disconnect": {
+      "delete": {
+        "operationId": "disconnectGoogle",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disconnect Google: revoke the grant at Google and delete the tokens",
+        "tags": [
+          "google"
+        ]
+      }
     }
   },
   "info": {
@@ -2512,6 +2621,55 @@
         ],
         "additionalProperties": false
       },
+      "GoogleConnectionStatus": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connectedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "tokenExpiresAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "connected",
+          "email",
+          "scopes",
+          "connectedAt",
+          "tokenExpiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "GoogleConnectStartResponse": {
+        "type": "object",
+        "properties": {
+          "authUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "authUrl"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -2921,6 +3079,17 @@
           "endedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoogleConnectStart": {
+        "type": "object",
+        "properties": {
+          "returnTo": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^\\/(?![/\\\\])[^\\s]*$"
           }
         },
         "additionalProperties": false

@@ -6,6 +6,9 @@ import {
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
+  zGoogleConnectionStatus,
+  zGoogleConnectStart,
+  zGoogleConnectStartResponse,
   zProject,
   zProjectList,
   zStartTimerInput,
@@ -49,6 +52,8 @@ responseModels.add(zTimerStatus, { id: 'TimerStatus' });
 responseModels.add(zTimerStartResult, { id: 'TimerStartResult' });
 responseModels.add(zAuditLogEntry, { id: 'AuditLogEntry' });
 responseModels.add(zAuditLogPage, { id: 'AuditLogPage' });
+responseModels.add(zGoogleConnectionStatus, { id: 'GoogleConnectionStatus' });
+responseModels.add(zGoogleConnectStartResponse, { id: 'GoogleConnectStartResponse' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -60,6 +65,7 @@ inputModels.add(zCreateTimeEntryInput, { id: 'CreateTimeEntryInput' });
 inputModels.add(zUpdateTimeEntryInput, { id: 'UpdateTimeEntryInput' });
 inputModels.add(zStartTimerInput, { id: 'StartTimerInput' });
 inputModels.add(zStopTimerInput, { id: 'StopTimerInput' });
+inputModels.add(zGoogleConnectStart, { id: 'GoogleConnectStart' });
 
 type Io = 'input' | 'output';
 
