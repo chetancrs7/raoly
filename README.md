@@ -335,7 +335,7 @@ tokens.
 | `/tasks`                 | Tasks (list or board)       |
 | `/tasks/:id`             | Task detail                 |
 | `/time`                  | Time tracking               |
-| `/calendar`              | Calendar (placeholder)      |
+| `/calendar`              | Calendar (week or month)    |
 | `/github`                | GitHub (placeholder)        |
 | `/settings`              | Settings index              |
 | `/settings/phone`        | Phone verification          |
@@ -557,9 +557,10 @@ endpoints):
   - **Tasks done:** tasks completed today, and how many due ones are left.
 - **Due today:** open tasks due today and overdue ones ("Overdue 3d"), soonest first, with
   the round checkbox to complete them. Up to six, then a link to the rest.
-- **Coming up** and **Recent activity** sit where the design has the Calendar, until Google
-  Calendar arrives (Branch 28). Coming up lists the next open tasks after today. Recent
-  activity is the `/time` audit card.
+- **Calendar** (beside Due today): today's Google Calendar events as a timeline, time then a
+  blue block; with nothing today, the next few. See [Calendar](#calendar).
+- **Coming up** and **Recent activity**, under the Calendar card: the next open tasks after
+  today, and the `/time` audit card.
 - **Tracked time — last 12 months:** one square per day, shaded by hours (none, under 2h,
   under 4h, 4h or more), with the year's total and billable share. It reads
   `GET /time-entries/summary?groupBy=day`, whose days are UTC, so an entry started near
@@ -570,8 +571,8 @@ with its own loading skeleton, error message with Retry, and empty state. A fail
 only empties its own card. Dates come from the browser clock, so "today" is your day, and the
 cards render after mount to avoid server/browser time zone mismatches.
 
-**Not here yet:** Search / ⌘K (Branch 49), Calendar (Branch 28), GitHub contributions
-(Branch 39), project health (Branch 48).
+**Not here yet:** Search / ⌘K (Branch 49), GitHub contributions (Branch 39), project health
+(Branch 48).
 
 ## Audit log
 
@@ -668,7 +669,7 @@ await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
   and the caller gets a `403`.
 - Google down: the error is thrown and the connection is kept, so the caller can retry.
 
-**Not yet:** using Calendar, Gmail or Drive (later branches; Tasks is below), the per-service
+**Not yet:** using Gmail or Drive (later branches; Tasks and Calendar are below), the per-service
 switches and Configure buttons from the design (they come with each service), several Google
 accounts, and a background refresh job (refresh happens on demand).
 
@@ -735,6 +736,61 @@ Library), then connect Google with Tasks ticked.
 
 **Not included:** two-way sync, importing from Google Tasks, deleting in Google, choosing a
 list, a per-service on/off switch, and a "last synced" time.
+
+## Calendar
+
+A read-only mirror of your primary Google Calendar (`apps/api/src/google-calendar`), shown on
+`/calendar` (`docs/design/screens/Views.html`) and on the dashboard.
+
+**`/calendar`:**
+
+- **Week** (the default): hour rows, Google events as blue blocks, overlapping events side by
+  side, all-day events in a row above, and a line at the current time. It opens scrolled to
+  08:00, or to now if later.
+- **Month**, from the **Week ▾** switch: whole weeks around the month, up to three events a
+  day, then "+N more", which opens that day's week.
+- The URL holds the view: `?view=week|month&date=YYYY-MM-DD`. ‹ Today › move by a week or a
+  month.
+- The header shows "Google Calendar connected · synced 3 minutes ago", with Sync now.
+- The grid always renders. Anything missing is a note above it: not connected, Calendar not
+  allowed, the first sync running, a load error, or a range outside the synced window.
+- Events open in Google Calendar; editing happens there.
+
+**Sync** (`CalendarSyncService`):
+
+- **Window:** 30 days back to 90 days ahead. Recurring events come expanded into instances
+  (`singleEvents`), and pages are followed until Google stops.
+- **Upsert** on `(user_id, google_event_id)`, in batches of 500, so syncing again never
+  duplicates.
+- **Stale rows:** rows in the window Google didn't return (deleted, cancelled, moved out) are
+  deleted, using the same overlap rule Google uses for the window. Rows outside the window are
+  never touched.
+- **When Google fails, nothing is deleted:** a failed call throws before the delete. A
+  successful empty answer means the window really is empty.
+- **When it runs:** every 15 minutes for every user with Calendar access (a BullMQ job
+  scheduler, idempotent like Tasks'), on Sync now, and once on its own after connecting, so
+  the calendar isn't empty until the next run.
+- **Disconnecting Google**, or access being revoked at Google, deletes the mirror.
+
+**All-day events** carry a date, not a time. They're stored as midnight UTC of the first day
+to midnight UTC of the day after the last (Google's end date is exclusive), and the web app
+reads their dates in UTC. So an all-day event is on the right day in every time zone. Timed
+events are placed by local time, and multi-day ones show on each day they cover.
+
+**Endpoints:**
+
+- `GET /calendar/events?from=&to=`: events overlapping the range (at most 100 days), by start.
+  Cancelled events never show.
+- `GET /calendar/upcoming`: the next 5 within 14 days. An event happening now counts, since
+  `endsAt` is after now.
+- `GET /calendar/status`: `{ lastSyncedAt, from, to }` of the last default-window sync.
+- `POST /calendar/sync` (optional `{ from, to }`, at most 400 days): refresh now.
+  - `403` without Calendar access.
+  - `502` if Google fails, with Google's reason.
+
+**Not included:** creating or moving events and time-blocking tasks (Branch 27), meeting prep
+(Branch 28), calendars other than `primary`, event colours, RSVPs, reminders, and the design's
+Eisenhower matrix (it's about tasks, not the calendar).
 
 ## Environment variables
 
