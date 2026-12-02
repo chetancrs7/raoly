@@ -18,6 +18,8 @@ export interface Project {
   color: string | null;
   /** @nullable */
   budgetMinutes: number | null;
+  /** @nullable */
+  googleTaskListId: string | null;
   createdAt: string;
   updatedAt: string;
   /** @nullable */

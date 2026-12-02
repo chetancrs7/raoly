@@ -37,6 +37,14 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
   if (options.body != null && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
+  // Writes carry the browser's time zone, so background work (Google Tasks
+  // due dates) knows which calendar day "due" means. Only on writes, which
+  // send a preflight anyway; on a GET it would force one.
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    const timeZone = browserTimeZone();
+    if (timeZone) headers.set('X-Time-Zone', timeZone);
+  }
 
   const res = await fetch(/^https?:\/\//.test(url) ? url : `${API_BASE_URL}${url}`, {
     ...options,
@@ -50,6 +58,14 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
   if (!res.ok) throw new ApiClientError(res.status, body ?? null);
   return body as T;
 };
+
+function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
 
 function parseJson(text: string): unknown {
   try {

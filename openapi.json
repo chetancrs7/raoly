@@ -1869,6 +1869,120 @@
           "google"
         ]
       }
+    },
+    "/tasks/sync-google-all": {
+      "post": {
+        "operationId": "syncAllTasksToGoogle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What was created, updated and failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAllResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Push every task to Google Tasks (one list per project); failures are listed",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/sync-google": {
+      "post": {
+        "operationId": "syncTaskToGoogle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Created or updated in Google",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncTaskResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Push one task to Google Tasks (create or update)",
+        "tags": [
+          "tasks"
+        ]
+      }
     }
   },
   "info": {
@@ -1922,6 +2036,10 @@
             "nullable": true,
             "type": "integer"
           },
+          "googleTaskListId": {
+            "nullable": true,
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1944,6 +2062,7 @@
           "status",
           "color",
           "budgetMinutes",
+          "googleTaskListId",
           "createdAt",
           "updatedAt",
           "archivedAt"
@@ -2667,6 +2786,80 @@
         },
         "required": [
           "authUrl"
+        ],
+        "additionalProperties": false
+      },
+      "SyncTaskResult": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "googleTaskId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated"
+            ]
+          }
+        },
+        "required": [
+          "taskId",
+          "googleTaskId",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "SyncAllResult": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "taskId",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "total",
+          "created",
+          "updated",
+          "failed",
+          "errors"
         ],
         "additionalProperties": false
       },

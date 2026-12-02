@@ -27,6 +27,25 @@ export const zTask = z.object({
 });
 export type Task = z.infer<typeof zTask>;
 
+/** POST /tasks/:id/sync-google. */
+export const zSyncTaskResult = z.object({
+  taskId: zId,
+  googleTaskId: z.string(),
+  /** created: new in Google (first push, or re-created after it was deleted there). */
+  action: z.enum(['created', 'updated']),
+});
+export type SyncTaskResult = z.infer<typeof zSyncTaskResult>;
+
+/** POST /tasks/sync-google-all. One failing task never stops the rest. */
+export const zSyncAllResult = z.object({
+  total: z.number().int().nonnegative(),
+  created: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  errors: z.array(z.object({ taskId: zId, message: z.string() })),
+});
+export type SyncAllResult = z.infer<typeof zSyncAllResult>;
+
 export const zTaskList = zPaginated(zTask);
 export type TaskList = z.infer<typeof zTaskList>;
 

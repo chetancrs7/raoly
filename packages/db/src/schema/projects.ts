@@ -16,6 +16,8 @@ export const projects = pgTable(
       .notNull(),
     color: text('color'),
     budgetMinutes: integer('budget_minutes'), // int4 holds ~4,000 years of minutes; no bigint needed
+    // The project's list in Google Tasks (one-way sync). Null until first pushed.
+    googleTaskListId: text('google_task_list_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     archivedAt: timestamp('archived_at', { withTimezone: true }),

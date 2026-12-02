@@ -42,7 +42,7 @@ export const tasks = pgTable(
     isRecurring: boolean('is_recurring').default(false).notNull(),
     recurrenceRule: text('recurrence_rule'), // RFC 5545 later — text is enough for v1
     tags: text('tags').array(), // Postgres text[]; add a GIN index only if tag filtering gets hot
-    googleTaskId: text('google_task_id'), // filled when pushed to Google Tasks (Branch 27)
+    googleTaskId: text('google_task_id'), // filled when pushed to Google Tasks
     // Nullable — reserved for pgvector kNN time estimation (later AI phase). No index yet.
     descriptionEmbedding: vector('description_embedding', { dimensions: 1536 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

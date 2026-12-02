@@ -668,9 +668,73 @@ await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
   and the caller gets a `403`.
 - Google down: the error is thrown and the connection is kept, so the caller can retry.
 
-**Not in this branch:** using Calendar, Tasks, Gmail or Drive (Branches 25–35), the per-service
+**Not yet:** using Calendar, Gmail or Drive (later branches; Tasks is below), the per-service
 switches and Configure buttons from the design (they come with each service), several Google
 accounts, and a background refresh job (refresh happens on demand).
+
+## Google Tasks sync
+
+A one-way mirror, Raoly → Google Tasks (`apps/api/src/google-tasks`), as the Settings, Project
+and Task detail designs describe it:
+
+- **Each project is a Google Tasks list** named after the project (created on the first push,
+  stored as `projects.google_task_list_id`). Each task is a Google task in it, stored as
+  `tasks.google_task_id`, and each subtask is nested under its parent.
+- **Pushed on save.** Creating, editing, completing or reopening a task queues a push
+  (BullMQ, 1.5s later, so a burst of edits mostly becomes one). Failed pushes retry with
+  backoff.
+- **A safety net every 30 minutes** pushes every task of every user with Tasks access, and
+  renames lists whose project was renamed.
+- **Never pulled back, never deleted.** Edits made in Google Tasks are overwritten by the next
+  push. Deleting a task here leaves its Google copy.
+
+| Raoly                       | Google Tasks                                                             |
+| --------------------------- | ------------------------------------------------------------------------ |
+| title                       | title (`[Cancelled] ` prefix when cancelled)                             |
+| description, priority, tags | notes (description, then "Priority: high · Tags: a, b"; medium left out) |
+| due date                    | due: the task's day in your time zone (Google Tasks ignores times)       |
+| done, cancelled             | completed                                                                |
+| todo, in progress, blocked  | needs action (reopening clears Google's completion time)                 |
+| subtask                     | nested under its parent's Google task                                    |
+
+**Time zone.** A due date means a calendar day, and background jobs have no browser to ask
+which one. The web app sends `X-Time-Zone` on every write (only writes, so reads don't need a
+CORS preflight). The API keeps it per user in Redis (`user-tz:{userId}`) and falls back to UTC.
+
+**Deleted in Google:** a task deleted there is created again on the next push (new id). A
+list deleted there is created again with all the project's tasks, and a subtask whose parent
+is gone gets its parent back first.
+
+**Endpoints** (need Google connected with Tasks access, otherwise `403`):
+
+- `POST /tasks/:id/sync-google`: push one task now → `{ taskId, googleTaskId, action }`.
+- `POST /tasks/sync-google-all`: push everything → `{ total, created, updated, failed, errors }`.
+  One failing task is listed and the rest carry on.
+- A Google failure is a `502` with Google's reason ("Google 503: …").
+
+**UI:**
+
+- Task detail → **Connections → Google Tasks**: `Synced → "Project" list` or "Not synced yet",
+  with **Sync now**.
+- The project's task list header: **Synced with Google Tasks** once its list exists.
+- Settings → Integrations → Google Tasks: **Syncing on save** and **Sync all now**.
+
+**Background jobs.** BullMQ runs in the API process, on Redis, with keys under `pm-bull:`.
+
+- The queue is `google-tasks-sync`, worked one job at a time.
+- The 30-minute schedule is a job scheduler with a fixed id (`upsertJobScheduler`), so
+  restarting the API never adds a second one:
+  `redis-cli zcard pm-bull:google-tasks-sync:repeat` → `1`.
+- Saves, Sync now and the scheduled run take turns per user, so one task can't be created
+  twice in Google.
+- While `pnpm openapi:generate` runs (CI has no Redis), the queue, worker and scheduler are left
+  out (`apps/api/src/openapi/mode.ts`).
+
+**Setup:** enable the **Google Tasks API** for your Google Cloud project (APIs & Services →
+Library), then connect Google with Tasks ticked.
+
+**Not included:** two-way sync, importing from Google Tasks, deleting in Google, choosing a
+list, a per-service on/off switch, and a "last synced" time.
 
 ## Environment variables
 

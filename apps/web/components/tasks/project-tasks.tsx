@@ -7,6 +7,7 @@ import { AnimatePresence } from 'motion/react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
+import { ProjectGoogleTasksBadge } from '@/components/google-tasks/google-tasks-indicators';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 import { isClosed, nestTasks } from '@/lib/tasks';
@@ -37,6 +38,7 @@ export function ProjectTasks({ project }: { project: Project }) {
     >
       <div className="flex items-center gap-3 px-5 py-3.5">
         <h2 className="min-w-0 flex-1 truncate font-display text-xl font-medium">{project.name}</h2>
+        <ProjectGoogleTasksBadge project={project} />
         {tasks.data && (
           <span className="text-xs text-ink-muted">
             {open.length} open · {done.length} done

@@ -11,6 +11,8 @@ export interface GoogleService {
   tile: { bg: string; fg: string };
   bullets: string[];
   scope: GoogleScope;
+  /** Built and running (Google Tasks since Branch 25); the rest are coming. */
+  live?: boolean;
 }
 
 export const GOOGLE_SERVICES: readonly GoogleService[] = [
@@ -33,8 +35,10 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
       'Each project becomes a Google Tasks list',
       'Due dates and completion pushed on save',
       'Edits in Google Tasks are not pulled back',
+      'Deleting a task here leaves it in Google',
     ],
     scope: GOOGLE_SCOPES.tasks,
+    live: true,
   },
   {
     key: 'gmail',

@@ -153,6 +153,7 @@ function toProject(row: ProjectRow): Project {
     status: row.status,
     color: row.color,
     budgetMinutes: row.budgetMinutes,
+    googleTaskListId: row.googleTaskListId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     archivedAt: row.archivedAt?.toISOString() ?? null,

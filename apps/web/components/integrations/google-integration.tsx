@@ -14,6 +14,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { SyncAllTasksButton } from '@/components/google-tasks/google-tasks-indicators';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -252,7 +253,7 @@ function ServiceCard({
   const chip = !status.connected
     ? { label: 'Not connected', variant: 'default' as const }
     : granted
-      ? { label: 'Access granted', variant: 'mint' as const }
+      ? { label: service.live ? 'Syncing on save' : 'Access granted', variant: 'mint' as const }
       : { label: 'Not granted', variant: 'butter' as const };
 
   return (
@@ -283,9 +284,17 @@ function ServiceCard({
       <div className="mt-auto flex flex-wrap items-center gap-2">
         <Badge variant={chip.variant}>{chip.label}</Badge>
         <span className="flex-1" />
-        <span className="text-xs text-ink-faint">
-          {status.connected && !granted ? 'Reconnect and tick it at Google' : 'Coming soon'}
-        </span>
+        {service.live && granted ? (
+          <SyncAllTasksButton />
+        ) : (
+          <span className="text-xs text-ink-faint">
+            {status.connected && !granted
+              ? 'Reconnect and tick it at Google'
+              : service.live
+                ? 'Connect Google to start'
+                : 'Coming soon'}
+          </span>
+        )}
       </div>
     </section>
   );

@@ -15,6 +15,13 @@
       "when": 1796200165072,
       "tag": "0001_striped_mantis",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796225939462,
+      "tag": "0002_cheerful_mad_thinker",
+      "breakpoints": true
     }
   ]
 }
