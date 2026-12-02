@@ -7,6 +7,7 @@ import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
 import { env } from './env';
 import { GoogleModule } from './google';
+import { GoogleCalendarModule } from './google-calendar';
 import { GoogleTasksModule } from './google-tasks';
 import { OPENAPI_ONLY } from './openapi/mode';
 import { ProjectsModule } from './projects';
@@ -35,6 +36,7 @@ import { TimeZoneModule } from './time-zone';
     AuditLogModule,
     GoogleModule,
     GoogleTasksModule,
+    GoogleCalendarModule,
   ],
   controllers: [AppController],
   providers: [AppService],
