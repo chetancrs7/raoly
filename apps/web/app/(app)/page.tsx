@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { AuditLogCard } from '@/components/audit/audit-log-card';
+import { CalendarCard } from '@/components/dashboard/calendar-card';
 import { ComingUpCard } from '@/components/dashboard/coming-up-card';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { DueTodayCard } from '@/components/dashboard/due-today-card';
@@ -14,9 +15,9 @@ export const metadata: Metadata = { title: 'Dashboard' };
 
 /**
  * docs/design Main.html, from data that exists today: the timer and Today,
- * then Due today beside Coming up and Recent activity (the Calendar's place
- * until Branch 28), then tracked time over 12 months (GitHub's heatmap joins
- * it in Branch 39). Every widget loads, fails and retries on its own.
+ * then Due today beside the Calendar (with Coming up and Recent activity
+ * under it), then tracked time over 12 months (GitHub's heatmap joins it in
+ * Branch 39). Every widget loads, fails and retries on its own.
  */
 export default async function DashboardPage() {
   // Shared with the (app) layout's call (React cache), so no extra request.
@@ -35,6 +36,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-start gap-5">
         <DueTodayCard className="flex-[3_1_520px]" />
         <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-5">
+          <CalendarCard />
           <ComingUpCard />
           <AuditLogCard title="Recent activity" />
         </div>

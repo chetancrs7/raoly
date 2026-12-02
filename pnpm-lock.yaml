@@ -50,6 +50,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@googleapis/calendar':
+        specifier: 20.2.0
+        version: 20.2.0
       '@googleapis/tasks':
         specifier: 18.0.0
         version: 18.0.0
@@ -1516,6 +1519,10 @@ packages:
   '@google-cloud/storage@8.4.0':
     resolution: {integrity: sha512-M3kA6UA2Tjp5aznCrgKcm9CzOjiQyRMnquqalqXAeS5wvkqqZxN8wpNjjHafOSYs6lQ82U7f2i8we4eTfIrpkA==}
     engines: {node: '>=22'}
+
+  '@googleapis/calendar@20.2.0':
+    resolution: {integrity: sha512-w5z+D0z3RlikxjT311ykEcWQpPFN5CJPbA8QkISGIPfA8D2tbyFoFYLBwXZQwq8u+twZdpp1FnboSiLY/bjLcA==}
+    engines: {node: '>=22.0.0'}
 
   '@googleapis/tasks@18.0.0':
     resolution: {integrity: sha512-TUvkAlXDOyYmuPyPCDOuHFW214f7lqYE7hU9oVyQgGW7x0D+nw/lSoKNPOi9EO7sNwgBxQdXiojEkaxWDRZhJg==}
@@ -7796,6 +7803,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
     optional: true
+
+  '@googleapis/calendar@20.2.0':
+    dependencies:
+      googleapis-common: 9.3.1
+    transitivePeerDependencies:
+      - supports-color
 
   '@googleapis/tasks@18.0.0':
     dependencies:

@@ -3,6 +3,11 @@ import {
   zApiError,
   zAuditLogEntry,
   zAuditLogPage,
+  zCalendarAttendee,
+  zCalendarEvent,
+  zCalendarEventList,
+  zCalendarSyncResult,
+  zCalendarSyncStatus,
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
@@ -14,6 +19,7 @@ import {
   zStartTimerInput,
   zStopTimerInput,
   zSyncAllResult,
+  zSyncCalendarInput,
   zSyncTaskResult,
   zTask,
   zTaskList,
@@ -58,6 +64,11 @@ responseModels.add(zGoogleConnectionStatus, { id: 'GoogleConnectionStatus' });
 responseModels.add(zGoogleConnectStartResponse, { id: 'GoogleConnectStartResponse' });
 responseModels.add(zSyncTaskResult, { id: 'SyncTaskResult' });
 responseModels.add(zSyncAllResult, { id: 'SyncAllResult' });
+responseModels.add(zCalendarAttendee, { id: 'CalendarAttendee' });
+responseModels.add(zCalendarEvent, { id: 'CalendarEvent' });
+responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
+responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
+responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -70,6 +81,7 @@ inputModels.add(zUpdateTimeEntryInput, { id: 'UpdateTimeEntryInput' });
 inputModels.add(zStartTimerInput, { id: 'StartTimerInput' });
 inputModels.add(zStopTimerInput, { id: 'StopTimerInput' });
 inputModels.add(zGoogleConnectStart, { id: 'GoogleConnectStart' });
+inputModels.add(zSyncCalendarInput, { id: 'SyncCalendarInput' });
 
 type Io = 'input' | 'output';
 

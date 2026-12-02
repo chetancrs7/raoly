@@ -7,8 +7,7 @@ import { useState } from 'react';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { TimeEntryDialog } from '@/components/time/time-entry-dialog';
 import { Button } from '@/components/ui/button';
-
-import { useNow } from './use-now';
+import { useNow } from '@/lib/use-now';
 
 function greeting(hour: number): string {
   if (hour < 5) return 'Good night';

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { db, eq, type GoogleAccount, googleAccounts } from '@pm/db';
 import type { GoogleConnectionStatus } from '@pm/shared';
 
+import { GoogleConnectionEvents } from './google-connection-events';
+
 export interface GoogleConnection {
   userId: string;
   email: string;
@@ -14,6 +16,8 @@ export interface GoogleConnection {
 /** The `google_accounts` table. Every query is scoped to one user. */
 @Injectable()
 export class GoogleAccountsRepository {
+  constructor(private readonly events: GoogleConnectionEvents) {}
+
   async findByUserId(userId: string): Promise<GoogleAccount | null> {
     const rows = await db
       .select()
@@ -52,8 +56,10 @@ export class GoogleAccountsRepository {
       .where(eq(googleAccounts.userId, userId));
   }
 
+  /** Forget the connection, then let modules drop the Google data they mirrored. */
   async delete(userId: string): Promise<void> {
     await db.delete(googleAccounts).where(eq(googleAccounts.userId, userId));
+    await this.events.disconnected(userId);
   }
 }
 

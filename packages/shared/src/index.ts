@@ -2,6 +2,7 @@ export const APP_NAME = 'PM Platform';
 
 export * from './audit';
 export * from './auth';
+export * from './calendar';
 export * from './common';
 export * from './enums';
 export * from './google';

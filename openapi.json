@@ -1983,6 +1983,193 @@
           "tasks"
         ]
       }
+    },
+    "/calendar/events": {
+      "get": {
+        "operationId": "listCalendarEvents",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Synced events overlapping [from, to) (at most 100 days), by start time",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/upcoming": {
+      "get": {
+        "operationId": "listUpcomingCalendarEvents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The next 5 events within 14 days, including one happening now",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/status": {
+      "get": {
+        "operationId": "getCalendarSyncStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sync status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSyncStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "When the calendar was last synced, and which window is mirrored",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/calendar/sync": {
+      "post": {
+        "operationId": "syncCalendar",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncCalendarInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sync result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refresh the mirror from Google now (default window: 30 days back, 90 ahead)",
+        "tags": [
+          "calendar"
+        ]
+      }
     }
   },
   "info": {
@@ -2863,6 +3050,172 @@
         ],
         "additionalProperties": false
       },
+      "CalendarAttendee": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "responseStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "displayName",
+          "responseStatus"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "googleEventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "location": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isAllDay": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "tentative",
+              "cancelled"
+            ]
+          },
+          "htmlLink": {
+            "nullable": true,
+            "type": "string"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarAttendee"
+            }
+          },
+          "recurringEventId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "syncedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "googleEventId",
+          "calendarId",
+          "summary",
+          "description",
+          "location",
+          "startsAt",
+          "endsAt",
+          "isAllDay",
+          "status",
+          "htmlLink",
+          "attendees",
+          "recurringEventId",
+          "syncedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEventList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CalendarEvent"
+        }
+      },
+      "CalendarSyncResult": {
+        "type": "object",
+        "properties": {
+          "fetched": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upserted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deleted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "fetched",
+          "upserted",
+          "deleted",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarSyncStatus": {
+        "type": "object",
+        "properties": {
+          "lastSyncedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "from": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "lastSyncedAt",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -3283,6 +3636,20 @@
             "type": "string",
             "maxLength": 200,
             "pattern": "^\\/(?![/\\\\])[^\\s]*$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SyncCalendarInput": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false

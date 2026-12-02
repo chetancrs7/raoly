@@ -15,8 +15,7 @@ import { useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WidgetShell } from '@/components/widget-shell';
 import { formatDuration } from '@/lib/time-format';
-
-import { useNow } from './use-now';
+import { useNow } from '@/lib/use-now';
 
 /** Main.html's green scale: none, then three levels up to mint. */
 const LEVELS = ['#1F1F1F', '#2C4A37', '#4F8A63', '#8FD4A8'] as const;
