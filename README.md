@@ -51,6 +51,22 @@ The API health check is at `GET http://localhost:3001/health`. On boot the API c
    - `GOOGLE_CLIENT_SECRET=...`
 6. Generate an auth secret: `openssl rand -base64 32` → `BETTER_AUTH_SECRET=...`
 
+#### Additional setup for Google API access
+
+Same OAuth client, no new env vars (see [Google API integration](#google-api-integration)):
+
+1. On the OAuth client, add a **second** authorized redirect URI:
+   `http://localhost:3001/google/callback`. Keep `/api/auth/callback/google` for sign-in.
+2. On the consent screen → **Data access** (scopes), add:
+   - `.../auth/calendar.readonly`
+   - `.../auth/tasks`
+   - `.../auth/gmail.send`
+   - `.../auth/drive.readonly`
+3. Stay in **Testing**, with your own Google account as a test user. No verification is
+   needed for personal use.
+4. Enable the APIs you'll use (Calendar, Tasks, Gmail, Drive) under **APIs & Services →
+   Library**. Connecting works without them; calls to a disabled API fail.
+
 ### Authentication
 
 BetterAuth runs inside the API and owns every route under `/api/auth`
@@ -311,20 +327,21 @@ tokens.
 
 **Routes:**
 
-| Route             | Page                        |
-| ----------------- | --------------------------- |
-| `/`               | Dashboard                   |
-| `/projects`       | Projects list               |
-| `/projects/:id`   | Project detail              |
-| `/tasks`          | Tasks (list or board)       |
-| `/tasks/:id`      | Task detail                 |
-| `/time`           | Time tracking               |
-| `/calendar`       | Calendar (placeholder)      |
-| `/github`         | GitHub (placeholder)        |
-| `/settings`       | Settings index              |
-| `/settings/phone` | Phone verification          |
-| `/settings/audit` | Audit log                   |
-| `/login`          | Sign in (outside the shell) |
+| Route                    | Page                        |
+| ------------------------ | --------------------------- |
+| `/`                      | Dashboard                   |
+| `/projects`              | Projects list               |
+| `/projects/:id`          | Project detail              |
+| `/tasks`                 | Tasks (list or board)       |
+| `/tasks/:id`             | Task detail                 |
+| `/time`                  | Time tracking               |
+| `/calendar`              | Calendar (placeholder)      |
+| `/github`                | GitHub (placeholder)        |
+| `/settings`              | Settings index              |
+| `/settings/phone`        | Phone verification          |
+| `/settings/audit`        | Audit log                   |
+| `/settings/integrations` | Integrations (Google)       |
+| `/login`                 | Sign in (outside the shell) |
 
 ## Projects UI
 
@@ -590,6 +607,70 @@ Every create, edit and delete of a time entry, as written by `AuditService` (see
 **Not audited yet:** projects and tasks. Only `TimeEntriesService` calls `AuditService`
 today. Adding them is a change in each service plus adding the entity to `AUDIT_ENTITIES`
 in `@pm/shared`, with no schema change. The UI has no entity filter until then.
+
+## Google API integration
+
+Raoly uses **two separate Google OAuth flows** on the same OAuth client:
+
+1. **Sign-in** (BetterAuth): `openid email profile` only. Unchanged.
+2. **API access** (this section): Calendar, Tasks, Gmail and Drive, started from
+   **Settings → Integrations** (`/settings/integrations`).
+
+Asking for API scopes at sign-in would show a long consent screen on first login and tie
+sign-in to Google's app verification. Keeping them apart means signing in never changes
+what Raoly can do with your Google data.
+
+**Scopes** (least privilege): `calendar.readonly`, `tasks`, `gmail.send` (send-only, no
+reading mail) and `drive.readonly`, plus `openid email` to name the connected account.
+Google lets you untick scopes on the consent screen; whatever you grant is stored and shown
+per service.
+
+**Flow** (`apps/api/src/google`):
+
+1. `POST /google/connect-start` (signed in, optional `{ returnTo }`) returns Google's
+   consent URL. The web app navigates the whole page there.
+2. Google sends the browser to `GET /google/callback?code=…&state=…`. The callback:
+   - checks the `state`: single-use, 10 minutes, kept in Redis with the user and the return
+     path, so neither travels through Google;
+   - checks the browser is signed in as the user who started, so a consent link sent by
+     someone else can't attach your Google account to theirs;
+   - exchanges the code, reads the account's email, stores the tokens, and redirects to
+     `WEB_URL{returnTo}?connected=1`.
+3. Any failure redirects with `?error=` (`access_denied`, `oauth_failed`, `state_expired`,
+   `session_mismatch`, `no_refresh_token`, `exchange_failed`), shown as a toast.
+
+`returnTo` must be a path in the web app (`/…`, not `//…`), so the callback can't be used as
+an open redirect. Connecting again (Reconnect) replaces the tokens and keeps `connectedAt`.
+
+**Endpoints:** `GET /google/status` (connected, email, granted scopes, dates; never tokens),
+`POST /google/connect-start`, `DELETE /google/disconnect` (revokes the grant at Google,
+then deletes the row; `204` even if nothing was connected). The callback isn't in the
+OpenAPI document, since only Google calls it.
+
+**Storage:** `google_accounts`, one row per user (unique `user_id`), with the access token,
+refresh token, expiry and scopes. Tokens are plain text in v1: the API and the database live
+together, so whoever can read the table can most likely read a key next to it. Encryption at
+rest is later hardening.
+
+**Using Google from other modules:** import `GoogleModule` and inject `GoogleApiService`:
+
+```ts
+const token = await this.google.getAccessToken(userId);
+await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+- The token is valid for at least 5 more minutes; it's refreshed first if not, and concurrent
+  callers share one refresh. A rotated refresh token is saved.
+- Not connected: `403 FORBIDDEN`. Not `401`, which means "your session ended".
+- Revoked at Google (`invalid_grant`): the row is deleted, so Settings shows Connect again,
+  and the caller gets a `403`.
+- Google down: the error is thrown and the connection is kept, so the caller can retry.
+
+**Not in this branch:** using Calendar, Tasks, Gmail or Drive (Branches 25–35), the per-service
+switches and Configure buttons from the design (they come with each service), several Google
+accounts, and a background refresh job (refresh happens on demand).
 
 ## Environment variables
 
