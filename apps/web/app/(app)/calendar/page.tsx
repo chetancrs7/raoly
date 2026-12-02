@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { ComingSoon, PageHeader } from '@/components/page-header';
+import { CalendarPage } from '@/components/calendar/calendar-page';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export const metadata: Metadata = { title: 'Calendar' };
 
-export default function CalendarPage() {
+/**
+ * docs/design Views.html: your Google Calendar, week or month
+ * (?view=week|month&date=YYYY-MM-DD). Read-only; events open in Google.
+ */
+export default function CalendarRoute() {
   return (
-    <>
-      <PageHeader
-        title="Calendar"
-        description="Your week: calendar events and time-blocked tasks."
-      />
-      <ComingSoon>The calendar view is coming soon.</ComingSoon>
-    </>
+    <Suspense fallback={<Skeleton className="h-[560px] w-full rounded-card" />}>
+      <CalendarPage />
+    </Suspense>
   );
 }
