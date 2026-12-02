@@ -11,6 +11,7 @@ import type {
 } from '@pm/shared';
 
 import { ProjectsService } from '../projects';
+import { TaskEvents } from './task-events';
 import { type CompletedAtChange, TasksRepository } from './tasks.repository';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class TasksService {
   constructor(
     private readonly repo: TasksRepository,
     private readonly projects: ProjectsService,
+    private readonly events: TaskEvents,
   ) {}
 
   async list(
@@ -65,27 +67,36 @@ export class TasksService {
       }
     }
 
-    return this.repo.create(userId, input);
+    return this.saved(userId, await this.repo.create(userId, input));
   }
 
   async update(userId: string, taskId: string, input: UpdateTaskInput): Promise<Task> {
     const { completedAt: requested, ...fields } = input;
     const completedAt = await this.resolveCompletedAt(userId, taskId, input.status, requested);
-    return orNotFound(await this.repo.update(userId, taskId, { ...fields, completedAt }));
+    const task = orNotFound(await this.repo.update(userId, taskId, { ...fields, completedAt }));
+    return this.saved(userId, task);
   }
 
   /** Idempotent: completing a done task returns it unchanged. */
   async complete(userId: string, taskId: string): Promise<Task> {
-    return (await this.repo.complete(userId, taskId)) ?? this.get(userId, taskId);
+    const task = await this.repo.complete(userId, taskId);
+    return task ? this.saved(userId, task) : this.get(userId, taskId);
   }
 
   /** Idempotent: reopening an open task returns it unchanged. */
   async reopen(userId: string, taskId: string): Promise<Task> {
-    return (await this.repo.reopen(userId, taskId)) ?? this.get(userId, taskId);
+    const task = await this.repo.reopen(userId, taskId);
+    return task ? this.saved(userId, task) : this.get(userId, taskId);
   }
 
   async delete(userId: string, taskId: string): Promise<void> {
     if (!(await this.repo.delete(userId, taskId))) throw notFound();
+  }
+
+  /** Tells mirrors (Google Tasks) about a change; unchanged no-ops don't count. */
+  private saved(userId: string, task: Task): Task {
+    this.events.saved({ userId, taskId: task.id });
+    return task;
   }
 
   /** A project's top-level tasks, each with its subtasks, in list order. */
