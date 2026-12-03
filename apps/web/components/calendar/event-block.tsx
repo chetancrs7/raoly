@@ -4,7 +4,7 @@ import type { CalendarEvent } from '@pm/shared';
 import { format, parseISO } from 'date-fns';
 import { Clock, ExternalLink, ListChecks, MapPin, Repeat, Users, Video } from 'lucide-react';
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,28 +17,38 @@ import { useUnblockTime } from './use-time-blocks';
  * Views.html event: a blue block with a bar in its calendar's Google colour,
  * or, for a time block, the dashed green one.
  * Click it for the details popover; editing happens in Google (the link at
- * the bottom). Tentative events are dashed.
+ * the bottom), except time blocks, which the week moves and resizes (through
+ * `triggerRef` and `triggerProps`). Tentative events are dashed.
  */
 export function EventBlock({
   event,
   className,
   style,
   children,
+  triggerRef,
+  triggerProps,
 }: {
   event: CalendarEvent;
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+  /** For dragging (dnd-kit): the element that moves. */
+  triggerRef?: Ref<HTMLButtonElement>;
+  /** Drag listeners and attributes. An onClick calling preventDefault keeps the popover shut. */
+  triggerProps?: HTMLAttributes<HTMLButtonElement>;
 }) {
   const calendar = useCalendarInfo(event.calendarId);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
+          {...triggerProps}
+          ref={triggerRef}
           type="button"
           aria-label={`${event.summary}, details`}
           className={cn(
-            'block overflow-hidden rounded-[10px] border text-left outline-none',
+            // A column from the top: a button centres its content otherwise (tall events).
+            'flex flex-col justify-start overflow-hidden rounded-[10px] border text-left outline-none',
             'transition-colors duration-160 ease-raoly focus-visible:ring-2 focus-visible:ring-ring',
             // The design's two kinds: Google events solid blue, time blocks dashed green.
             event.taskId

@@ -1,6 +1,11 @@
 'use client';
 
-import { useBlockTaskTime, useGetGoogleStatus, useUnblockTaskTime } from '@pm/api-client';
+import {
+  useBlockTaskTime,
+  useGetGoogleStatus,
+  useUnblockTaskTime,
+  useUpdateTaskBlockTime,
+} from '@pm/api-client';
 import { GOOGLE_SCOPES } from '@pm/shared';
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
@@ -67,6 +72,41 @@ export function useBlockTime() {
     [block, refresh],
   );
   return { run, pending: block.isPending };
+}
+
+/**
+ * Move and/or resize a task's block (PATCH the Google event); resolves to
+ * true on success. Toasts "Block moved" or "Block resized", or the error.
+ */
+export function useMoveBlock() {
+  const update = useUpdateTaskBlockTime();
+  const refresh = useRefresh();
+  const run = useCallback(
+    async (
+      taskId: string,
+      startAt: Date,
+      durationMinutes: number,
+      kind: 'moved' | 'resized',
+    ): Promise<boolean> => {
+      try {
+        const r = await update.mutateAsync({
+          id: taskId,
+          data: { startAt: startAt.toISOString(), durationMinutes },
+        });
+        toast.success(kind === 'moved' ? 'Block moved' : 'Block resized', {
+          description: blockLabel(r.startAt, r.endAt),
+        });
+        return true;
+      } catch (err) {
+        toast.error(getErrorMessage(err));
+        return false;
+      } finally {
+        await refresh();
+      }
+    },
+    [update, refresh],
+  );
+  return { run, pending: update.isPending };
 }
 
 /** Remove a task's block (deletes the Google event). */
