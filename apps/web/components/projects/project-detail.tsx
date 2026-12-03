@@ -4,22 +4,26 @@ import { useGetProject } from '@pm/api-client';
 import type { Project } from '@pm/shared';
 import { Play } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { DriveFilesCard } from '@/components/drive/drive-files-card';
 import { ProjectTasks } from '@/components/tasks/project-tasks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { isNotFound } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
 
 import { ProjectActionsMenu } from './project-actions-menu';
 import { formatBudget, ProjectDot } from './project-dot';
 import { ProjectsErrorState } from './projects-states';
 
-// Project.html tabs. Only Tasks works so far; the rest arrive with time
-// tracking, the GitHub and Drive integrations, and health scores.
+// Project.html tabs. Tasks and Files · Drive work; the rest arrive with
+// time tracking, the GitHub integration, and health scores.
 const TABS = ['Tasks', 'Time', 'GitHub', 'Files · Drive', 'Health'] as const;
+type Tab = (typeof TABS)[number];
+const LIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(['Tasks', 'Files · Drive']);
 
 export function ProjectDetail({ id }: { id: string }) {
   const { data, isPending, isError, error, refetch, isRefetching } = useGetProject(id);
@@ -63,6 +67,7 @@ function Breadcrumb({ current }: { current: string }) {
 }
 
 function ProjectView({ project }: { project: Project }) {
+  const [tab, setTab] = useState<Tab>('Tasks');
   return (
     <>
       <Breadcrumb current={project.name} />
@@ -108,28 +113,49 @@ function ProjectView({ project }: { project: Project }) {
         aria-label="Project sections"
         className="flex flex-wrap gap-1 border-b border-border"
       >
-        {TABS.map((tab) => {
-          const selected = tab === 'Tasks';
+        {TABS.map((t) => {
+          const live = LIVE_TABS.has(t);
+          const selected = t === tab;
           return (
-            <span
-              key={tab}
+            <button
+              key={t}
+              type="button"
               role="tab"
+              id={`project-tab-${String(TABS.indexOf(t))}`}
               aria-selected={selected}
-              aria-disabled={!selected}
-              title={selected ? undefined : 'Coming soon'}
-              className={
+              aria-controls={selected ? 'project-tabpanel' : undefined}
+              aria-disabled={!live}
+              title={live ? undefined : 'Coming soon'}
+              onClick={() => {
+                if (live) setTab(t);
+              }}
+              className={cn(
+                '-mb-px border-b-2 px-3.5 py-3 text-sm transition-colors duration-160 ease-raoly',
                 selected
-                  ? '-mb-px border-b-2 border-ink px-3.5 py-3 text-sm text-ink'
-                  : '-mb-px cursor-not-allowed border-b-2 border-transparent px-3.5 py-3 text-sm text-ink-faint'
-              }
+                  ? 'border-ink text-ink'
+                  : live
+                    ? 'border-transparent text-ink-muted hover:text-ink'
+                    : 'cursor-not-allowed border-transparent text-ink-faint',
+              )}
             >
-              {tab}
-            </span>
+              {t}
+            </button>
           );
         })}
       </div>
 
-      <ProjectTasks project={project} />
+      <div
+        role="tabpanel"
+        id="project-tabpanel"
+        aria-labelledby={`project-tab-${String(TABS.indexOf(tab))}`}
+        className="flex flex-col gap-5"
+      >
+        {tab === 'Files · Drive' ? (
+          <DriveFilesCard parent="project" id={project.id} />
+        ) : (
+          <ProjectTasks project={project} />
+        )}
+      </div>
     </>
   );
 }

@@ -75,8 +75,13 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     mode: 'Read-only · attach and search',
     abbr: 'Dr',
     tile: { bg: '#332C17', fg: '#E8C468' },
-    bullets: ['Attach Drive files to projects and tasks', 'Browse a folder and search by keyword'],
+    bullets: [
+      'Attach Drive files to projects and tasks',
+      'Browse a folder or search by name',
+      'Files stay in Drive; Raoly keeps a link',
+    ],
     scope: GOOGLE_SCOPES.drive,
+    liveLabel: 'Ready to attach',
   },
 ];
 

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DriveFilesCard } from '@/components/drive/drive-files-card';
 import { TaskGoogleTasksStatus } from '@/components/google-tasks/google-tasks-indicators';
 import { formatBudget } from '@/components/projects/project-dot';
 import { Button } from '@/components/ui/button';
@@ -155,6 +156,7 @@ function TaskView({ task }: { task: Task }) {
           ) : (
             <Checklist task={task} />
           )}
+          <DriveFilesCard parent="task" id={task.id} />
         </div>
         <DetailsPanel task={task} project={project.data} />
       </div>
