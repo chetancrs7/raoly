@@ -83,6 +83,37 @@ export class GoogleCalendarRepository {
       .limit(UPCOMING_LIMIT);
     return rows.map(toEvent);
   }
+
+  /** One synced event by its Google id on one calendar (cancelled ones included), or null. */
+  async findEvent(
+    userId: string,
+    calendarId: string,
+    googleEventId: string,
+  ): Promise<CalendarEvent | null> {
+    const rows = await db
+      .select()
+      .from(googleCalendarEvents)
+      .where(
+        and(
+          eq(googleCalendarEvents.userId, userId),
+          eq(googleCalendarEvents.calendarId, calendarId),
+          eq(googleCalendarEvents.googleEventId, googleEventId),
+        ),
+      )
+      .limit(1);
+    const row = rows.at(0);
+    return row ? toEvent(row) : null;
+  }
+
+  /** The id of the user's primary calendar, once synced. */
+  async primaryCalendarId(userId: string): Promise<string | null> {
+    const rows = await db
+      .select({ calendarId: googleCalendars.calendarId })
+      .from(googleCalendars)
+      .where(and(eq(googleCalendars.userId, userId), eq(googleCalendars.isPrimary, true)))
+      .limit(1);
+    return rows.at(0)?.calendarId ?? null;
+  }
 }
 
 function toEvent(row: GoogleCalendarEventRow): CalendarEvent {

@@ -2447,6 +2447,157 @@
           "tasks"
         ]
       }
+    },
+    "/meeting-prep/upcoming": {
+      "get": {
+        "operationId": "getUpcomingMeetingPreps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Upcoming meetings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpcomingMeetingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Meetings starting in the next 24 hours, with prep status (for the dashboard)",
+        "tags": [
+          "meeting-prep"
+        ]
+      }
+    },
+    "/meeting-prep": {
+      "get": {
+        "operationId": "getMeetingPrep",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          {
+            "name": "calendarId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "primary",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Meeting prep",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingPrep"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Prep for one event: your notes and related open tasks",
+        "tags": [
+          "meeting-prep"
+        ]
+      }
+    },
+    "/meeting-prep/notes": {
+      "post": {
+        "operationId": "saveMeetingPrepNotes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertMeetingNotesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save your prep notes for an event (replaces them; empty clears)",
+        "tags": [
+          "meeting-prep"
+        ]
+      }
     }
   },
   "info": {
@@ -3639,6 +3790,187 @@
         ],
         "additionalProperties": false
       },
+      "MeetingAttendee": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "displayName"
+        ],
+        "additionalProperties": false
+      },
+      "RelatedTask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "blocked",
+              "done",
+              "cancelled"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "same-project",
+              "recent-activity",
+              "keyword-match"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "projectId",
+          "projectName",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MeetingPrep": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "eventTitle": {
+            "type": "string"
+          },
+          "eventStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingAttendee"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "notesUpdatedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "relatedTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelatedTask"
+            }
+          }
+        },
+        "required": [
+          "eventId",
+          "calendarId",
+          "eventTitle",
+          "eventStartAt",
+          "attendees",
+          "notes",
+          "notesUpdatedAt",
+          "relatedTasks"
+        ],
+        "additionalProperties": false
+      },
+      "UpcomingMeeting": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "eventTitle": {
+            "type": "string"
+          },
+          "eventStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eventEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attendeeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasNotes": {
+            "type": "boolean"
+          },
+          "relatedTaskCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "eventId",
+          "calendarId",
+          "eventTitle",
+          "eventStartAt",
+          "eventEndAt",
+          "attendeeCount",
+          "hasNotes",
+          "relatedTaskCount"
+        ],
+        "additionalProperties": false
+      },
+      "UpcomingMeetingsResponse": {
+        "type": "object",
+        "properties": {
+          "meetings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingMeeting"
+            }
+          }
+        },
+        "required": [
+          "meetings"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -4112,6 +4444,63 @@
         "required": [
           "startAt",
           "durationMinutes"
+        ],
+        "additionalProperties": false
+      },
+      "UpsertMeetingNotesInput": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "default": "primary",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "eventTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "eventStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attendees": {
+            "default": [],
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "email",
+                "displayName"
+              ]
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "eventId",
+          "eventTitle",
+          "eventStartAt",
+          "notes"
         ],
         "additionalProperties": false
       }

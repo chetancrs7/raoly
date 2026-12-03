@@ -16,8 +16,11 @@ import {
   zGoogleConnectionStatus,
   zGoogleConnectStart,
   zGoogleConnectStartResponse,
+  zMeetingAttendee,
+  zMeetingPrep,
   zProject,
   zProjectList,
+  zRelatedTask,
   zStartTimerInput,
   zStopTimerInput,
   zSyncAllResult,
@@ -33,10 +36,13 @@ import {
   zTimeEntrySummaryBucket,
   zTimerStartResult,
   zTimerStatus,
+  zUpcomingMeeting,
+  zUpcomingMeetingsResponse,
   zUpdateBlockTimeInput,
   zUpdateProjectInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
+  zUpsertMeetingNotesInput,
   zUserCalendar,
   zUserCalendarList,
 } from '@pm/shared';
@@ -77,6 +83,11 @@ responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
 responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
+responseModels.add(zMeetingAttendee, { id: 'MeetingAttendee' });
+responseModels.add(zRelatedTask, { id: 'RelatedTask' });
+responseModels.add(zMeetingPrep, { id: 'MeetingPrep' });
+responseModels.add(zUpcomingMeeting, { id: 'UpcomingMeeting' });
+responseModels.add(zUpcomingMeetingsResponse, { id: 'UpcomingMeetingsResponse' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -92,6 +103,7 @@ inputModels.add(zGoogleConnectStart, { id: 'GoogleConnectStart' });
 inputModels.add(zSyncCalendarInput, { id: 'SyncCalendarInput' });
 inputModels.add(zBlockTimeInput, { id: 'BlockTimeInput' });
 inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
+inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 
 type Io = 'input' | 'output';
 
