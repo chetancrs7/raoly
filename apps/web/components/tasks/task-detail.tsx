@@ -24,6 +24,7 @@ import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, StatusChip, TagChips } from './task-chips';
 import { TaskDialog } from './task-dialog';
 import { TasksErrorState } from './tasks-states';
+import { TimeBlockControl } from './time-block-control';
 import { useInvalidateTasks } from './use-task-mutations';
 
 /** docs/design TaskDetail.html, with the parts the API has today. */
@@ -395,6 +396,9 @@ function DetailsPanel({ task, project }: { task: Task; project: Project | undefi
         ) : (
           <span className="text-ink-faint">No due date</span>
         )}
+      </Prop>
+      <Prop label="Time block">
+        <TimeBlockControl task={task} />
       </Prop>
       <Prop label="Estimate">
         {task.estimatedMinutes != null ? (
