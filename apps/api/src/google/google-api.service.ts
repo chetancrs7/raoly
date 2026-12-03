@@ -58,6 +58,12 @@ export class GoogleApiService {
     return account ? account.scopes : null;
   }
 
+  /** The connected Google account's address and scopes (never tokens), or null. */
+  async connectedAccount(userId: string): Promise<{ email: string; scopes: string[] } | null> {
+    const account = await this.accounts.findByUserId(userId);
+    return account ? { email: account.email, scopes: account.scopes } : null;
+  }
+
   private async refresh(userId: string, refreshToken: string): Promise<string> {
     try {
       const fresh = await this.oauth.refresh(refreshToken);

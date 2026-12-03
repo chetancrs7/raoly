@@ -1,6 +1,7 @@
 export * from './audit';
 export * from './auth';
 export * from './calendar';
+export * from './email-log';
 export * from './github';
 export * from './google';
 export * from './health';

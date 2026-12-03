@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { SyncAllTasksButton } from '@/components/google-tasks/google-tasks-indicators';
+import { SendTestEmailButton } from '@/components/integrations/send-test-email-button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -304,6 +305,8 @@ function ServiceCard({
         <span className="flex-1" />
         {service.action === 'syncTasks' && granted ? (
           <SyncAllTasksButton />
+        ) : service.action === 'sendTestEmail' && granted && status.email ? (
+          <SendTestEmailButton to={status.email} />
         ) : (
           hint && <span className="text-xs text-ink-faint">{hint}</span>
         )}

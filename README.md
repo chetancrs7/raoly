@@ -675,9 +675,9 @@ await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
   and the caller gets a `403`.
 - Google down: the error is thrown and the connection is kept, so the caller can retry.
 
-**Not yet:** using Gmail or Drive (later branches; Tasks and Calendar are below), the per-service
-switches and Configure buttons from the design (they come with each service), several Google
-accounts, and a background refresh job (refresh happens on demand).
+**Not yet:** using Drive (a later branch; Tasks, Calendar and Gmail sending are below), the
+per-service switches and Configure buttons from the design (they come with each service),
+several Google accounts, and a background refresh job (refresh happens on demand).
 
 ## Google Tasks sync
 
@@ -945,6 +945,48 @@ Google shows after the next sync.
 **Not included:** AI summaries or suggested questions, Drive documents (Branch 33), emailing a
 brief (Branch 30), history with each attendee, prep tasks, templates, sharing prep, rich text or
 Markdown, and autosave.
+
+## Email (Gmail send)
+
+The plumbing for sending email from your own Gmail (`apps/api/src/email`). Nothing sends on
+its own yet; the weekly digest and reminders build on it later.
+
+**How it's built:**
+
+- `EmailService.send({ userId, to, subject, text, html?, kind })`: **what features call.**
+  Checks Google is connected with `gmail.send`, takes a rate-limit slot, sends, and writes an
+  `email_log` row. Import `EmailModule` and inject it; never call `GmailService` directly.
+- `GmailService`: builds the message with nodemailer's `MailComposer` (multipart text + HTML,
+  RFC 2047 subjects, CRLFs; never hand-rolled MIME) and sends it with Gmail's
+  `users.messages.send` REST call, using a token from `GoogleApiService` (the one place
+  tokens are refreshed). From: `Raoly <your connected address>`.
+- `renderEmailShell({ title, body })` (`email-shell.ts`): the HTML around every email, a
+  centred white card with inline styles (what email clients render). `escapeHtml` anything
+  you didn't write yourself before putting it in `body`.
+
+**Why the REST API and not SMTP:** Gmail's SMTP with OAuth2 needs the full-mailbox scope
+(`https://mail.google.com/`: read, delete, everything). The REST send works with `gmail.send`
+alone, which is all Raoly asks for.
+
+**Rate limit:** 30 sends per user per clock hour (`email:count:{userId}:{hour}` in Redis,
+expiring after an hour). Attempts count, so a buggy loop stops at 30 even while Gmail is
+failing. Past it: `429 RATE_LIMITED` with the minutes until the next hour.
+
+**Errors:** Google not connected or `gmail.send` not granted → `403` (reconnect); Gmail
+refusing access → `403`; Gmail failing otherwise → `502` with Gmail's reason, nothing logged.
+No retries: the caller decides.
+
+**`email_log`:** one row per email Gmail accepted (`to`, `subject`, Gmail's message id,
+`kind`: `test | digest | reminder | meeting-prep | other`, `sent_at`). `kind` is a text
+enum, so adding one needs no migration.
+
+**Test it:** Settings → Integrations → Gmail → **Send test email**, or
+`POST /email/send-test { to, subject? }`. `to` must be your connected Google address (any
+case); anything else is a `400`, so the endpoint can't email other people. It arrives as
+"Raoly test email" (check Spam the first time).
+
+**Not included:** the digest, reminders, meeting prep emails, attachments, CC/BCC/reply-to,
+send-as aliases, scheduling, retries, bounce handling, tracking.
 
 ## Environment variables
 

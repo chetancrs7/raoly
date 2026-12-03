@@ -1896,7 +1896,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1958,7 +1958,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2197,7 +2197,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2269,7 +2269,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2359,7 +2359,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2596,6 +2596,78 @@
         "summary": "Save your prep notes for an event (replaces them; empty clears)",
         "tags": [
           "meeting-prep"
+        ]
+      }
+    },
+    "/email/send-test": {
+      "post": {
+        "operationId": "sendTestEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTestEmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSendResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test email to your connected Google address",
+        "tags": [
+          "email"
         ]
       }
     }
@@ -3790,6 +3862,36 @@
         ],
         "additionalProperties": false
       },
+      "EmailSendResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "providerMessageId": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "to",
+          "subject",
+          "providerMessageId",
+          "sentAt"
+        ],
+        "additionalProperties": false
+      },
       "MeetingAttendee": {
         "type": "object",
         "properties": {
@@ -4501,6 +4603,26 @@
           "eventTitle",
           "eventStartAt",
           "notes"
+        ],
+        "additionalProperties": false
+      },
+      "SendTestEmailInput": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "to"
         ],
         "additionalProperties": false
       }

@@ -14,7 +14,7 @@ export interface GoogleService {
   /** Built and running: the chip's label when access is granted. Not set: coming soon. */
   liveLabel?: string;
   /** The card's own action when granted. */
-  action?: 'syncTasks';
+  action?: 'syncTasks' | 'sendTestEmail';
   /** A second scope some of it needs; without it the card says what to do. */
   extraScope?: { scope: GoogleScope; label: string; hint: string };
 }
@@ -60,8 +60,14 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     mode: 'Send-only',
     abbr: 'Gm',
     tile: { bg: '#3A1F1C', fg: '#E58A80' },
-    bullets: ['Plain weekly digest: your week in numbers', 'Overdue-task reminders'],
+    bullets: [
+      'Sends from your Gmail, only what you ask for',
+      'Plain weekly digest: your week in numbers (soon)',
+      'Overdue-task reminders (soon)',
+    ],
     scope: GOOGLE_SCOPES.gmailSend,
+    liveLabel: 'Ready to send',
+    action: 'sendTestEmail',
   },
   {
     key: 'drive',
