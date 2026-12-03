@@ -6,8 +6,10 @@ import { Clock, ExternalLink, ListChecks, MapPin, Repeat, Users, Video } from 'l
 import Link from 'next/link';
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 
+import { MeetingPrepPanel } from '@/components/meeting-prep/meeting-prep-panel';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
 import { type CalendarInfo, useCalendarInfo } from './use-calendar';
@@ -62,7 +64,17 @@ export function EventBlock({
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 gap-3 p-4">
+      <PopoverContent
+        align="start"
+        collisionPadding={16}
+        className={cn(
+          'gap-3 p-4',
+          // Prep needs room for its notes; the popover scrolls if the screen is short.
+          isMeeting(event)
+            ? 'max-h-[min(640px,var(--radix-popover-content-available-height))] w-[400px] max-w-[calc(100vw-32px)] overflow-y-auto'
+            : 'w-80',
+        )}
+      >
         <EventDetail event={event} calendar={calendar} />
       </PopoverContent>
     </Popover>
@@ -124,6 +136,13 @@ function EventDetail({ event, calendar }: { event: CalendarEvent; calendar: Cale
           {description}
         </p>
       )}
+      {isMeeting(event) && (
+        <>
+          <Separator />
+          <MeetingPrepPanel calendarId={event.calendarId} eventId={event.googleEventId} />
+          <Separator />
+        </>
+      )}
       {event.htmlLink && (
         <a
           href={event.htmlLink}
@@ -161,6 +180,14 @@ function TimeBlockRow({ taskId }: { taskId: string }) {
       </Button>
     </div>
   );
+}
+
+/**
+ * A meeting, for prep: a timed event with other people on it. Solo blocks,
+ * time blocks and all-day events get no prep section.
+ */
+export function isMeeting(event: CalendarEvent): boolean {
+  return !event.isAllDay && !event.taskId && event.attendees.length > 0;
 }
 
 function Row({ icon: Icon, children }: { icon: typeof Clock; children: ReactNode }) {

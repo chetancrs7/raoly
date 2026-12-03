@@ -561,8 +561,10 @@ endpoints):
 - **Calendar** (beside Due today): today's events from every calendar as a timeline, time then
   a blue block with its calendar's colour; with nothing today, the next few. Click one for its
   details. See [Calendar](#calendar).
-- **Coming up** and **Recent activity**, under the Calendar card: the next open tasks after
-  today, and the `/time` audit card.
+- **Prepare for**, under Calendar: meetings in the next 24 hours, with a mint check once you've
+  written prep notes. Click one to write them there. See [Meeting prep](#meeting-prep-v1).
+- **Coming up** and **Recent activity**, under those: the next open tasks after today, and the
+  `/time` audit card.
 - **Tracked time — last 12 months:** one square per day, shaded by hours (none, under 2h,
   under 4h, 4h or more), with the year's total and billable share. It reads
   `GET /time-entries/summary?groupBy=day`, whose days are UTC, so an entry started near
@@ -887,13 +889,62 @@ and stores the new times on the task (again without touching `updated_at`).
 overlaps B and B overlaps C, gets as many lanes as it needs, and each event the first lane free
 at its start.
 
-**Not included:** meeting prep (Branch 28), per-event colours (events use their calendar's),
+**Not included:** per-event colours (events use their calendar's),
 RSVPs, reminders, choosing which calendars to sync from Raoly (it follows what you show in
 Google), the design's Eisenhower matrix (it's about tasks, not the calendar), creating other
 events, several blocks per task, blocking time on a calendar other than primary, removing
 blocks when a task is deleted or completed, a day view, dragging a block to another week
 (go to that week first), moving or resizing with the keyboard, undo, optimistic updates, and
 touch long-press (pointer events work with touch, without a special gesture).
+
+## Meeting prep (v1)
+
+Your notes per meeting, and open tasks that look related (`apps/api/src/meeting-prep`). No AI,
+no Drive context, no email; those build on this later.
+
+**A meeting** is a timed event with other people on it (attendees). Solo events, all-day events
+and time blocks get no prep.
+
+**Where:**
+
+- **Calendar event popover:** a **Prep notes** box and **Related tasks** under the event's
+  details. Save with **Save notes** or Ctrl/⌘+Enter; there's no autosave, and "Unsaved changes"
+  shows until you do. Saving empty notes clears them.
+- **Dashboard → Prepare for:** meetings starting in the next 24 hours (not ones under way), by
+  start, with attendees and related-task counts. A mint check means notes are written, an empty
+  circle not yet; click one for the same prep panel.
+
+**Notes** live in `meeting_notes`, one row per (user, calendar, Google event id): event ids are
+unique per calendar, and the id survives the event being moved or renamed. The title, start and
+attendees are copied in when you save, from the synced event when Raoly has it (else from what
+the client sent). So notes stay readable after the event changes or leaves the synced window:
+prep shows the event as it is now, or the saved copy once it's gone.
+
+**Related tasks** (`related-tasks.ts`, a heuristic you can read and tune, not AI): open tasks
+(to do, in progress, blocked) that share a significant word with the event's title, or whose
+project the title names. Words are compared whole ("plan" doesn't match "planning"),
+lowercased, at least 4 letters or 2+ characters with a digit ("q4", "v2"); common meeting words
+("sync", "weekly", "meeting", "review", "call"…) are ignored, so "Weekly sync" matches nothing.
+Best match first, then priority, then due date; at most 5.
+
+**Events come from the calendar mirror** (synced every 15 minutes and on Sync now), like the
+rest of the calendar, so prep never waits on Google and works while it's down. A change made in
+Google shows after the next sync.
+
+**API:**
+
+- `GET /meeting-prep?eventId=&calendarId=` (`calendarId` defaults to `primary`, your primary
+  calendar): the event, your notes (`""` and `notesUpdatedAt: null` until saved) and related
+  tasks. `404` when the event isn't synced and has no notes. `eventId` is Google's id (an
+  event's `googleEventId`).
+- `POST /meeting-prep/notes` `{ calendarId, eventId, eventTitle, eventStartAt, attendees, notes }`
+  → `204`. Notes up to 20,000 characters; empty is allowed.
+- `GET /meeting-prep/upcoming` → `{ meetings }` for the next 24 hours. Without Google (or before
+  the first sync) it's empty; the card says to connect.
+
+**Not included:** AI summaries or suggested questions, Drive documents (Branch 33), emailing a
+brief (Branch 30), history with each attendee, prep tasks, templates, sharing prep, rich text or
+Markdown, and autosave.
 
 ## Environment variables
 

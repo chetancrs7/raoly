@@ -43,6 +43,13 @@
       "when": 1796248652782,
       "tag": "0005_lowly_siren",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796319941737,
+      "tag": "0006_overrated_paper_doll",
+      "breakpoints": true
     }
   ]
 }

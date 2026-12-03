@@ -9,6 +9,7 @@ import { env } from './env';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
 import { GoogleTasksModule } from './google-tasks';
+import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
@@ -37,6 +38,7 @@ import { TimeZoneModule } from './time-zone';
     GoogleModule,
     GoogleTasksModule,
     GoogleCalendarModule,
+    MeetingPrepModule,
   ],
   controllers: [AppController],
   providers: [AppService],
