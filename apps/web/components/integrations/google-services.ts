@@ -11,19 +11,32 @@ export interface GoogleService {
   tile: { bg: string; fg: string };
   bullets: string[];
   scope: GoogleScope;
-  /** Built and running (Google Tasks since Branch 25); the rest are coming. */
-  live?: boolean;
+  /** Built and running: the chip's label when access is granted. Not set: coming soon. */
+  liveLabel?: string;
+  /** The card's own action when granted. */
+  action?: 'syncTasks';
+  /** A second scope some of it needs; without it the card says what to do. */
+  extraScope?: { scope: GoogleScope; label: string; hint: string };
 }
 
 export const GOOGLE_SERVICES: readonly GoogleService[] = [
   {
     key: 'calendar',
     name: 'Google Calendar',
-    mode: 'Read events',
+    mode: 'Read events + create time blocks',
     abbr: 'Ca',
     tile: { bg: '#1C2433', fg: '#7FB2E8' },
-    bullets: ['Events on the dashboard and calendar view', 'Meeting-in-15-minutes alerts'],
+    bullets: [
+      'Events on the dashboard and calendar view',
+      'Drag a task onto the calendar to block time',
+    ],
     scope: GOOGLE_SCOPES.calendar,
+    liveLabel: 'Syncing',
+    extraScope: {
+      scope: GOOGLE_SCOPES.calendarEvents,
+      label: 'Read-only',
+      hint: 'Reconnect to allow time blocks',
+    },
   },
   {
     key: 'tasks',
@@ -38,7 +51,8 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
       'Deleting a task here leaves it in Google',
     ],
     scope: GOOGLE_SCOPES.tasks,
-    live: true,
+    liveLabel: 'Syncing on save',
+    action: 'syncTasks',
   },
   {
     key: 'gmail',
