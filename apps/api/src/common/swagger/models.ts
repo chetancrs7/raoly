@@ -33,6 +33,7 @@ import {
   zTimeEntrySummaryBucket,
   zTimerStartResult,
   zTimerStatus,
+  zUpdateBlockTimeInput,
   zUpdateProjectInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
@@ -90,6 +91,7 @@ inputModels.add(zStopTimerInput, { id: 'StopTimerInput' });
 inputModels.add(zGoogleConnectStart, { id: 'GoogleConnectStart' });
 inputModels.add(zSyncCalendarInput, { id: 'SyncCalendarInput' });
 inputModels.add(zBlockTimeInput, { id: 'BlockTimeInput' });
+inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
 
 type Io = 'input' | 'output';
 

@@ -33,6 +33,7 @@ import type {
   Task,
   TaskList,
   TaskTree,
+  UpdateBlockTimeInput,
   UpdateTaskInput,
 } from '../model';
 
@@ -1079,6 +1080,91 @@ export const useBlockTaskTime = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getBlockTaskTimeMutationOptions(options), queryClient);
+};
+export const getUpdateTaskBlockTimeUrl = (id: string) => {
+  return `/tasks/${id}/block-time`;
+};
+
+/**
+ * @summary Move or resize a task’s time block
+ */
+export const updateTaskBlockTime = async (
+  id: string,
+  updateBlockTimeInput: UpdateBlockTimeInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BlockTimeResult> => {
+  return customFetch<BlockTimeResult>(getUpdateTaskBlockTimeUrl(id), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateBlockTimeInput),
+  });
+};
+
+export const getUpdateTaskBlockTimeMutationKey = () => ['updateTaskBlockTime'] as const;
+
+export const getUpdateTaskBlockTimeMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTaskBlockTime>>,
+    TError,
+    UpdateTaskBlockTimeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTaskBlockTime>>,
+  TError,
+  UpdateTaskBlockTimeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTaskBlockTimeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTaskBlockTime>>,
+    UpdateTaskBlockTimeMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateTaskBlockTime(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTaskBlockTimeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTaskBlockTime>>
+>;
+export type UpdateTaskBlockTimeMutationBody = UpdateBlockTimeInput;
+export type UpdateTaskBlockTimeMutationError = ApiError;
+export type UpdateTaskBlockTimeMutationVariables = { id: string; data: UpdateBlockTimeInput };
+
+/** @summary Move or resize a task’s time block */
+export const useUpdateTaskBlockTime = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTaskBlockTime>>,
+      TError,
+      UpdateTaskBlockTimeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTaskBlockTime>>,
+  TError,
+  UpdateTaskBlockTimeMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateTaskBlockTimeMutationOptions(options), queryClient);
 };
 export const getUnblockTaskTimeUrl = (id: string) => {
   return `/tasks/${id}/block-time`;

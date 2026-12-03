@@ -76,6 +76,7 @@ export * from './timeEntrySummaryGroupBy';
 export * from './timerStartResult';
 export * from './timerStatus';
 export * from './timerStatusMode';
+export * from './updateBlockTimeInput';
 export * from './updateProjectInput';
 export * from './updateProjectInputStatus';
 export * from './updateTaskInput';

@@ -1,11 +1,13 @@
-import { Body, Controller, Delete, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type BlockTimeInput,
   type BlockTimeResult,
+  type UpdateBlockTimeInput,
   zBlockTimeInput,
   zBlockTimeResult,
   zId,
+  zUpdateBlockTimeInput,
 } from '@pm/shared';
 
 import { CurrentUser } from '../auth';
@@ -41,6 +43,28 @@ export class TasksTimeBlocksController {
     @Body(zodBody(zBlockTimeInput)) body: BlockTimeInput,
   ): Promise<BlockTimeResult> {
     return this.blocks.block(userId, id, body);
+  }
+
+  /**
+   * Move and/or resize the block. 404 when the task has no block; a block
+   * deleted in Google is created again at the new time (the result's
+   * `googleCalendarEventId` is then new). 403, 409 and 502 as for blocking.
+   */
+  @Patch(':id/block-time')
+  @ApiOperation({
+    operationId: 'updateTaskBlockTime',
+    summary: 'Move or resize a task’s time block',
+  })
+  @ApiUuidParam()
+  @ApiZodBody(zUpdateBlockTimeInput)
+  @ApiZodResponse({ status: 200, description: 'The moved block', schema: zBlockTimeResult })
+  @ApiErrorResponses(400, 403, 404, 409)
+  update(
+    @CurrentUser('id') userId: string,
+    @Param('id', zodParam(zId)) id: string,
+    @Body(zodBody(zUpdateBlockTimeInput)) body: UpdateBlockTimeInput,
+  ): Promise<BlockTimeResult> {
+    return this.blocks.update(userId, id, body);
   }
 
   /** 204 whether or not there was a block. */

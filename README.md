@@ -851,15 +851,49 @@ blocked with.
   Google, then clears the task.
   - Already deleted in Google, Google access lost, or disconnected: cleared here anyway.
   - Google failing otherwise: `502`, and the block stays so you can retry.
+- `PATCH /tasks/:id/block-time` `{ startAt, durationMinutes }`: move and/or resize (see
+  below).
 
 Deleting a task leaves its block in your calendar (delete it there); completing a task leaves
 it too.
 
+### Block management
+
+On the week view (`WeekPlanner`, with Calendar write access):
+
+- **Move:** drag a time block to another day or time. It keeps its length and lands on the
+  quarter hour where its top is dropped. Dropping it where it was does nothing.
+- **Resize:** drag a block's bottom edge (the cursor turns ↕). The block shows the new end as you
+  drag; 5-minute steps, 5 minutes to 8 hours.
+- **Click an empty slot:** pick an unscheduled task (search by title or project; arrow keys and
+  Enter work), then the block dialog opens with that slot's start.
+- A click on a block still opens its details; a drag doesn't. Google events that aren't
+  blocks can't be moved or resized here.
+- Changes wait for the server (no optimistic update), then the calendar and tasks refresh,
+  with a "Block moved" or "Block resized" toast.
+
+`PATCH /tasks/:id/block-time` (`updateTaskBlockTime`) patches the Google event's start and end
+and stores the new times on the task (again without touching `updated_at`).
+
+- `404` if the task has no block; `403`, `409` (start more than 7 days ago or a year ahead) and
+  `502` as for creating.
+- **Self-healing:** if the event was deleted in Google, it's created again at the new time and
+  the task points at the new event (the result's `googleCalendarEventId` changes). Raoly is the
+  source of truth for the block; Google mirrors it.
+- If the block is removed or replaced while the request runs, it's a `409` and nothing is kept.
+
+**Overlaps:** events that overlap share the day's width side by side (`layoutDay` in
+`apps/web/lib/calendar.ts`): each cluster of overlapping events, including chains where A
+overlaps B and B overlaps C, gets as many lanes as it needs, and each event the first lane free
+at its start.
+
 **Not included:** meeting prep (Branch 28), per-event colours (events use their calendar's),
 RSVPs, reminders, choosing which calendars to sync from Raoly (it follows what you show in
 Google), the design's Eisenhower matrix (it's about tasks, not the calendar), creating other
-events, several blocks per task, moving a block from Raoly (move it in Google), blocking time
-on a calendar other than primary, and removing blocks when a task is deleted or completed.
+events, several blocks per task, blocking time on a calendar other than primary, removing
+blocks when a task is deleted or completed, a day view, dragging a block to another week
+(go to that week first), moving or resizing with the keyboard, undo, optimistic updates, and
+touch long-press (pointer events work with touch, without a special gesture).
 
 ## Environment variables
 

@@ -43,14 +43,26 @@ export type SyncCalendarInput = z.infer<typeof zSyncCalendarInput>;
 /** Time blocks are 5 minutes to 8 hours, in 5-minute steps. */
 export const BLOCK_DURATION_MINUTES = { min: 5, max: 480, step: 5 } as const;
 
-/** POST /tasks/:id/block-time. */
+const zBlockDuration = z
+  .number()
+  .int()
+  .min(BLOCK_DURATION_MINUTES.min, 'At least 5 minutes')
+  .max(BLOCK_DURATION_MINUTES.max, 'At most 8 hours')
+  .refine((v) => v % BLOCK_DURATION_MINUTES.step === 0, 'A multiple of 5 minutes');
+
+/** POST /tasks/:id/block-time: create a block. */
 export const zBlockTimeInput = z.strictObject({
   startAt: zIsoDateTime,
-  durationMinutes: z
-    .number()
-    .int()
-    .min(BLOCK_DURATION_MINUTES.min, 'At least 5 minutes')
-    .max(BLOCK_DURATION_MINUTES.max, 'At most 8 hours')
-    .refine((v) => v % BLOCK_DURATION_MINUTES.step === 0, 'A multiple of 5 minutes'),
+  durationMinutes: zBlockDuration,
 });
 export type BlockTimeInput = z.infer<typeof zBlockTimeInput>;
+
+/**
+ * PATCH /tasks/:id/block-time: move and/or resize the block. The same shape
+ * as creating today, kept apart so each can change on its own.
+ */
+export const zUpdateBlockTimeInput = z.strictObject({
+  startAt: zIsoDateTime,
+  durationMinutes: zBlockDuration,
+});
+export type UpdateBlockTimeInput = z.infer<typeof zUpdateBlockTimeInput>;
