@@ -6,6 +6,7 @@ import { CalendarCard } from '@/components/dashboard/calendar-card';
 import { ComingUpCard } from '@/components/dashboard/coming-up-card';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { DueTodayCard } from '@/components/dashboard/due-today-card';
+import { PrepareForCard } from '@/components/dashboard/prepare-for-card';
 import { TimerWidget } from '@/components/dashboard/timer-widget';
 import { TodayStats } from '@/components/dashboard/today-stats';
 import { TrackedTimeHeatmap } from '@/components/dashboard/tracked-time-heatmap';
@@ -37,6 +38,7 @@ export default async function DashboardPage() {
         <DueTodayCard className="flex-[3_1_520px]" />
         <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-5">
           <CalendarCard />
+          <PrepareForCard />
           <ComingUpCard />
           <AuditLogCard title="Recent activity" />
         </div>
