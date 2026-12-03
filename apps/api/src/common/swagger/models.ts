@@ -1,6 +1,7 @@
 import type { SchemaObject } from '@nestjs/swagger';
 import {
   zApiError,
+  zAttachDriveFileInput,
   zAuditLogEntry,
   zAuditLogPage,
   zBlockTimeInput,
@@ -13,6 +14,10 @@ import {
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
+  zDriveAttachment,
+  zDriveAttachmentList,
+  zDriveBrowseFile,
+  zDriveBrowseResponse,
   zEmailSendResult,
   zGoogleConnectionStatus,
   zGoogleConnectStart,
@@ -85,6 +90,10 @@ responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
 responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
+responseModels.add(zDriveAttachment, { id: 'DriveAttachment' });
+responseModels.add(zDriveAttachmentList, { id: 'DriveAttachmentList' });
+responseModels.add(zDriveBrowseFile, { id: 'DriveBrowseFile' });
+responseModels.add(zDriveBrowseResponse, { id: 'DriveBrowseResponse' });
 responseModels.add(zEmailSendResult, { id: 'EmailSendResult' });
 responseModels.add(zMeetingAttendee, { id: 'MeetingAttendee' });
 responseModels.add(zRelatedTask, { id: 'RelatedTask' });
@@ -108,6 +117,7 @@ inputModels.add(zBlockTimeInput, { id: 'BlockTimeInput' });
 inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
 inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
+inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 
 type Io = 'input' | 'output';
 

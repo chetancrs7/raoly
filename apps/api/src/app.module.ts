@@ -9,6 +9,7 @@ import { EmailModule } from './email';
 import { env } from './env';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
+import { GoogleDriveModule } from './google-drive';
 import { GoogleTasksModule } from './google-tasks';
 import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
@@ -41,6 +42,7 @@ import { TimeZoneModule } from './time-zone';
     GoogleCalendarModule,
     MeetingPrepModule,
     EmailModule,
+    GoogleDriveModule,
   ],
   controllers: [AppController],
   providers: [AppService],
