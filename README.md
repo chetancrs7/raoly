@@ -59,6 +59,7 @@ Same OAuth client, no new env vars (see [Google API integration](#google-api-int
    `http://localhost:3001/google/callback`. Keep `/api/auth/callback/google` for sign-in.
 2. On the consent screen → **Data access** (scopes), add:
    - `.../auth/calendar.readonly`
+   - `.../auth/calendar.events` (time blocks)
    - `.../auth/tasks`
    - `.../auth/gmail.send`
    - `.../auth/drive.readonly`
@@ -622,10 +623,12 @@ Asking for API scopes at sign-in would show a long consent screen on first login
 sign-in to Google's app verification. Keeping them apart means signing in never changes
 what Raoly can do with your Google data.
 
-**Scopes** (least privilege): `calendar.readonly`, `tasks`, `gmail.send` (send-only, no
+**Scopes** (least privilege): `calendar.readonly`, `calendar.events` (create and delete
+events, for time blocks; not calendars or sharing), `tasks`, `gmail.send` (send-only, no
 reading mail) and `drive.readonly`, plus `openid email` to name the connected account.
 Google lets you untick scopes on the consent screen; whatever you grant is stored and shown
-per service.
+per service. An account connected before `calendar.events` was added keeps reading the
+calendar; its card says **Read-only** until you press **Reconnect**.
 
 **Flow** (`apps/api/src/google`):
 
@@ -740,8 +743,9 @@ list, a per-service on/off switch, and a "last synced" time.
 
 ## Calendar
 
-A read-only mirror of your Google calendars (`apps/api/src/google-calendar`), shown on
-`/calendar` (`docs/design/screens/Views.html`) and on the dashboard.
+A mirror of your Google calendars (`apps/api/src/google-calendar`), shown on `/calendar`
+(`docs/design/screens/Views.html`) and on the dashboard, plus time blocks for tasks (see
+[Time blocks](#time-blocks)).
 
 **`/calendar`:**
 
@@ -762,7 +766,7 @@ A read-only mirror of your Google calendars (`apps/api/src/google-calendar`), sh
 - The header shows "Google Calendar connected · synced 3 minutes ago", with Sync now.
 - The grid always renders. Anything missing is a note above it: not connected, Calendar not
   allowed, the first sync running, a load error, or a range outside the synced window.
-- Editing happens in Google Calendar; Raoly only reads.
+- Editing happens in Google Calendar. Raoly only creates and removes its own time blocks.
 
 **Sync** (`CalendarSyncService`):
 
@@ -807,10 +811,55 @@ events are placed by local time, and multi-day ones show on each day they cover.
   - `403` without Calendar access.
   - `502` if Google fails, with Google's reason.
 
-**Not included:** creating or moving events and time-blocking tasks (Branch 27), meeting prep
-(Branch 28), per-event colours (events use their calendar's), RSVPs, reminders, choosing which
-calendars to sync from Raoly (it follows what you show in Google), and the design's Eisenhower
-matrix (it's about tasks, not the calendar).
+### Time blocks
+
+Reserve time for a task: Raoly creates an event on your **primary** Google Calendar, linked
+to the task. One block per task.
+
+**Where:**
+
+- **`/calendar`, week view:** an **Unscheduled** tray under the grid lists open tasks with no
+  block, by due date. Drag one onto a half-hour slot (the slot turns dashed green) or press its
+  calendar button; a dialog opens with the start (prefilled from the slot) and a duration
+  (30m, 1h, 1h 30m, 2h). **Block time** creates the event.
+- **Task detail:** a **Time block** row ("Fri 4 Dec, 10:00–11:00" with Remove, or Not scheduled
+  with Block time).
+- **Task ⋯ menu:** **Block time**, or **Remove time block**.
+- Blocks show as **dashed green** events on the week, month, list and dashboard. Their popover
+  links to the task and has **Remove**.
+- Without Calendar write access, these places link to Integrations (Connect or Reconnect
+  Google) instead.
+
+**The event:** the task title, on `primary`, green (`colorId 2`), with the project, the
+task description and a link back to the task in its description. It carries private extended
+properties (`raolyTimeBlock: '1'`, `raolyTaskId`), which is how sync marks it as a block
+(`google_calendar_events.task_id`) wherever it came from. Edit or move it in Google Calendar:
+the calendar shows the change after the next sync, while the task keeps the times it was
+blocked with.
+
+**Endpoints:**
+
+- `POST /tasks/:id/block-time` `{ startAt, durationMinutes }` (5–480, a multiple of 5) →
+  `{ taskId, googleCalendarEventId, startAt, endAt, htmlLink }`. The task stores the event id
+  and times (`tasks.google_calendar_event_id`, `time_block_starts_at`, `time_block_ends_at`)
+  without touching `updated_at`, and the event shows on the calendar at once.
+  - `403` when Google isn't connected or `calendar.events` wasn't granted (reconnect).
+  - `409` if the task already has a block, or the start is more than 7 days ago or a year
+    ahead. Two blocks racing for one task: one wins, the other's event is deleted.
+  - `502` if Google fails; nothing is saved.
+- `DELETE /tasks/:id/block-time` → `204`, also when there's no block. Deletes the event in
+  Google, then clears the task.
+  - Already deleted in Google, Google access lost, or disconnected: cleared here anyway.
+  - Google failing otherwise: `502`, and the block stays so you can retry.
+
+Deleting a task leaves its block in your calendar (delete it there); completing a task leaves
+it too.
+
+**Not included:** meeting prep (Branch 28), per-event colours (events use their calendar's),
+RSVPs, reminders, choosing which calendars to sync from Raoly (it follows what you show in
+Google), the design's Eisenhower matrix (it's about tasks, not the calendar), creating other
+events, several blocks per task, moving a block from Raoly (move it in Google), blocking time
+on a calendar other than primary, and removing blocks when a task is deleted or completed.
 
 ## Environment variables
 
