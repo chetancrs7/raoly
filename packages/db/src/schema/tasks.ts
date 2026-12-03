@@ -43,6 +43,10 @@ export const tasks = pgTable(
     recurrenceRule: text('recurrence_rule'), // RFC 5545 later — text is enough for v1
     tags: text('tags').array(), // Postgres text[]; add a GIN index only if tag filtering gets hot
     googleTaskId: text('google_task_id'), // filled when pushed to Google Tasks
+    // The task's time block: an event on the primary Google Calendar (one per task).
+    googleCalendarEventId: text('google_calendar_event_id'),
+    timeBlockStartsAt: timestamp('time_block_starts_at', { withTimezone: true }),
+    timeBlockEndsAt: timestamp('time_block_ends_at', { withTimezone: true }),
     // Nullable — reserved for pgvector kNN time estimation (later AI phase). No index yet.
     descriptionEmbedding: vector('description_embedding', { dimensions: 1536 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
