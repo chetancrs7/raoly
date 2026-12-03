@@ -4,6 +4,7 @@ import {
   HttpException,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { and, db, eq, googleCalendarEvents, googleCalendars, isNull, tasks } from '@pm/db';
 import {
@@ -11,6 +12,8 @@ import {
   type BlockTimeInput,
   type BlockTimeResult,
   GOOGLE_SCOPES,
+  type Task,
+  type UpdateBlockTimeInput,
 } from '@pm/shared';
 
 import { env } from '../env';
@@ -19,7 +22,7 @@ import { googleErrorMessage, googleStatus } from '../google/google-errors';
 import { ProjectsService } from '../projects';
 import { TasksService } from '../tasks';
 import { TIME_BLOCK_MARK, TIME_BLOCK_TASK, toRow, upsertEvents } from './calendar-sync.service';
-import { GoogleCalendarClient } from './google-calendar.client';
+import { GoogleCalendarClient, type GoogleEvent } from './google-calendar.client';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Further back than this is probably a wrong date, not backdating. */
@@ -27,6 +30,8 @@ const MAX_PAST_DAYS = 7;
 const MAX_FUTURE_DAYS = 366;
 /** Google Calendar's "Sage": green, like the design's time blocks. */
 const BLOCK_COLOR_ID = '2';
+
+const ALREADY_BLOCKED = 'This task already has a time block. Remove it first.';
 
 function apiError(code: ApiError['error']['code'], message: string): ApiError {
   return { error: { code, message } };
@@ -54,47 +59,11 @@ export class TimeBlocksService {
     await this.requireEventsAccess(userId);
     const task = await this.tasks.get(userId, taskId); // 404 unless yours
     if (task.googleCalendarEventId) {
-      throw new ConflictException(
-        apiError('CONFLICT', 'This task already has a time block. Remove it first.'),
-      );
+      throw new ConflictException(apiError('CONFLICT', ALREADY_BLOCKED));
     }
-    const startAt = new Date(input.startAt);
-    const now = Date.now();
-    if (startAt.getTime() < now - MAX_PAST_DAYS * DAY_MS) {
-      throw new ConflictException(apiError('CONFLICT', 'Start is more than 7 days in the past'));
-    }
-    if (startAt.getTime() > now + MAX_FUTURE_DAYS * DAY_MS) {
-      throw new ConflictException(apiError('CONFLICT', 'Start is more than a year ahead'));
-    }
-    const endAt = new Date(startAt.getTime() + input.durationMinutes * 60_000);
-    const project = await this.projects.get(userId, task.projectId).catch(() => null);
-    const taskUrl = `${env.WEB_URL}/tasks/${task.id}`;
-
-    const api = await this.client.forUser(userId);
-    let created;
-    try {
-      created = await api.events.insert({
-        calendarId: 'primary',
-        requestBody: {
-          summary: task.title,
-          description: [
-            project ? `Project: ${project.name}` : null,
-            task.description,
-            `Time block from Raoly: ${taskUrl}`,
-          ]
-            .filter(Boolean)
-            .join('\n\n'),
-          start: { dateTime: startAt.toISOString() },
-          end: { dateTime: endAt.toISOString() },
-          colorId: BLOCK_COLOR_ID,
-          extendedProperties: { private: { [TIME_BLOCK_MARK]: '1', [TIME_BLOCK_TASK]: task.id } },
-        },
-      });
-    } catch (err) {
-      throw viaGoogle(err);
-    }
-    const eventId = created.data.id;
-    if (!eventId) throw viaGoogle(new Error('Google returned no event id'));
+    const { startAt, endAt } = blockTimes(input);
+    const created = await this.insertEvent(userId, task, startAt, endAt);
+    const eventId = created.id ?? '';
 
     // Only if still unblocked: of two racing requests, one wins; the other's event goes.
     const claimed = await db
@@ -106,26 +75,75 @@ export class TimeBlocksService {
       .returning({ id: tasks.id });
     if (claimed.length === 0) {
       await this.deleteAtGoogle(userId, eventId).catch(() => undefined);
+      throw new ConflictException(apiError('CONFLICT', ALREADY_BLOCKED));
+    }
+
+    await this.mirror(userId, created);
+    return result(task.id, eventId, startAt, endAt, created);
+  }
+
+  /**
+   * Move and/or resize the block (PATCH the Google event's start and end).
+   * If the event is gone at Google (deleted there), it's created again at the
+   * new time: Raoly is the source of truth for the block, so "put it here"
+   * holds either way, and the task then points at the new event.
+   * 404 when the task has no block; otherwise the same rules as blocking.
+   */
+  async update(
+    userId: string,
+    taskId: string,
+    input: UpdateBlockTimeInput,
+  ): Promise<BlockTimeResult> {
+    await this.requireEventsAccess(userId);
+    const task = await this.tasks.get(userId, taskId);
+    const oldId = task.googleCalendarEventId;
+    if (!oldId) {
+      throw new NotFoundException(apiError('NOT_FOUND', 'This task has no time block'));
+    }
+    const { startAt, endAt } = blockTimes(input);
+
+    const api = await this.client.forUser(userId);
+    let event: GoogleEvent;
+    try {
+      const res = await api.events.patch({
+        calendarId: 'primary',
+        eventId: oldId,
+        requestBody: {
+          start: { dateTime: startAt.toISOString() },
+          end: { dateTime: endAt.toISOString() },
+        },
+      });
+      event = res.data;
+    } catch (err) {
+      const status = googleStatus(err);
+      if (status !== 404 && status !== 410) throw viaGoogle(err);
+      this.logger.log(`Block ${oldId} is gone at Google; creating it again`);
+      event = await this.insertEvent(userId, task, startAt, endAt);
+    }
+    const eventId = event.id ?? oldId;
+
+    // Only if the task still has the block we moved (not removed or replaced meanwhile).
+    const saved = await db
+      .update(tasks)
+      .set({ googleCalendarEventId: eventId, timeBlockStartsAt: startAt, timeBlockEndsAt: endAt })
+      .where(
+        and(
+          eq(tasks.id, task.id),
+          eq(tasks.userId, userId),
+          eq(tasks.googleCalendarEventId, oldId),
+        ),
+      )
+      .returning({ id: tasks.id });
+    if (saved.length === 0) {
+      if (eventId !== oldId) await this.deleteAtGoogle(userId, eventId).catch(() => undefined);
       throw new ConflictException(
-        apiError('CONFLICT', 'This task already has a time block. Remove it first.'),
+        apiError('CONFLICT', 'This block was removed or changed meanwhile. Reload and try again.'),
       );
     }
 
-    // Show it right away, without waiting for the next calendar sync.
-    const primary = await primaryCalendarId(userId);
-    const row = primary ? toRow(userId, primary, created.data, new Date()) : null;
-    if (row)
-      await upsertEvents([row]).catch((e: unknown) => {
-        this.logger.warn(`Mirroring the new block failed: ${googleErrorMessage(e)}`);
-      });
-
-    return {
-      taskId: task.id,
-      googleCalendarEventId: eventId,
-      startAt: startAt.toISOString(),
-      endAt: endAt.toISOString(),
-      htmlLink: created.data.htmlLink ?? null,
-    };
+    if (eventId !== oldId) await this.forget(userId, oldId);
+    await this.mirror(userId, event);
+    return result(task.id, eventId, startAt, endAt, event);
   }
 
   /**
@@ -156,6 +174,58 @@ export class TimeBlocksService {
       .update(tasks)
       .set({ googleCalendarEventId: null, timeBlockStartsAt: null, timeBlockEndsAt: null })
       .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)));
+    await this.forget(userId, eventId);
+  }
+
+  /** Creates the block's event on the primary calendar. */
+  private async insertEvent(
+    userId: string,
+    task: Task,
+    startAt: Date,
+    endAt: Date,
+  ): Promise<GoogleEvent> {
+    const project = await this.projects.get(userId, task.projectId).catch(() => null);
+    const taskUrl = `${env.WEB_URL}/tasks/${task.id}`;
+    const api = await this.client.forUser(userId);
+    let created: GoogleEvent;
+    try {
+      const res = await api.events.insert({
+        calendarId: 'primary',
+        requestBody: {
+          summary: task.title,
+          description: [
+            project ? `Project: ${project.name}` : null,
+            task.description,
+            `Time block from Raoly: ${taskUrl}`,
+          ]
+            .filter(Boolean)
+            .join('\n\n'),
+          start: { dateTime: startAt.toISOString() },
+          end: { dateTime: endAt.toISOString() },
+          colorId: BLOCK_COLOR_ID,
+          extendedProperties: { private: { [TIME_BLOCK_MARK]: '1', [TIME_BLOCK_TASK]: task.id } },
+        },
+      });
+      created = res.data;
+    } catch (err) {
+      throw viaGoogle(err);
+    }
+    if (!created.id) throw viaGoogle(new Error('Google returned no event id'));
+    return created;
+  }
+
+  /** Show the event right away, without waiting for the next calendar sync. */
+  private async mirror(userId: string, event: GoogleEvent): Promise<void> {
+    const primary = await primaryCalendarId(userId);
+    const row = primary ? toRow(userId, primary, event, new Date()) : null;
+    if (!row) return;
+    await upsertEvents([row]).catch((e: unknown) => {
+      this.logger.warn(`Mirroring block ${event.id ?? '?'} failed: ${googleErrorMessage(e)}`);
+    });
+  }
+
+  /** Drops an event from the mirror. */
+  private async forget(userId: string, eventId: string): Promise<void> {
     await db
       .delete(googleCalendarEvents)
       .where(
@@ -194,6 +264,35 @@ export class TimeBlocksService {
       );
     }
   }
+}
+
+/** Start and end, within 7 days back to a year ahead (409 otherwise). */
+function blockTimes(input: BlockTimeInput | UpdateBlockTimeInput): { startAt: Date; endAt: Date } {
+  const startAt = new Date(input.startAt);
+  const now = Date.now();
+  if (startAt.getTime() < now - MAX_PAST_DAYS * DAY_MS) {
+    throw new ConflictException(apiError('CONFLICT', 'Start is more than 7 days in the past'));
+  }
+  if (startAt.getTime() > now + MAX_FUTURE_DAYS * DAY_MS) {
+    throw new ConflictException(apiError('CONFLICT', 'Start is more than a year ahead'));
+  }
+  return { startAt, endAt: new Date(startAt.getTime() + input.durationMinutes * 60_000) };
+}
+
+function result(
+  taskId: string,
+  eventId: string,
+  startAt: Date,
+  endAt: Date,
+  event: GoogleEvent,
+): BlockTimeResult {
+  return {
+    taskId,
+    googleCalendarEventId: eventId,
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+    htmlLink: event.htmlLink ?? null,
+  };
 }
 
 async function primaryCalendarId(userId: string): Promise<string | null> {
