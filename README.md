@@ -675,9 +675,9 @@ await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists', {
   and the caller gets a `403`.
 - Google down: the error is thrown and the connection is kept, so the caller can retry.
 
-**Not yet:** using Drive (a later branch; Tasks, Calendar and Gmail sending are below), the
-per-service switches and Configure buttons from the design (they come with each service),
-several Google accounts, and a background refresh job (refresh happens on demand).
+**Not yet:** the per-service switches and Configure buttons from the design (they come with
+each service), several Google accounts, and a background refresh job (refresh happens on
+demand).
 
 ## Google Tasks sync
 
@@ -987,6 +987,52 @@ case); anything else is a `400`, so the endpoint can't email other people. It ar
 
 **Not included:** the digest, reminders, meeting prep emails, attachments, CC/BCC/reply-to,
 send-as aliases, scheduling, retries, bounce handling, tracking.
+
+## Drive files
+
+Link Google Drive files to projects and tasks (`apps/api/src/google-drive`, read-only
+`drive.readonly`). The file stays in Drive; Raoly keeps its id plus a copy of its metadata
+(name, type, size, last edit, icon and link) taken when you attach it.
+
+**Where:**
+
+- **Task detail → Files from Google Drive** (`docs/design/screens/TaskDetail.html`): each file
+  as a coloured type tile (DOC, SHEET, PDF, PNG…), its name, "Google Doc · edited yesterday" or
+  "Image · 412 KB", **Open in Drive ↗**, and × to remove it (it stays in Drive).
+- **Project → Files · Drive** tab: the same card for the project. The project's other tabs
+  are still to come.
+- **Search Drive** and **Attach file** open the picker: browse My Drive folder by folder
+  (breadcrumb, up), or search every file and folder by name. Already-attached files show as
+  "Attached" and can't be picked again. It opens at My Drive each time; **Show more** loads
+  the next 100.
+- Without Drive access the card links to Integrations; the list and removing still work.
+
+**The copy is a snapshot:** rename a file in Drive and the card keeps the name it had when you
+attached it; Open in Drive always opens the current file.
+
+**API:**
+
+- `GET /drive/browse?folderId=&search=&pageToken=`: a folder's contents (`root` is My Drive),
+  folders first then by name, or with `search`, files whose name contains it anywhere. Trash
+  never shows. Search text is escaped for Drive's query grammar (`Sam's notes` works, and
+  can't change the query).
+- `GET|POST /projects/:id/files`, `DELETE /projects/:id/files/:attachmentId`, and the same
+  under `/tasks/:id/files`. Attaching takes `{ driveFileId }` and reads the file's current
+  metadata from Drive, which also checks the id:
+  - `404` if it doesn't exist, you can't open it, or it's in the trash;
+  - `409` for a folder, or a file already attached there (a unique index; two racing attaches
+    give one `201` and one `409`);
+  - `403` without Drive access, `502` if Drive fails.
+- Every route checks the project or task is yours (`404` otherwise).
+
+**Storage:** `project_files` and `task_files`, one per parent, each with a real foreign key,
+so deleting a project or task removes its links. Unique on (parent, Drive file id).
+
+Drive is called through its REST API with a token from `GoogleApiService` (no Drive SDK).
+
+**Not included:** reading file contents or search inside files (later, with Drive RAG),
+uploads, copying files, shared drives, picking several files at once, thumbnails, and file
+counts on task or project rows.
 
 ## Environment variables
 
