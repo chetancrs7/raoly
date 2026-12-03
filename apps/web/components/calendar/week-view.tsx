@@ -1,5 +1,6 @@
 'use client';
 
+import { useDroppable } from '@dnd-kit/core';
 import type { CalendarEvent } from '@pm/shared';
 import { format, isToday, startOfDay } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +9,9 @@ import { eventsOn, layoutDay, timeLabel } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 
 import { EventBlock } from './event-block';
+
+/** Droppable ids for slots: `slot:<start ISO>`. */
+export const SLOT_DROP_PREFIX = 'slot:';
 
 /** Views.html: 44px per hour, 10 hours in view; the rest scrolls. */
 const HOUR_PX = 44;
@@ -19,7 +23,16 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
  * blocks (overlapping ones side by side), all-day events in a row above, and
  * a line at the current time. Opens scrolled to 08:00, or to now if later.
  */
-export function WeekView({ days, events }: { days: Date[]; events: CalendarEvent[] }) {
+export function WeekView({
+  days,
+  events,
+  droppable = false,
+}: {
+  days: Date[];
+  events: CalendarEvent[];
+  /** 30-minute drop targets for tasks dragged from the tray (inside a DndContext). */
+  droppable?: boolean;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const now = useNowMinute();
 
@@ -84,7 +97,13 @@ export function WeekView({ days, events }: { days: Date[]; events: CalendarEvent
               ))}
             </div>
             {days.map((d) => (
-              <DayColumn key={d.toISOString()} day={d} events={events} now={now} />
+              <DayColumn
+                key={d.toISOString()}
+                day={d}
+                events={events}
+                now={now}
+                droppable={droppable}
+              />
             ))}
           </div>
         </div>
@@ -93,7 +112,17 @@ export function WeekView({ days, events }: { days: Date[]; events: CalendarEvent
   );
 }
 
-function DayColumn({ day, events, now }: { day: Date; events: CalendarEvent[]; now: Date }) {
+function DayColumn({
+  day,
+  events,
+  now,
+  droppable,
+}: {
+  day: Date;
+  events: CalendarEvent[];
+  now: Date;
+  droppable: boolean;
+}) {
   const placed = layoutDay(events, day);
   const nowMinutes = (now.getTime() - startOfDay(day).getTime()) / 60_000;
   const showNow = isToday(day) && nowMinutes >= 0 && nowMinutes < 24 * 60;
@@ -107,6 +136,12 @@ function DayColumn({ day, events, now }: { day: Date; events: CalendarEvent[]; n
         backgroundSize: `100% ${String(HOUR_PX)}px`,
       }}
     >
+      {droppable &&
+        SLOTS.map((minutes) => {
+          const start = new Date(day);
+          start.setHours(0, minutes, 0, 0);
+          return <DropSlot key={minutes} start={start} top={(minutes / 60) * HOUR_PX} />;
+        })}
       {placed.map((p) => {
         const heightPx = Math.max(18, (p.height / 60) * HOUR_PX - 4);
         // Two lines (title, then time or place) need about 36px.
@@ -142,6 +177,25 @@ function DayColumn({ day, events, now }: { day: Date; events: CalendarEvent[]; n
         </div>
       )}
     </div>
+  );
+}
+
+/** Every 30 minutes of the day, in minutes from midnight. */
+const SLOTS = Array.from({ length: 48 }, (_, i) => i * 30);
+
+/** A 30-minute drop target; lights up (the design's dashed green) while a task is over it. */
+function DropSlot({ start, top }: { start: Date; top: number }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `${SLOT_DROP_PREFIX}${start.toISOString()}` });
+  return (
+    <div
+      ref={setNodeRef}
+      aria-hidden
+      className={cn(
+        'absolute right-1 left-1 rounded-[8px] border border-transparent',
+        isOver && 'border-dashed border-[#4F8A63] bg-[#1F3327]',
+      )}
+      style={{ top, height: HOUR_PX / 2 }}
+    />
   );
 }
 
