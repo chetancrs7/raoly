@@ -33,6 +33,12 @@ export interface TaskTreeNode {
   tags: string[] | null;
   /** @nullable */
   googleTaskId: string | null;
+  /** @nullable */
+  googleCalendarEventId: string | null;
+  /** @nullable */
+  timeBlockStartsAt: string | null;
+  /** @nullable */
+  timeBlockEndsAt: string | null;
   createdAt: string;
   updatedAt: string;
   subtasks: Task[];

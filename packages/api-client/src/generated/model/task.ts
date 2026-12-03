@@ -32,6 +32,12 @@ export interface Task {
   tags: string[] | null;
   /** @nullable */
   googleTaskId: string | null;
+  /** @nullable */
+  googleCalendarEventId: string | null;
+  /** @nullable */
+  timeBlockStartsAt: string | null;
+  /** @nullable */
+  timeBlockEndsAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -5,11 +5,14 @@ import { zIsoDateTime } from '../common';
 /**
  * Google API scopes asked for by "Connect Google" (Settings → Integrations).
  * Separate from sign-in, which asks only for `openid email profile`.
- * Least privilege: Gmail is send-only (digests, reminders) and Drive is
- * read-only, as the integrations design describes them.
+ * Least privilege: Gmail is send-only (digests, reminders), Drive is
+ * read-only, and Calendar reads everything but writes only events (time
+ * blocks), as the integrations design describes them.
  */
 export const GOOGLE_SCOPES = {
   calendar: 'https://www.googleapis.com/auth/calendar.readonly',
+  /** Create and delete events (time blocks); calendar.readonly can't write. */
+  calendarEvents: 'https://www.googleapis.com/auth/calendar.events',
   tasks: 'https://www.googleapis.com/auth/tasks',
   gmailSend: 'https://www.googleapis.com/auth/gmail.send',
   drive: 'https://www.googleapis.com/auth/drive.readonly',
@@ -19,6 +22,7 @@ export const GOOGLE_API_SCOPES: readonly GoogleScope[] = Object.values(GOOGLE_SC
 
 export const GOOGLE_SCOPE_LABELS: Record<GoogleScope, string> = {
   [GOOGLE_SCOPES.calendar]: 'Read calendar events',
+  [GOOGLE_SCOPES.calendarEvents]: 'Create time blocks',
   [GOOGLE_SCOPES.tasks]: 'Read and write tasks',
   [GOOGLE_SCOPES.gmailSend]: 'Send email (digest, reminders)',
   [GOOGLE_SCOPES.drive]: 'Read Drive files',
