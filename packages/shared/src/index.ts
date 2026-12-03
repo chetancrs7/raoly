@@ -4,6 +4,7 @@ export * from './audit';
 export * from './auth';
 export * from './calendar';
 export * from './common';
+export * from './email';
 export * from './enums';
 export * from './google';
 export * from './project';

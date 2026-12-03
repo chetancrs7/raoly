@@ -13,6 +13,7 @@ import {
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
+  zEmailSendResult,
   zGoogleConnectionStatus,
   zGoogleConnectStart,
   zGoogleConnectStartResponse,
@@ -21,6 +22,7 @@ import {
   zProject,
   zProjectList,
   zRelatedTask,
+  zSendTestEmailInput,
   zStartTimerInput,
   zStopTimerInput,
   zSyncAllResult,
@@ -83,6 +85,7 @@ responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
 responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
+responseModels.add(zEmailSendResult, { id: 'EmailSendResult' });
 responseModels.add(zMeetingAttendee, { id: 'MeetingAttendee' });
 responseModels.add(zRelatedTask, { id: 'RelatedTask' });
 responseModels.add(zMeetingPrep, { id: 'MeetingPrep' });
@@ -104,6 +107,7 @@ inputModels.add(zSyncCalendarInput, { id: 'SyncCalendarInput' });
 inputModels.add(zBlockTimeInput, { id: 'BlockTimeInput' });
 inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
 inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
+inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 
 type Io = 'input' | 'output';
 

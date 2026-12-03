@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
+import { EmailModule } from './email';
 import { env } from './env';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
@@ -39,6 +40,7 @@ import { TimeZoneModule } from './time-zone';
     GoogleTasksModule,
     GoogleCalendarModule,
     MeetingPrepModule,
+    EmailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

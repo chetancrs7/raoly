@@ -53,8 +53,10 @@ export function ApiUuidParam(name = 'id') {
 const ERROR_DESCRIPTIONS: Record<number, string> = {
   400: 'Validation error',
   401: 'Not signed in',
+  403: 'Not allowed (e.g. Google not connected, or a scope missing)',
   404: 'Not found, or not yours',
   409: 'Conflicts with existing data',
+  429: 'Too many requests',
 };
 
 /** ApiError-envelope responses for the given status codes. */
