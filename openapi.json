@@ -2212,6 +2212,151 @@
           "calendar"
         ]
       }
+    },
+    "/tasks/{id}/block-time": {
+      "post": {
+        "operationId": "blockTaskTime",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockTimeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The time block",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockTimeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Block time for a task: an event on your primary Google Calendar",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "delete": {
+        "operationId": "unblockTaskTime",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed (or there was none)"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a task’s time block (deletes the Google Calendar event)",
+        "tags": [
+          "tasks"
+        ]
+      }
     }
   },
   "info": {
@@ -2413,6 +2558,20 @@
             "nullable": true,
             "type": "string"
           },
+          "googleCalendarEventId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "timeBlockStartsAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeBlockEndsAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2438,6 +2597,9 @@
           "recurrenceRule",
           "tags",
           "googleTaskId",
+          "googleCalendarEventId",
+          "timeBlockStartsAt",
+          "timeBlockEndsAt",
           "createdAt",
           "updatedAt"
         ],
@@ -2558,6 +2720,20 @@
             "nullable": true,
             "type": "string"
           },
+          "googleCalendarEventId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "timeBlockStartsAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeBlockEndsAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2589,6 +2765,9 @@
           "recurrenceRule",
           "tags",
           "googleTaskId",
+          "googleCalendarEventId",
+          "timeBlockStartsAt",
+          "timeBlockEndsAt",
           "createdAt",
           "updatedAt",
           "subtasks"
@@ -3174,6 +3353,10 @@
             "nullable": true,
             "type": "string"
           },
+          "taskId": {
+            "nullable": true,
+            "type": "string"
+          },
           "syncedAt": {
             "type": "string",
             "format": "date-time"
@@ -3194,6 +3377,7 @@
           "hangoutLink",
           "attendees",
           "recurringEventId",
+          "taskId",
           "syncedAt"
         ],
         "additionalProperties": false
@@ -3330,6 +3514,38 @@
           "lastSyncedAt",
           "from",
           "to"
+        ],
+        "additionalProperties": false
+      },
+      "BlockTimeResult": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "googleCalendarEventId": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "htmlLink": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "googleCalendarEventId",
+          "startAt",
+          "endAt",
+          "htmlLink"
         ],
         "additionalProperties": false
       },
@@ -3769,6 +3985,25 @@
             "format": "date-time"
           }
         },
+        "additionalProperties": false
+      },
+      "BlockTimeInput": {
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 480
+          }
+        },
+        "required": [
+          "startAt",
+          "durationMinutes"
+        ],
         "additionalProperties": false
       }
     }

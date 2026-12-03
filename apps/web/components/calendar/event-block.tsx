@@ -2,16 +2,20 @@
 
 import type { CalendarEvent } from '@pm/shared';
 import { format, parseISO } from 'date-fns';
-import { Clock, ExternalLink, MapPin, Repeat, Users, Video } from 'lucide-react';
+import { Clock, ExternalLink, ListChecks, MapPin, Repeat, Users, Video } from 'lucide-react';
+import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
 import { type CalendarInfo, useCalendarInfo } from './use-calendar';
+import { useUnblockTime } from './use-time-blocks';
 
 /**
- * Views.html event: a blue block, with a bar in its calendar's Google colour.
+ * Views.html event: a blue block with a bar in its calendar's Google colour,
+ * or, for a time block, the dashed green one.
  * Click it for the details popover; editing happens in Google (the link at
  * the bottom). Tentative events are dashed.
  */
@@ -34,12 +38,16 @@ export function EventBlock({
           type="button"
           aria-label={`${event.summary}, details`}
           className={cn(
-            'block overflow-hidden rounded-[10px] border border-[#2A3A55] bg-[#1C2433] text-left outline-none',
-            'transition-colors duration-160 ease-raoly hover:border-sky focus-visible:ring-2 focus-visible:ring-ring',
-            event.status === 'tentative' && 'border-dashed opacity-80',
+            'block overflow-hidden rounded-[10px] border text-left outline-none',
+            'transition-colors duration-160 ease-raoly focus-visible:ring-2 focus-visible:ring-ring',
+            // The design's two kinds: Google events solid blue, time blocks dashed green.
+            event.taskId
+              ? 'border-dashed border-[#4F8A63] bg-[#1F3327] hover:border-mint'
+              : 'border-[#2A3A55] bg-[#1C2433] hover:border-sky',
+            !event.taskId && event.status === 'tentative' && 'border-dashed opacity-80',
             className,
           )}
-          style={{ ...style, boxShadow: `inset 3px 0 0 ${calendar.color}` }}
+          style={event.taskId ? style : { ...style, boxShadow: `inset 3px 0 0 ${calendar.color}` }}
         >
           {children}
         </button>
@@ -78,6 +86,7 @@ function EventDetail({ event, calendar }: { event: CalendarEvent; calendar: Cale
       </div>
 
       <Row icon={Clock}>{whenText(event)}</Row>
+      {event.taskId && <TimeBlockRow taskId={event.taskId} />}
       {event.location && <Row icon={MapPin}>{event.location}</Row>}
       {event.hangoutLink && (
         <Row icon={Video}>
@@ -118,6 +127,29 @@ function EventDetail({ event, calendar }: { event: CalendarEvent; calendar: Cale
         </a>
       )}
     </>
+  );
+}
+
+/** A time block: the task it's for, and removing it (deletes the Google event). */
+function TimeBlockRow({ taskId }: { taskId: string }) {
+  const { run, pending } = useUnblockTime();
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-dashed border-[#4F8A63] bg-[#1F3327] px-3 py-2 text-[13px]">
+      <ListChecks className="size-3.5 shrink-0 text-mint" strokeWidth={1.6} aria-hidden />
+      <span className="flex-1">Time block for a task</span>
+      <Link href={`/tasks/${taskId}`} className="text-mint underline-offset-4 hover:underline">
+        Open task
+      </Link>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-xs"
+        disabled={pending}
+        onClick={() => void run(taskId)}
+      >
+        {pending ? 'Removing…' : 'Remove'}
+      </Button>
+    </div>
   );
 }
 

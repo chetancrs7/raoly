@@ -22,6 +22,10 @@ export const zTask = z.object({
   recurrenceRule: z.string().nullable(),
   tags: z.array(z.string()).nullable(),
   googleTaskId: z.string().nullable(),
+  /** The time block's Google Calendar event, if the task has one. */
+  googleCalendarEventId: z.string().nullable(),
+  timeBlockStartsAt: zIsoDateTime.nullable(),
+  timeBlockEndsAt: zIsoDateTime.nullable(),
   createdAt: zIsoDateTime,
   updatedAt: zIsoDateTime,
 });

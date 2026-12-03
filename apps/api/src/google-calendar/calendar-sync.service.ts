@@ -261,7 +261,7 @@ async function upsertCalendars(userId: string, listed: NewGoogleCalendarRow[]): 
     );
 }
 
-async function upsertEvents(rows: NewGoogleCalendarEventRow[]): Promise<void> {
+export async function upsertEvents(rows: NewGoogleCalendarEventRow[]): Promise<void> {
   for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
     await db
       .insert(googleCalendarEvents)
@@ -284,6 +284,7 @@ async function upsertEvents(rows: NewGoogleCalendarEventRow[]): Promise<void> {
           hangoutLink: sql`excluded.hangout_link`,
           attendees: sql`excluded.attendees`,
           recurringEventId: sql`excluded.recurring_event_id`,
+          taskId: sql`excluded.task_id`,
           syncedAt: sql`excluded.synced_at`,
         },
       });
@@ -342,6 +343,10 @@ export function toCalendarRow(
 
 const STATUSES = new Set(['confirmed', 'tentative', 'cancelled']);
 
+/** Private extended properties on events Raoly creates as time blocks. */
+export const TIME_BLOCK_MARK = 'raolyTimeBlock';
+export const TIME_BLOCK_TASK = 'raolyTaskId';
+
 /**
  * A Google event as a row. All-day events carry `date` (YYYY-MM-DD, end
  * exclusive) instead of `dateTime`: those become midnight UTC of the date.
@@ -389,6 +394,11 @@ export function toRow(
         responseStatus: a.responseStatus ?? 'needsAction',
       })),
     recurringEventId: e.recurringEventId ?? null,
+    // Time blocks Raoly created carry the task in private (only-this-app) properties.
+    taskId:
+      e.extendedProperties?.private?.[TIME_BLOCK_MARK] === '1'
+        ? (e.extendedProperties.private[TIME_BLOCK_TASK] ?? null)
+        : null,
     syncedAt,
   };
 }

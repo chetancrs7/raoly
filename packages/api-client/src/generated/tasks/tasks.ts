@@ -23,6 +23,8 @@ import type {
 
 import type {
   ApiError,
+  BlockTimeInput,
+  BlockTimeResult,
   CreateTaskInput,
   GetTasksTreeParams,
   ListTasksParams,
@@ -997,4 +999,163 @@ export const useSyncTaskToGoogle = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSyncTaskToGoogleMutationOptions(options), queryClient);
+};
+export const getBlockTaskTimeUrl = (id: string) => {
+  return `/tasks/${id}/block-time`;
+};
+
+/**
+ * @summary Block time for a task: an event on your primary Google Calendar
+ */
+export const blockTaskTime = async (
+  id: string,
+  blockTimeInput: BlockTimeInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BlockTimeResult> => {
+  return customFetch<BlockTimeResult>(getBlockTaskTimeUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(blockTimeInput),
+  });
+};
+
+export const getBlockTaskTimeMutationKey = () => ['blockTaskTime'] as const;
+
+export const getBlockTaskTimeMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof blockTaskTime>>,
+    TError,
+    BlockTaskTimeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof blockTaskTime>>,
+  TError,
+  BlockTaskTimeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBlockTaskTimeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof blockTaskTime>>,
+    BlockTaskTimeMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return blockTaskTime(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BlockTaskTimeMutationResult = NonNullable<Awaited<ReturnType<typeof blockTaskTime>>>;
+export type BlockTaskTimeMutationBody = BlockTimeInput;
+export type BlockTaskTimeMutationError = ApiError;
+export type BlockTaskTimeMutationVariables = { id: string; data: BlockTimeInput };
+
+/** @summary Block time for a task: an event on your primary Google Calendar */
+export const useBlockTaskTime = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof blockTaskTime>>,
+      TError,
+      BlockTaskTimeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof blockTaskTime>>,
+  TError,
+  BlockTaskTimeMutationVariables,
+  TContext
+> => {
+  return useMutation(getBlockTaskTimeMutationOptions(options), queryClient);
+};
+export const getUnblockTaskTimeUrl = (id: string) => {
+  return `/tasks/${id}/block-time`;
+};
+
+/**
+ * @summary Remove a task’s time block (deletes the Google Calendar event)
+ */
+export const unblockTaskTime = async (
+  id: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<void> => {
+  return customFetch<void>(getUnblockTaskTimeUrl(id), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getUnblockTaskTimeMutationKey = () => ['unblockTaskTime'] as const;
+
+export const getUnblockTaskTimeMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unblockTaskTime>>,
+    TError,
+    UnblockTaskTimeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unblockTaskTime>>,
+  TError,
+  UnblockTaskTimeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnblockTaskTimeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unblockTaskTime>>,
+    UnblockTaskTimeMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return unblockTaskTime(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnblockTaskTimeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unblockTaskTime>>
+>;
+
+export type UnblockTaskTimeMutationError = ApiError;
+export type UnblockTaskTimeMutationVariables = { id: string };
+
+/** @summary Remove a task’s time block (deletes the Google Calendar event) */
+export const useUnblockTaskTime = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unblockTaskTime>>,
+      TError,
+      UnblockTaskTimeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof unblockTaskTime>>,
+  TError,
+  UnblockTaskTimeMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnblockTaskTimeMutationOptions(options), queryClient);
 };

@@ -101,6 +101,7 @@ function toEvent(row: GoogleCalendarEventRow): CalendarEvent {
     hangoutLink: row.hangoutLink,
     attendees: row.attendees ?? [],
     recurringEventId: row.recurringEventId,
+    taskId: row.taskId,
     syncedAt: row.syncedAt.toISOString(),
   };
 }

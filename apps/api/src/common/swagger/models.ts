@@ -3,6 +3,8 @@ import {
   zApiError,
   zAuditLogEntry,
   zAuditLogPage,
+  zBlockTimeInput,
+  zBlockTimeResult,
   zCalendarAttendee,
   zCalendarEvent,
   zCalendarEventList,
@@ -73,6 +75,7 @@ responseModels.add(zUserCalendarList, { id: 'UserCalendarList' });
 responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
+responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -86,6 +89,7 @@ inputModels.add(zStartTimerInput, { id: 'StartTimerInput' });
 inputModels.add(zStopTimerInput, { id: 'StopTimerInput' });
 inputModels.add(zGoogleConnectStart, { id: 'GoogleConnectStart' });
 inputModels.add(zSyncCalendarInput, { id: 'SyncCalendarInput' });
+inputModels.add(zBlockTimeInput, { id: 'BlockTimeInput' });
 
 type Io = 'input' | 'output';
 

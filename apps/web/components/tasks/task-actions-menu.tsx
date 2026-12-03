@@ -1,9 +1,11 @@
 'use client';
 
 import type { Task } from '@pm/shared';
-import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, CalendarX, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { BlockTimeDialog } from '@/components/calendar/block-time-dialog';
+import { useUnblockTime } from '@/components/calendar/use-time-blocks';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -17,7 +19,10 @@ import { cn } from '@/lib/utils';
 import { DeleteTaskDialog } from './delete-task-dialog';
 import { TaskDialog } from './task-dialog';
 
-/** "⋯" with Edit, Add subtask (top-level tasks only) and Delete, plus their dialogs. */
+/**
+ * "⋯" with Edit, Add subtask (top-level tasks only), Block time / Remove time
+ * block, and Delete, plus their dialogs.
+ */
 export function TaskActionsMenu({
   task,
   className,
@@ -30,6 +35,9 @@ export function TaskActionsMenu({
   const [editOpen, setEditOpen] = useState(false);
   const [subtaskOpen, setSubtaskOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const unblock = useUnblockTime();
+  const closed = task.status === 'done' || task.status === 'cancelled';
   const canHaveSubtasks = task.parentTaskId === null;
 
   return (
@@ -62,6 +70,25 @@ export function TaskActionsMenu({
               <Plus strokeWidth={1.6} aria-hidden /> Add subtask
             </DropdownMenuItem>
           )}
+          {task.googleCalendarEventId ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                void unblock.run(task.id);
+              }}
+            >
+              <CalendarX strokeWidth={1.6} aria-hidden /> Remove time block
+            </DropdownMenuItem>
+          ) : (
+            !closed && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  setBlockOpen(true);
+                }}
+              >
+                <CalendarPlus strokeWidth={1.6} aria-hidden /> Block time
+              </DropdownMenuItem>
+            )
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -75,6 +102,7 @@ export function TaskActionsMenu({
       </DropdownMenu>
 
       <TaskDialog open={editOpen} onOpenChange={setEditOpen} task={task} />
+      <BlockTimeDialog open={blockOpen} onOpenChange={setBlockOpen} task={task} />
       {canHaveSubtasks && (
         <TaskDialog
           open={subtaskOpen}

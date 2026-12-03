@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 
 import { GoogleModule } from '../google';
 import { OPENAPI_ONLY } from '../openapi/mode';
+import { ProjectsModule } from '../projects';
+import { TasksModule } from '../tasks';
 import { CalendarCleanup } from './calendar-cleanup';
 import { CalendarSyncProcessor } from './calendar-sync.processor';
 import { CALENDAR_SYNC_QUEUE } from './calendar-sync.queue';
@@ -11,22 +13,27 @@ import { CalendarSyncService } from './calendar-sync.service';
 import { GoogleCalendarClient } from './google-calendar.client';
 import { GoogleCalendarController } from './google-calendar.controller';
 import { GoogleCalendarRepository } from './google-calendar.repository';
+import { TasksTimeBlocksController } from './tasks-time-blocks.controller';
+import { TimeBlocksService } from './time-blocks.service';
 
 /**
- * Read-only Google Calendar mirror. The queue, its worker and the scheduler
+ * The Google Calendar mirror, and time blocks (the one thing Raoly writes). The queue, its worker and the scheduler
  * are left out while the OpenAPI spec is generated (no Redis there).
  */
 @Module({
   imports: [
     GoogleModule,
+    TasksModule,
+    ProjectsModule,
     ...(OPENAPI_ONLY ? [] : [BullModule.registerQueue({ name: CALENDAR_SYNC_QUEUE })]),
   ],
-  controllers: [GoogleCalendarController],
+  controllers: [GoogleCalendarController, TasksTimeBlocksController],
   providers: [
     GoogleCalendarClient,
     CalendarSyncService,
     GoogleCalendarRepository,
     CalendarCleanup,
+    TimeBlocksService,
     ...(OPENAPI_ONLY ? [] : [CalendarSyncProcessor, CalendarSyncScheduler]),
   ],
   exports: [CalendarSyncService, GoogleCalendarRepository],

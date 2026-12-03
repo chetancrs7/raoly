@@ -47,6 +47,8 @@ export const googleCalendarEvents = pgTable(
     hangoutLink: text('hangout_link'),
     attendees: jsonb('attendees').$type<CalendarAttendeeRow[]>(),
     recurringEventId: text('recurring_event_id'),
+    // Set on time blocks Raoly created (extendedProperties.private.raolyTaskId).
+    taskId: text('task_id'),
     syncedAt: timestamp('synced_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [

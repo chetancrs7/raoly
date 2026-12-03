@@ -241,6 +241,9 @@ function toTask(row: TaskRow): Task {
     recurrenceRule: row.recurrenceRule,
     tags: row.tags,
     googleTaskId: row.googleTaskId,
+    googleCalendarEventId: row.googleCalendarEventId,
+    timeBlockStartsAt: row.timeBlockStartsAt?.toISOString() ?? null,
+    timeBlockEndsAt: row.timeBlockEndsAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

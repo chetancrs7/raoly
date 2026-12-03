@@ -33,6 +33,8 @@ export const zCalendarEvent = z.object({
   hangoutLink: z.string().nullable(),
   attendees: z.array(zCalendarAttendee),
   recurringEventId: z.string().nullable(),
+  /** The task this event blocks time for, when Raoly created it as a time block. */
+  taskId: z.string().nullable(),
   syncedAt: zIsoDateTime,
 });
 export type CalendarEvent = z.infer<typeof zCalendarEvent>;
@@ -83,3 +85,13 @@ export const zCalendarSyncStatus = z.object({
   to: zIsoDateTime.nullable(),
 });
 export type CalendarSyncStatus = z.infer<typeof zCalendarSyncStatus>;
+
+/** POST /tasks/:id/block-time: the event created on the primary calendar. */
+export const zBlockTimeResult = z.object({
+  taskId: zId,
+  googleCalendarEventId: z.string(),
+  startAt: zIsoDateTime,
+  endAt: zIsoDateTime,
+  htmlLink: z.string().nullable(),
+});
+export type BlockTimeResult = z.infer<typeof zBlockTimeResult>;

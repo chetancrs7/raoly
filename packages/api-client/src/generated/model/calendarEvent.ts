@@ -28,5 +28,7 @@ export interface CalendarEvent {
   attendees: CalendarAttendee[];
   /** @nullable */
   recurringEventId: string | null;
+  /** @nullable */
+  taskId: string | null;
   syncedAt: string;
 }

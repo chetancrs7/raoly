@@ -36,7 +36,7 @@ import {
   useCalendarStatus,
   useCalendarSyncNow,
 } from './use-calendar';
-import { WeekView } from './week-view';
+import { WeekPlanner } from './week-planner';
 
 /**
  * docs/design Views.html: the header (Google Calendar connected, view
@@ -145,6 +145,13 @@ function CalendarScreen({ today }: { today: Date }) {
             {title}
           </h2>
           <Legend calendars={shown} only={cal} />
+          <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+            <span
+              aria-hidden
+              className="size-2.5 rounded-[3px] border border-dashed border-[#4F8A63] bg-[#1F3327]"
+            />
+            Time-blocked task
+          </span>
           {shown.length > 1 && (
             <NativeSelect
               aria-label="Calendar"
@@ -207,7 +214,7 @@ function CalendarScreen({ today }: { today: Date }) {
         {access === 'ready' && events.isPending ? (
           <Skeleton className="h-[480px] w-full rounded-[14px]" />
         ) : view === 'week' ? (
-          <WeekView days={days} events={events.data ?? []} />
+          <WeekPlanner days={days} events={events.data ?? []} />
         ) : view === 'month' ? (
           <MonthView days={days} month={anchor} events={events.data ?? []} />
         ) : (

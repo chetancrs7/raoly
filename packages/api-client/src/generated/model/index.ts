@@ -17,6 +17,8 @@ export * from './auditLogEntryBefore';
 export * from './auditLogEntryContext';
 export * from './auditLogEntryEntity';
 export * from './auditLogPage';
+export * from './blockTimeInput';
+export * from './blockTimeResult';
 export * from './calendarAttendee';
 export * from './calendarEvent';
 export * from './calendarEventList';

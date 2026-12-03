@@ -249,12 +249,30 @@ function ServiceCard({
   service: GoogleService;
   status: GoogleConnectionStatus;
 }) {
+  const live = service.liveLabel !== undefined;
   const granted = status.connected && status.scopes.includes(service.scope);
+  const extraMissing =
+    granted &&
+    service.extraScope !== undefined &&
+    !status.scopes.includes(service.extraScope.scope);
   const chip = !status.connected
     ? { label: 'Not connected', variant: 'default' as const }
-    : granted
-      ? { label: service.live ? 'Syncing on save' : 'Access granted', variant: 'mint' as const }
-      : { label: 'Not granted', variant: 'butter' as const };
+    : !granted
+      ? { label: 'Not granted', variant: 'butter' as const }
+      : extraMissing && service.extraScope
+        ? { label: service.extraScope.label, variant: 'butter' as const }
+        : { label: service.liveLabel ?? 'Access granted', variant: 'mint' as const };
+  const hint = !status.connected
+    ? live
+      ? 'Connect Google to start'
+      : 'Coming soon'
+    : !granted
+      ? 'Reconnect and tick it at Google'
+      : extraMissing && service.extraScope
+        ? service.extraScope.hint
+        : live
+          ? ''
+          : 'Coming soon';
 
   return (
     <section
@@ -284,16 +302,10 @@ function ServiceCard({
       <div className="mt-auto flex flex-wrap items-center gap-2">
         <Badge variant={chip.variant}>{chip.label}</Badge>
         <span className="flex-1" />
-        {service.live && granted ? (
+        {service.action === 'syncTasks' && granted ? (
           <SyncAllTasksButton />
         ) : (
-          <span className="text-xs text-ink-faint">
-            {status.connected && !granted
-              ? 'Reconnect and tick it at Google'
-              : service.live
-                ? 'Connect Google to start'
-                : 'Coming soon'}
-          </span>
+          hint && <span className="text-xs text-ink-faint">{hint}</span>
         )}
       </div>
     </section>
