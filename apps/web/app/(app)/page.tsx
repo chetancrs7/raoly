@@ -7,6 +7,7 @@ import { ComingUpCard } from '@/components/dashboard/coming-up-card';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { DueTodayCard } from '@/components/dashboard/due-today-card';
 import { PrepareForCard } from '@/components/dashboard/prepare-for-card';
+import { ProjectHealthCard } from '@/components/dashboard/project-health-card';
 import { TimerWidget } from '@/components/dashboard/timer-widget';
 import { TodayStats } from '@/components/dashboard/today-stats';
 import { TrackedTimeHeatmap } from '@/components/dashboard/tracked-time-heatmap';
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: 'Dashboard' };
 /**
  * docs/design Main.html, from data that exists today: the timer and Today,
  * then Due today beside the Calendar (with Coming up and Recent activity
- * under it), then tracked time over 12 months (GitHub's heatmap joins it in
+ * under it, and Project health: the active projects needing attention most),
+ * then tracked time over 12 months (GitHub's heatmap joins it in
  * Branch 39). Every widget loads, fails and retries on its own.
  */
 export default async function DashboardPage() {
@@ -39,6 +41,7 @@ export default async function DashboardPage() {
         <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-5">
           <CalendarCard />
           <PrepareForCard />
+          <ProjectHealthCard />
           <ComingUpCard />
           <AuditLogCard title="Recent activity" />
         </div>

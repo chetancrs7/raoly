@@ -14,6 +14,7 @@ import { GoogleDriveModule, RagModule } from './google-drive';
 import { GoogleTasksModule } from './google-tasks';
 import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
+import { ProjectHealthModule } from './project-health';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
 import { TasksModule } from './tasks';
@@ -47,6 +48,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     GoogleDriveModule,
     RagModule,
     GithubModule,
+    ProjectHealthModule,
     WeeklyDigestModule,
   ],
   controllers: [AppController],

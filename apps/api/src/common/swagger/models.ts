@@ -36,12 +36,18 @@ import {
   zGoogleConnectionStatus,
   zGoogleConnectStart,
   zGoogleConnectStartResponse,
+  zHealthComponent,
+  zHealthSnapshot,
   zLinkedRepo,
   zLinkedRepoList,
   zMeetingAttendee,
   zMeetingPrep,
   zProject,
   zProjectGithubView,
+  zProjectHealth,
+  zProjectHealthSummary,
+  zProjectHealthSummaryItem,
+  zProjectHealthWithHistory,
   zProjectList,
   zRagFailedFile,
   zRagReindexInput,
@@ -143,6 +149,12 @@ responseModels.add(zProjectGithubView, { id: 'ProjectGithubView' });
 responseModels.add(zGithubOverviewRepo, { id: 'GithubOverviewRepo' });
 responseModels.add(zGithubActivityItem, { id: 'GithubActivityItem' });
 responseModels.add(zGithubOverview, { id: 'GithubOverview' });
+responseModels.add(zHealthComponent, { id: 'HealthComponent' });
+responseModels.add(zProjectHealth, { id: 'ProjectHealth' });
+responseModels.add(zHealthSnapshot, { id: 'HealthSnapshot' });
+responseModels.add(zProjectHealthWithHistory, { id: 'ProjectHealthWithHistory' });
+responseModels.add(zProjectHealthSummaryItem, { id: 'ProjectHealthSummaryItem' });
+responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
