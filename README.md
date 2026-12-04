@@ -563,6 +563,9 @@ endpoints):
   details. See [Calendar](#calendar).
 - **Prepare for**, under Calendar: meetings in the next 24 hours, with a mint check once you've
   written prep notes. Click one to write them there. See [Meeting prep](#meeting-prep-v1).
+- **Project health**, under Prepare for: the five active projects with the lowest scores, each
+  with its change over the last week; click one for its Health tab. See
+  [Project health score](#project-health-score).
 - **Coming up** and **Recent activity**, under those: the next open tasks after today, and the
   `/time` audit card.
 - **Tracked time — last 12 months:** one square per day, shaded by hours (none, under 2h,
@@ -575,8 +578,7 @@ with its own loading skeleton, error message with Retry, and empty state. A fail
 only empties its own card. Dates come from the browser clock, so "today" is your day, and the
 cards render after mount to avoid server/browser time zone mismatches.
 
-**Not here yet:** Search / ⌘K (Branch 49), GitHub contributions (Branch 39), project health
-(Branch 48).
+**Not here yet:** Search / ⌘K (Branch 49), GitHub contributions (Branch 39).
 
 ## Audit log
 
@@ -1214,6 +1216,59 @@ failing → `502`.
 requests, browsing files, commit diffs and line counts, webhooks (polling only), notifications,
 several GitHub accounts, Actions status, GitHub Enterprise, the dashboard's 12-month heatmap
 (Branch 39), and OAuth.
+
+## Project health score
+
+Every project gets a 0–100 health score from six components, each scored 0–1
+(`apps/api/src/project-health`). The formula is in `health-calculator.ts`, a pure function:
+the same data always gives the same score. Weights are fixed, not user-configurable.
+
+| Component          | Weight | Scores                                                                       |
+| ------------------ | -----: | ---------------------------------------------------------------------------- |
+| Deadline adherence |   0.25 | Tasks completed in the last 30 days that were done by their due date         |
+| Time budget        |   0.20 | Budget left: `1 − min(1, tracked ÷ budget)`, all time tracked on the project |
+| Activity           |   0.15 | `1 − days since the last task change or time entry ÷ 14` (0 after 14 days)   |
+| Velocity           |   0.15 | `min(1, completed last 14 days ÷ (completed the 14 before + 1))`             |
+| Overdue            |   0.15 | `1 − overdue open tasks ÷ open tasks` (todo, in progress, blocked)           |
+| Commits            |   0.10 | `min(1, commits in the last 14 days ÷ 5)`, across the project's linked repos |
+
+`score = round(100 × Σ value × weight)`, from exact values; each component's
+`contribution` (value × weight) is rounded for display.
+
+- **No data scores a neutral 0.7**, marked "no data": no completions in 30 days, no budget, no
+  activity ever, nothing completed in 28 days, no open tasks. A brand-new project scores 70: no
+  signal isn't the same as unhealthy.
+- **No GitHub repo linked:** commits count for nothing and their 0.10 is shared out in
+  proportion, so the other five still add up to 1 (deadline becomes 0.278). Linking GitHub never
+  lowers a project's ceiling.
+- **Labels:** 80 or more healthy (mint), 60–79 watch (butter), 40–59 at risk (orange), below 40
+  critical (coral).
+- **Archived and completed projects** aren't recomputed: their last score stays, and
+  recomputing one returns `409`.
+
+**Snapshots:** each computation is saved to `project_health_snapshots` with its whole
+breakdown (values, weights, details), so an old snapshot still reads as it was if the formula
+changes. A BullMQ job scheduler (`project-health-nightly`, `0 3 * * *`, 03:00 server time)
+snapshots every active project; opening a project's Health tab computes one if it has none
+yet, and **Recompute now** saves a fresh one. Older snapshots holding only per-component
+ratios (the demo seed's) still render, with a note that details weren't kept.
+
+**Where it shows:**
+
+- **Project → Health tab** (`docs/design/screens/Health.html`): the score in a gauge, its trend
+  over 30 or 90 days (one point a day, the healthy and watch bands shaded), "What makes up the
+  score" (each component's value, weight, the points it adds and why, e.g. "3 of 4 tasks
+  completed on time"), and every active project, lowest first, with its weekly change and the
+  component pulling it down. `/projects/:id?tab=health` opens the tab directly.
+- **Dashboard → Project health:** the five active projects needing attention most.
+
+**Endpoints:** `GET /projects/:id/health` (score, breakdown, 90 days of daily history;
+`?recompute=true` saves a fresh snapshot), `POST /projects/:id/health/recompute`,
+`GET /projects-health/summary` (active projects, lowest first, with `delta7d` against the last
+snapshot at least 7 days old). `404` for a project that isn't yours.
+
+**Not included:** configurable weights, AI scoring, alerts when a score drops, health in the
+weekly digest, a separate health page, predictions, and a cross-project average.
 
 ## Environment variables
 
