@@ -5,6 +5,7 @@ export * from './email/email';
 export * from './github/github';
 export * from './google/google';
 export * from './meeting-prep/meeting-prep';
+export * from './project-health/project-health';
 export * from './projects/projects';
 export * from './tasks/tasks';
 export * from './time-entries/time-entries';

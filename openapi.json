@@ -3988,6 +3988,184 @@
         ]
       }
     },
+    "/projects/{id}/health": {
+      "get": {
+        "operationId": "getProjectHealth",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "recompute",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectHealthWithHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A project’s health: score, breakdown and 90 days of daily history",
+        "tags": [
+          "project-health"
+        ]
+      }
+    },
+    "/projects/{id}/health/recompute": {
+      "post": {
+        "operationId": "recomputeProjectHealth",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fresh health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectHealth"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Compute a project’s health now and save it as a snapshot",
+        "tags": [
+          "project-health"
+        ]
+      }
+    },
+    "/projects-health/summary": {
+      "get": {
+        "operationId": "getProjectsHealthSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectHealthSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every active project’s score, lowest first, with its 7-day change",
+        "tags": [
+          "project-health"
+        ]
+      }
+    },
     "/weekly-digest/settings": {
       "get": {
         "operationId": "getDigestSettings",
@@ -6409,6 +6587,234 @@
           "grid",
           "activity",
           "lastSyncedAt"
+        ],
+        "additionalProperties": false
+      },
+      "HealthComponent": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "deadlineAdherence",
+              "timeBudgetBurn",
+              "activityRecency",
+              "taskVelocity",
+              "overdueRatio",
+              "commitFrequency"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "contribution": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "detail": {
+            "type": "string"
+          },
+          "present": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "weight",
+          "contribution",
+          "detail",
+          "present"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectHealth": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreLabel": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "watch",
+              "at-risk",
+              "critical"
+            ]
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthComponent"
+            }
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "live": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "projectId",
+          "score",
+          "scoreLabel",
+          "components",
+          "computedAt",
+          "live"
+        ],
+        "additionalProperties": false
+      },
+      "HealthSnapshot": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "snapshotAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "score",
+          "snapshotAt"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectHealthWithHistory": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreLabel": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "watch",
+              "at-risk",
+              "critical"
+            ]
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthComponent"
+            }
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthSnapshot"
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "score",
+          "scoreLabel",
+          "components",
+          "computedAt",
+          "live",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectHealthSummaryItem": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "projectColor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreLabel": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "watch",
+              "at-risk",
+              "critical"
+            ]
+          },
+          "delta7d": {
+            "type": "integer"
+          },
+          "weakest": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "projectName",
+          "projectColor",
+          "score",
+          "scoreLabel",
+          "delta7d",
+          "weakest"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectHealthSummary": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectHealthSummaryItem"
+            }
+          }
+        },
+        "required": [
+          "projects"
         ],
         "additionalProperties": false
       },
