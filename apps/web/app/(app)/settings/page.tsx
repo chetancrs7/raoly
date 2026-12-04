@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { PageHeader } from '@/components/page-header';
 import { IdleSettingsCard } from '@/components/settings/idle-settings-card';
+import { NotificationsCard } from '@/components/settings/notifications-card';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -28,11 +29,9 @@ const sections = [
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader
-        title="Settings"
-        description="Account, sign-in and preferences for this device."
-      />
-      <div className="max-w-xl">
+      <PageHeader title="Settings" description="Notifications, sign-in and preferences." />
+      <div className="flex max-w-xl flex-col gap-5">
+        <NotificationsCard />
         <IdleSettingsCard />
       </div>
       <ul className="flex max-w-xl flex-col gap-2">

@@ -3187,6 +3187,140 @@
           "drive"
         ]
       }
+    },
+    "/weekly-digest/settings": {
+      "get": {
+        "operationId": "getDigestSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Digest settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the weekly digest is on, its time zone, and the next and last send",
+        "tags": [
+          "weekly-digest"
+        ]
+      },
+      "put": {
+        "operationId": "updateDigestSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDigestSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Digest settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn the weekly digest on or off",
+        "tags": [
+          "weekly-digest"
+        ]
+      }
+    },
+    "/weekly-digest/preview": {
+      "post": {
+        "operationId": "sendDigestPreview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestPreviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send this week’s digest to yourself now",
+        "tags": [
+          "weekly-digest"
+        ]
+      }
     }
   },
   "info": {
@@ -4379,6 +4513,105 @@
         ],
         "additionalProperties": false
       },
+      "DigestWeek": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "type": "string"
+          },
+          "isoWeek": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "label",
+          "isoWeek"
+        ],
+        "additionalProperties": false
+      },
+      "DigestPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/DigestWeek"
+          },
+          "totalMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "billableMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completedTaskCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdueTaskCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upcomingMeetingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sentTo": {
+            "type": "string"
+          },
+          "emailLogId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "totalMinutes",
+          "billableMinutes",
+          "completedTaskCount",
+          "overdueTaskCount",
+          "upcomingMeetingCount",
+          "sentTo",
+          "emailLogId"
+        ],
+        "additionalProperties": false
+      },
+      "DigestSettings": {
+        "type": "object",
+        "properties": {
+          "weeklyDigest": {
+            "type": "boolean"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "nextSendAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSentAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "weeklyDigest",
+          "timeZone",
+          "nextSendAt",
+          "lastSentAt"
+        ],
+        "additionalProperties": false
+      },
       "DriveAttachment": {
         "type": "object",
         "properties": {
@@ -5292,6 +5525,18 @@
         },
         "required": [
           "driveFileId"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateDigestSettingsInput": {
+        "type": "object",
+        "properties": {
+          "weeklyDigest": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "weeklyDigest"
         ],
         "additionalProperties": false
       }

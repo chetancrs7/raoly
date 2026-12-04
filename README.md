@@ -948,8 +948,8 @@ Markdown, and autosave.
 
 ## Email (Gmail send)
 
-The plumbing for sending email from your own Gmail (`apps/api/src/email`). Nothing sends on
-its own yet; the weekly digest and reminders build on it later.
+The plumbing for sending email from your own Gmail (`apps/api/src/email`). The
+[weekly digest](#weekly-digest) uses it; reminders will too.
 
 **How it's built:**
 
@@ -985,8 +985,55 @@ enum, so adding one needs no migration.
 case); anything else is a `400`, so the endpoint can't email other people. It arrives as
 "Raoly test email" (check Spam the first time).
 
-**Not included:** the digest, reminders, meeting prep emails, attachments, CC/BCC/reply-to,
+**Not included:** reminders, meeting prep emails, attachments, CC/BCC/reply-to,
 send-as aliases, scheduling, retries, bounce handling, tracking.
+
+## Weekly digest
+
+Your week in plain numbers, from your own Gmail, **Sunday 18:00 in your time zone**
+(`apps/api/src/weekly-digest`, Settings.html's "Weekly digest (plain numbers)").
+
+**What's in it** (the week Monday 00:00 → Sunday 24:00 where you are, so Sunday's digest is
+the week ending that night):
+
+- **Time tracked:** total and billable, the top project, and time per project (with its
+  colour).
+- **Completed:** tasks finished this week (count, and the latest 10).
+- **Overdue:** open tasks past due now (count, and the oldest 10).
+- **Coming up:** meetings in the next 7 days (timed, with other people on them, from the
+  synced calendar; count, and the first 5), times in your zone.
+- A link to Raoly. Subject: "Your week, 30 Nov – 6 Dec 2026: 12h 30m tracked, 8 done" (or
+  "a quiet one").
+
+It's a multipart email (plain text and HTML in `renderEmailShell`), built by a pure
+`renderDigest` (no database, easy to test). Everything you wrote (task titles, project
+names, meeting titles) is escaped in the HTML; project colours must be `#rrggbb`. No AI
+summary: it would only restate the numbers.
+
+**Settings → Notifications:** the **Weekly digest** switch (on by default, saved on your
+account in `notification_settings`), your time zone, the next and last send, and **Send a
+preview**, which mails this week's digest now (whether the switch is on or not).
+
+**The schedule:** a BullMQ job scheduler checks every hour (`0 * * * *`,
+`upsertJobScheduler`, so restarts never add a second). Each user with Gmail gets theirs when
+it's Sunday 18:xx in their zone (the one their browser last reported; UTC until then), if the
+switch is on. So it follows you across zones and daylight saving, with no server `TZ` to set.
+
+**Once a week:** a scheduled send claims the ISO week of its Monday first (Redis
+`digest:{userId}:{2026-W49}`, `SET NX`, 14 days), so two runs (or two API processes) send one
+email. If sending fails the claim is released, and a later run in that hour can retry.
+Previews never claim the week. The email limit (30 an hour) still applies to everything.
+
+**Endpoints:** `GET|PUT /weekly-digest/settings` (`{ weeklyDigest }`), `POST
+/weekly-digest/preview` (`403` without Gmail, `429` past the limit, `502` if Gmail fails).
+
+**Catching up by hand:** add a `send-due-digests` job with `{ at: "<ISO time>" }` to the
+`weekly-digest` queue to run the hourly check as of then (for when the API was down at
+18:00). The schedule never sets `at`.
+
+**Not included:** AI summaries, charts, streaks, choosing the day or time, per-project
+digests, unsubscribe links (the switch is the way out), sending anywhere but your connected
+address, and catching up automatically after downtime.
 
 ## Drive files
 
