@@ -7,6 +7,7 @@ export * from './github';
 export * from './google';
 export * from './health';
 export * from './meeting-notes';
+export * from './notification-settings';
 export * from './projects';
 export * from './tasks';
 export * from './time-entries';
