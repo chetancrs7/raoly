@@ -14,6 +14,9 @@ import {
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
+  zDigestPreviewResponse,
+  zDigestSettings,
+  zDigestWeek,
   zDriveAttachment,
   zDriveAttachmentList,
   zDriveBrowseFile,
@@ -46,6 +49,7 @@ import {
   zUpcomingMeeting,
   zUpcomingMeetingsResponse,
   zUpdateBlockTimeInput,
+  zUpdateDigestSettingsInput,
   zUpdateProjectInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
@@ -90,6 +94,9 @@ responseModels.add(zCalendarEventList, { id: 'CalendarEventList' });
 responseModels.add(zCalendarSyncResult, { id: 'CalendarSyncResult' });
 responseModels.add(zCalendarSyncStatus, { id: 'CalendarSyncStatus' });
 responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
+responseModels.add(zDigestWeek, { id: 'DigestWeek' });
+responseModels.add(zDigestPreviewResponse, { id: 'DigestPreviewResponse' });
+responseModels.add(zDigestSettings, { id: 'DigestSettings' });
 responseModels.add(zDriveAttachment, { id: 'DriveAttachment' });
 responseModels.add(zDriveAttachmentList, { id: 'DriveAttachmentList' });
 responseModels.add(zDriveBrowseFile, { id: 'DriveBrowseFile' });
@@ -118,6 +125,7 @@ inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
 inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
+inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
 
 type Io = 'input' | 'output';
 

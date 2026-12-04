@@ -18,6 +18,7 @@ import { bullConnection, RedisModule } from './redis';
 import { TasksModule } from './tasks';
 import { TimeEntriesModule } from './time-entries';
 import { TimeZoneModule } from './time-zone';
+import { WeeklyDigestModule } from './weekly-digest';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { TimeZoneModule } from './time-zone';
     MeetingPrepModule,
     EmailModule,
     GoogleDriveModule,
+    WeeklyDigestModule,
   ],
   controllers: [AppController],
   providers: [AppService],
