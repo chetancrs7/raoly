@@ -2,6 +2,7 @@ export * from './audit';
 export * from './auth';
 export * from './calendar';
 export * from './drive-attachments';
+export * from './drive-rag';
 export * from './email-log';
 export * from './github';
 export * from './google';
