@@ -328,21 +328,21 @@ tokens.
 
 **Routes:**
 
-| Route                    | Page                        |
-| ------------------------ | --------------------------- |
-| `/`                      | Dashboard                   |
-| `/projects`              | Projects list               |
-| `/projects/:id`          | Project detail              |
-| `/tasks`                 | Tasks (list or board)       |
-| `/tasks/:id`             | Task detail                 |
-| `/time`                  | Time tracking               |
-| `/calendar`              | Calendar (week or month)    |
-| `/github`                | GitHub (placeholder)        |
-| `/settings`              | Settings index              |
-| `/settings/phone`        | Phone verification          |
-| `/settings/audit`        | Audit log                   |
-| `/settings/integrations` | Integrations (Google)       |
-| `/login`                 | Sign in (outside the shell) |
+| Route                    | Page                          |
+| ------------------------ | ----------------------------- |
+| `/`                      | Dashboard                     |
+| `/projects`              | Projects list                 |
+| `/projects/:id`          | Project detail                |
+| `/tasks`                 | Tasks (list or board)         |
+| `/tasks/:id`             | Task detail                   |
+| `/time`                  | Time tracking                 |
+| `/calendar`              | Calendar (week or month)      |
+| `/github`                | GitHub (repos and activity)   |
+| `/settings`              | Settings index                |
+| `/settings/phone`        | Phone verification            |
+| `/settings/audit`        | Audit log                     |
+| `/settings/integrations` | Integrations (Google, GitHub) |
+| `/login`                 | Sign in (outside the shell)   |
 
 ## Projects UI
 
@@ -1145,6 +1145,75 @@ two requests. If a large first batch hits the daily quota, files fail with the r
 **Not included:** chat or conversational answers, AI summaries, re-reading files automatically
 when they change in Drive (use reindex), indexing folders or a whole Drive, query rewriting or
 reranking, page numbers, OCR for images and scanned PDFs, and file uploads.
+
+## GitHub integration
+
+Link GitHub repositories to projects to see their commits, pull requests and contribution
+heatmaps (`apps/api/src/github`, read-only). It uses a **personal access token** each user
+pastes, not OAuth: a GitHub OAuth app allows one callback URL (so separate apps for dev and
+prod), while a token takes a minute to make, works the same everywhere and needs no client
+secret on the server. The tables suit OAuth too if that's ever needed. GitHub isn't a sign-in
+provider; Google remains the sign-in method.
+
+**Connect:** Settings → Integrations → GitHub → **Connect GitHub**.
+
+1. Create a token at https://github.com/settings/tokens/new?scopes=repo,read:user (the link
+   ticks the scopes). A fine-grained token with read access to contents, metadata and pull
+   requests works too.
+2. Paste it. Raoly checks it with GitHub (`400` if GitHub refuses it), stores it, shows the
+   account, avatar and the token's scopes, and syncs any repos you'd already linked.
+3. **Replace token** swaps it; **Disconnect** forgets it. The token keeps working at GitHub
+   until you revoke it at github.com/settings/tokens; Raoly doesn't revoke tokens you made.
+
+**Link a repository:** a project's **GitHub** tab or `/github` → **Link repository**. The
+dialog lists your 300 most recently updated repositories (owned, collaborator and
+organisation), filtered as you type; ones already linked are marked. Linking sends only the
+repository's GitHub id: the server checks your token can read it (`404` otherwise) and takes
+the name from GitHub. A repo can be linked once per project (`409`); unlinking deletes its
+synced commits and pull requests.
+
+**Sync** (BullMQ `github-sync` queue, two at a time):
+
+- Every 30 minutes (`*/30 * * * *`, a job scheduler with a fixed id, so restarts never add a
+  second) every linked repo whose owner has GitHub connected is synced, least recently synced
+  first. Also straight after linking or connecting, and on **Sync now** (a project's repos,
+  or all of yours on `/github`).
+- Each sync looks the repo up by its id, so renames and transfers follow. Commits: the last 90
+  days the first time, then since the last sync minus an hour (commit dates aren't push order),
+  up to 300 per sync. Pull requests: the 50 most recently updated, any state, kept current
+  (title, state, merged).
+- Idempotent: unique on `(repo_id, sha)` for commits and `(repo_id, number)` for pull
+  requests. `raw` keeps a trimmed copy of GitHub's payload.
+- A failure is shown on the repo's card and cleared by the next sync that works. GitHub having
+  a bad minute or the rate limit being spent are retried (3 attempts); a revoked token or a repo
+  the token can't see stop at once.
+
+**Where it shows:**
+
+- **Project → GitHub tab:** linked repos (unlink, open on GitHub, last sync or error), commits
+  per day over 13 weeks in your time zone, commit and open-PR counts, and recent commits and
+  pull requests.
+- **`/github`** (`docs/design/screens/GitHub.html`): connection and last sync, every linked
+  repo with its project, commits in the last 7 days and open PRs, commits per week for each
+  project over 16 weeks, and an All / Commits / Pull requests feed.
+
+Synced data is read from the database, so both work while GitHub is down or disconnected.
+
+**Endpoints:** `GET /github/status`, `POST /github/connect { token }`,
+`DELETE /github/disconnect`, `GET /github/repos`, `GET /github/overview`,
+`POST /github/sync`, `GET|POST /projects/:id/repos`, `DELETE /projects/:id/repos/:linkId`,
+`GET /projects/:id/github`, `POST /projects/:id/github/sync` (`202`). Not connected → `403`;
+GitHub refusing the token → `403` asking you to reconnect; rate limited → `429`; GitHub
+failing → `502`.
+
+**Storage:** `github_accounts` (one token per user, plain text like the Google tokens),
+`project_repos` (+ `last_synced_at`, `sync_error`), `github_commits` (+ `html_url`,
+`synced_at`), `github_pull_requests`.
+
+**Not included:** issues, importing tasks from GitHub, reviewing, commenting on or merging pull
+requests, browsing files, commit diffs and line counts, webhooks (polling only), notifications,
+several GitHub accounts, Actions status, GitHub Enterprise, the dashboard's 12-month heatmap
+(Branch 39), and OAuth.
 
 ## Environment variables
 
