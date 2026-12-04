@@ -4,10 +4,12 @@ import { useGetProject } from '@pm/api-client';
 import type { Project } from '@pm/shared';
 import { Play } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { DriveFilesCard } from '@/components/drive/drive-files-card';
 import { ProjectGithubTab } from '@/components/github/project-github-tab';
+import { ProjectHealthTab } from '@/components/health/project-health-tab';
 import { ProjectTasks } from '@/components/tasks/project-tasks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,11 +22,17 @@ import { ProjectActionsMenu } from './project-actions-menu';
 import { formatBudget, ProjectDot } from './project-dot';
 import { ProjectsErrorState } from './projects-states';
 
-// Project.html tabs. Tasks, GitHub and Files · Drive work; the rest arrive
-// with time tracking and health scores.
+// Project.html tabs. Time arrives with time tracking; the rest work.
 const TABS = ['Tasks', 'Time', 'GitHub', 'Files · Drive', 'Health'] as const;
 type Tab = (typeof TABS)[number];
-const LIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(['Tasks', 'GitHub', 'Files · Drive']);
+const LIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(['Tasks', 'GitHub', 'Files · Drive', 'Health']);
+/** `?tab=health` etc. opens a tab directly (the dashboard's health links). */
+const TAB_PARAM: Partial<Record<string, Tab>> = {
+  tasks: 'Tasks',
+  github: 'GitHub',
+  files: 'Files · Drive',
+  health: 'Health',
+};
 
 export function ProjectDetail({ id }: { id: string }) {
   const { data, isPending, isError, error, refetch, isRefetching } = useGetProject(id);
@@ -68,7 +76,8 @@ function Breadcrumb({ current }: { current: string }) {
 }
 
 function ProjectView({ project }: { project: Project }) {
-  const [tab, setTab] = useState<Tab>('Tasks');
+  const initial = TAB_PARAM[useSearchParams().get('tab') ?? ''];
+  const [tab, setTab] = useState<Tab>(initial ?? 'Tasks');
   return (
     <>
       <Breadcrumb current={project.name} />
@@ -153,6 +162,8 @@ function ProjectView({ project }: { project: Project }) {
       >
         {tab === 'Files · Drive' ? (
           <DriveFilesCard parent="project" id={project.id} />
+        ) : tab === 'Health' ? (
+          <ProjectHealthTab projectId={project.id} />
         ) : tab === 'GitHub' ? (
           <ProjectGithubTab projectId={project.id} />
         ) : (
