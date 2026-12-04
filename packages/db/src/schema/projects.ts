@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
 
@@ -33,10 +33,14 @@ export const projectRepos = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     githubRepoId: text('github_repo_id').notNull(),
-    fullName: text('full_name').notNull(), // "owner/repo"
+    fullName: text('full_name').notNull(), // "owner/repo", refreshed on every sync (renames)
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    // Why the last sync failed; null once one works.
+    syncError: text('sync_error'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
+    uniqueIndex('project_repos_project_repo_unique').on(t.projectId, t.githubRepoId),
     index('project_repos_project_id_idx').on(t.projectId),
     index('project_repos_github_repo_id_idx').on(t.githubRepoId),
   ],

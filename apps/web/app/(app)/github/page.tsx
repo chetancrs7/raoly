@@ -1,14 +1,10 @@
 import type { Metadata } from 'next';
 
-import { ComingSoon, PageHeader } from '@/components/page-header';
+import { GithubOverview } from '@/components/github/github-overview';
 
 export const metadata: Metadata = { title: 'GitHub' };
 
+/** docs/design GitHub.html: linked repos, weekly contributions, activity. */
 export default function GitHubPage() {
-  return (
-    <>
-      <PageHeader title="GitHub" description="Linked repositories and activity across projects." />
-      <ComingSoon>The GitHub view is coming soon.</ComingSoon>
-    </>
-  );
+  return <GithubOverview />;
 }

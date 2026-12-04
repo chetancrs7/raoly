@@ -22,12 +22,26 @@ import {
   zDriveBrowseFile,
   zDriveBrowseResponse,
   zEmailSendResult,
+  zGithubActivityItem,
+  zGithubCommit,
+  zGithubConnectInput,
+  zGithubConnectionStatus,
+  zGithubHeatmapDay,
+  zGithubLinkRepoInput,
+  zGithubOverview,
+  zGithubOverviewRepo,
+  zGithubPullRequest,
+  zGithubReposResponse,
+  zGithubRepoSummary,
   zGoogleConnectionStatus,
   zGoogleConnectStart,
   zGoogleConnectStartResponse,
+  zLinkedRepo,
+  zLinkedRepoList,
   zMeetingAttendee,
   zMeetingPrep,
   zProject,
+  zProjectGithubView,
   zProjectList,
   zRagFailedFile,
   zRagReindexInput,
@@ -117,6 +131,18 @@ responseModels.add(zRagSearchChunk, { id: 'RagSearchChunk' });
 responseModels.add(zRagSearchResult, { id: 'RagSearchResult' });
 responseModels.add(zRagFailedFile, { id: 'RagFailedFile' });
 responseModels.add(zRagStatus, { id: 'RagStatus' });
+responseModels.add(zGithubConnectionStatus, { id: 'GithubConnectionStatus' });
+responseModels.add(zGithubRepoSummary, { id: 'GithubRepoSummary' });
+responseModels.add(zGithubReposResponse, { id: 'GithubReposResponse' });
+responseModels.add(zLinkedRepo, { id: 'LinkedRepo' });
+responseModels.add(zLinkedRepoList, { id: 'LinkedRepoList' });
+responseModels.add(zGithubCommit, { id: 'GithubCommit' });
+responseModels.add(zGithubPullRequest, { id: 'GithubPullRequest' });
+responseModels.add(zGithubHeatmapDay, { id: 'GithubHeatmapDay' });
+responseModels.add(zProjectGithubView, { id: 'ProjectGithubView' });
+responseModels.add(zGithubOverviewRepo, { id: 'GithubOverviewRepo' });
+responseModels.add(zGithubActivityItem, { id: 'GithubActivityItem' });
+responseModels.add(zGithubOverview, { id: 'GithubOverview' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -138,6 +164,8 @@ inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
 inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
+inputModels.add(zGithubConnectInput, { id: 'GithubConnectInput' });
+inputModels.add(zGithubLinkRepoInput, { id: 'GithubLinkRepoInput' });
 
 type Io = 'input' | 'output';
 

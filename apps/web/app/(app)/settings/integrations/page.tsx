@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
+import { GithubIntegrationCard } from '@/components/github/github-integration-card';
 import { GoogleIntegration } from '@/components/integrations/google-integration';
 import { PageHeader } from '@/components/page-header';
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: 'Integrations' };
 
 /**
  * docs/design Settings.html → Integrations. Google returns here after the
- * consent screen (?connected=1 or ?error=…).
+ * consent screen (?connected=1 or ?error=…). GitHub has its own card: a
+ * personal access token, no redirect.
  */
 export default function IntegrationsPage() {
   return (
@@ -25,12 +27,15 @@ export default function IntegrationsPage() {
         </Link>
         <PageHeader
           title="Integrations"
-          description="Google apps use one consent screen. Connect once; each service uses the access you granted."
+          description="Google apps use one consent screen: connect once and each service uses the access you granted. GitHub uses a personal access token."
         />
       </div>
       <Suspense>
         <GoogleIntegration />
       </Suspense>
+      <div className="grid gap-4 md:grid-cols-2">
+        <GithubIntegrationCard />
+      </div>
     </>
   );
 }

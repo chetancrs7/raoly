@@ -2,6 +2,7 @@ export * from './audit-log/audit-log';
 export * from './calendar/calendar';
 export * from './drive/drive';
 export * from './email/email';
+export * from './github/github';
 export * from './google/google';
 export * from './meeting-prep/meeting-prep';
 export * from './projects/projects';

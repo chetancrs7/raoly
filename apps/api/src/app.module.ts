@@ -7,6 +7,7 @@ import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
 import { EmailModule } from './email';
 import { env } from './env';
+import { GithubModule } from './github';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
 import { GoogleDriveModule, RagModule } from './google-drive';
@@ -45,6 +46,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     EmailModule,
     GoogleDriveModule,
     RagModule,
+    GithubModule,
     WeeklyDigestModule,
   ],
   controllers: [AppController],

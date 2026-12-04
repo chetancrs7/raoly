@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { DriveFilesCard } from '@/components/drive/drive-files-card';
+import { ProjectGithubTab } from '@/components/github/project-github-tab';
 import { ProjectTasks } from '@/components/tasks/project-tasks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,11 +20,11 @@ import { ProjectActionsMenu } from './project-actions-menu';
 import { formatBudget, ProjectDot } from './project-dot';
 import { ProjectsErrorState } from './projects-states';
 
-// Project.html tabs. Tasks and Files · Drive work; the rest arrive with
-// time tracking, the GitHub integration, and health scores.
+// Project.html tabs. Tasks, GitHub and Files · Drive work; the rest arrive
+// with time tracking and health scores.
 const TABS = ['Tasks', 'Time', 'GitHub', 'Files · Drive', 'Health'] as const;
 type Tab = (typeof TABS)[number];
-const LIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(['Tasks', 'Files · Drive']);
+const LIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(['Tasks', 'GitHub', 'Files · Drive']);
 
 export function ProjectDetail({ id }: { id: string }) {
   const { data, isPending, isError, error, refetch, isRefetching } = useGetProject(id);
@@ -152,6 +153,8 @@ function ProjectView({ project }: { project: Project }) {
       >
         {tab === 'Files · Drive' ? (
           <DriveFilesCard parent="project" id={project.id} />
+        ) : tab === 'GitHub' ? (
+          <ProjectGithubTab projectId={project.id} />
         ) : (
           <ProjectTasks project={project} />
         )}

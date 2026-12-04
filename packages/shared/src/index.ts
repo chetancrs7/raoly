@@ -7,6 +7,7 @@ export * from './common';
 export * from './drive';
 export * from './email';
 export * from './enums';
+export * from './github';
 export * from './google';
 export * from './project';
 export * from './task';
