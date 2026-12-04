@@ -9,7 +9,7 @@ import { EmailModule } from './email';
 import { env } from './env';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
-import { GoogleDriveModule } from './google-drive';
+import { GoogleDriveModule, RagModule } from './google-drive';
 import { GoogleTasksModule } from './google-tasks';
 import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
@@ -44,6 +44,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     MeetingPrepModule,
     EmailModule,
     GoogleDriveModule,
+    RagModule,
     WeeklyDigestModule,
   ],
   controllers: [AppController],

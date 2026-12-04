@@ -57,6 +57,8 @@ const ERROR_DESCRIPTIONS: Record<number, string> = {
   404: 'Not found, or not yours',
   409: 'Conflicts with existing data',
   429: 'Too many requests',
+  502: 'An outside service (Google, Gemini) failed',
+  503: 'Feature turned off on this server',
 };
 
 /** ApiError-envelope responses for the given status codes. */

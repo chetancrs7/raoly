@@ -8,6 +8,7 @@ import {
   ProjectFilesController,
   TaskFilesController,
 } from './drive.controller';
+import { DriveAttachmentEvents } from './drive-attachment.events';
 import { DriveAttachmentsRepository } from './drive-attachments.repository';
 import { DriveAttachmentsService } from './drive-attachments.service';
 import { GoogleDriveService } from './google-drive.service';
@@ -16,7 +17,12 @@ import { GoogleDriveService } from './google-drive.service';
 @Module({
   imports: [GoogleModule, ProjectsModule, TasksModule],
   controllers: [DriveBrowseController, ProjectFilesController, TaskFilesController],
-  providers: [GoogleDriveService, DriveAttachmentsService, DriveAttachmentsRepository],
-  exports: [GoogleDriveService],
+  providers: [
+    GoogleDriveService,
+    DriveAttachmentsService,
+    DriveAttachmentsRepository,
+    DriveAttachmentEvents,
+  ],
+  exports: [GoogleDriveService, DriveAttachmentEvents],
 })
 export class GoogleDriveModule {}

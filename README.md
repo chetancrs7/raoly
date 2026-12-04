@@ -1077,9 +1077,74 @@ so deleting a project or task removes its links. Unique on (parent, Drive file i
 
 Drive is called through its REST API with a token from `GoogleApiService` (no Drive SDK).
 
-**Not included:** reading file contents or search inside files (later, with Drive RAG),
+**Not included:** search inside files (that's [Drive RAG](#drive-rag-semantic-search)),
 uploads, copying files, shared drives, picking several files at once, thumbnails, and file
 counts on task or project rows.
+
+## Drive RAG (semantic search)
+
+Search the text of the Drive files you've attached to projects and tasks, by meaning rather
+than exact words (`apps/api/src/google-drive/rag`, the **Search** page at `/search`, in the
+rail after Calendar). Only attached files are read, and only your own: two people attaching
+the same shared file each get their own index.
+
+**Optional.** It needs `GEMINI_API_KEY` in `apps/api/.env` (free at
+https://aistudio.google.com/apikey). Without it RAG is off and nothing else changes:
+attaching still works, `/search` says how to turn it on, search and reindex return `503`.
+Set the key and restart the API: files attached while it was off are queued at startup.
+
+**How a file gets indexed** (a BullMQ job on the `rag-index` queue, two at a time):
+
+1. Attaching a file (`DriveAttachmentEvents`) queues it and marks it `pending`; the attach
+   returns at once.
+2. The job checks the file is still attached, reads fresh metadata, then the text: Google Docs
+   and Slides exported as plain text, Sheets as CSV, PDF (`pdf-parse`), Word .docx
+   (`mammoth`), HTML (`cheerio`, scripts and styles dropped), plain text, Markdown, CSV.
+   Images, video, audio and other types have nothing to read: they end `indexed` with 0
+   passages, not `failed`. Files over 25 MB aren't downloaded; only the first 200,000
+   characters of a file are indexed.
+3. The text is split into passages of up to 500 characters with ~50 of overlap (paragraphs,
+   then lines, sentences, words), each with its exact character offsets.
+4. Gemini `gemini-embedding-001` embeds them at 768 dimensions (`RETRIEVAL_DOCUMENT`, the file
+   name as title), 100 per request; vectors are normalised to length 1.
+5. The passages replace any earlier ones in one transaction and the file is marked `indexed`.
+
+Every run ends `indexed` or `failed` with the reason. Rate limits, timeouts and Google or
+Gemini errors are retried (3 attempts, backing off from 5 s); a broken PDF, a file that's gone,
+missing Drive access or a file too large fail at once. A failed file keeps its earlier
+passages. Removing a file's last attachment (or deleting its project or task) drops its
+passages.
+
+**Endpoints** (signed in; your own files only):
+
+- `GET /drive/rag/status`: `enabled`, files indexed and being read, passages, last read, and
+  failed files with their errors.
+- `POST /drive/rag/search { query, limit?, minScore?, driveFileId? }`: embeds the query
+  (`RETRIEVAL_QUERY`) and returns the closest passages, best first, with a cosine score (0–1,
+  default minimum 0.5, up to 20), the file's name, type and Drive link. `503` when off, `429`
+  when Gemini rate limits, `502` if it fails.
+- `POST /drive/rag/reindex { driveFileId }` → `202`: read it again (after editing it in
+  Drive, or after a failure). `404` unless it's attached to one of your projects or tasks.
+
+**The page:** the query lives in the URL (`/search?q=…`), results show the file, passage
+number, match percentage, the passage and **Open in Drive ↗**. A status line counts files and
+passages and refreshes while files are being read; files that couldn't be read are listed with
+the reason and **Try again**.
+
+**Storage:** `drive_files_indexed` (one row per user and Drive file: name, type, status, error,
+passage count) and `drive_chunks` (passage text, offsets, `vector(768)` embedding). An HNSW
+index (cosine, `m = 16`, `ef_construction = 64`) serves the search; it's added by hand at the
+end of migration `0010`, since Drizzle can't express it. Searches use pgvector's iterative
+scan so filtering to your files still fills the limit. Past ~100k passages, pre-filter in a
+subquery instead.
+
+**Gemini free tier:** each request carries up to 100 passages, so a typical document is one or
+two requests. If a large first batch hits the daily quota, files fail with the reason; use
+**Try again** after the quota resets, or switch the key to pay-as-you-go.
+
+**Not included:** chat or conversational answers, AI summaries, re-reading files automatically
+when they change in Drive (use reindex), indexing folders or a whole Drive, query rewriting or
+reranking, page numbers, OCR for images and scanned PDFs, and file uploads.
 
 ## Environment variables
 
@@ -1123,7 +1188,8 @@ Schema lives in `@pm/db` (Drizzle ORM). Postgres 17 + pgvector via Docker Compos
 - `pnpm db:migrate` — apply the committed migrations (non-interactive; used by CI and `db:reset`)
 - `pnpm db:studio` — open Drizzle Studio at https://local.drizzle.studio
 
-Migrations are committed in `packages/db/drizzle/`. Never edit them by hand.
+Migrations are committed in `packages/db/drizzle/`. Never edit them by hand, with one
+exception: the HNSW vector index at the end of `0010` (Drizzle can't express it).
 
 **Adding a table:** create a file in `packages/db/src/schema/`, export it from
 `schema/index.ts`, run `pnpm db:generate`, then `pnpm db:push`.

@@ -78,7 +78,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     bullets: [
       'Attach Drive files to projects and tasks',
       'Browse a folder or search by name',
-      'Files stay in Drive; Raoly keeps a link',
+      'Search inside attached files by meaning (Search, with a Gemini key)',
     ],
     scope: GOOGLE_SCOPES.drive,
     liveLabel: 'Ready to attach',

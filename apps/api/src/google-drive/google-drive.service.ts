@@ -23,6 +23,26 @@ const FILE_FIELDS = 'id,name,mimeType,iconLink,webViewLink,thumbnailLink,modifie
 const TIMEOUT_MS = 20_000;
 const PAGE_SIZE = 100;
 
+/** Downloads can be bigger and slower than metadata. */
+const CONTENT_TIMEOUT_MS = 60_000;
+
+/** Workspace files can't be downloaded, only exported: to these. */
+const WORKSPACE_EXPORTS: Partial<Record<string, string>> = {
+  'application/vnd.google-apps.document': 'text/plain',
+  'application/vnd.google-apps.presentation': 'text/plain',
+  'application/vnd.google-apps.spreadsheet': 'text/csv',
+};
+
+/** A file past the size Raoly will read. */
+export class FileTooLargeError extends Error {
+  constructor(bytes: number, max: number) {
+    super(
+      `The file is too large to read (${String(Math.ceil(bytes / 1e6))} MB, limit ${String(Math.round(max / 1e6))} MB)`,
+    );
+    this.name = 'FileTooLargeError';
+  }
+}
+
 /** Drive's file resource, as far as Raoly reads it. */
 export interface DriveFile {
   id?: string;
@@ -128,6 +148,50 @@ export class GoogleDriveService {
       }
       throw err;
     }
+  }
+
+  /**
+   * A file's bytes: Google Docs and Slides exported as plain text, Sheets as
+   * CSV (Workspace files have no bytes of their own), anything else
+   * downloaded as is. Refuses past `maxBytes`. Drive failures as in `call`;
+   * a missing file is a DriveError with status 404.
+   */
+  async fileContent(
+    userId: string,
+    file: { id: string; mimeType: string },
+    maxBytes: number,
+  ): Promise<Buffer> {
+    const exportAs = WORKSPACE_EXPORTS[file.mimeType];
+    const id = encodeURIComponent(file.id);
+    const url = exportAs
+      ? `${FILES_URL}/${id}/export?mimeType=${encodeURIComponent(exportAs)}`
+      : `${FILES_URL}/${id}?alt=media`;
+    const token = await this.google.getAccessToken(userId);
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(CONTENT_TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw toHttp(
+        new DriveError(
+          `Couldn’t reach Google Drive: ${err instanceof Error ? err.message : String(err)}`,
+          undefined,
+        ),
+      );
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      const err = new DriveError(body?.error?.message ?? res.statusText, res.status);
+      if (res.status === 404) throw err;
+      throw toHttp(err);
+    }
+    const declared = Number(res.headers.get('content-length') ?? '0');
+    if (declared > maxBytes) throw new FileTooLargeError(declared, maxBytes);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > maxBytes) throw new FileTooLargeError(bytes.length, maxBytes);
+    return bytes;
   }
 
   private async call<T>(userId: string, url: string): Promise<T> {

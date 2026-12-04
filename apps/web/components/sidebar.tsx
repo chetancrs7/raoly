@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListChecks,
   type LucideIcon,
+  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -34,6 +35,7 @@ const mainNav: NavItem[] = [
   { href: '/tasks', label: 'Tasks', icon: ListChecks },
   { href: '/time', label: 'Time tracking', icon: Clock },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/search', label: 'Search your docs', icon: Search },
   { href: '/github', label: 'GitHub', icon: CodeXml },
 ];
 

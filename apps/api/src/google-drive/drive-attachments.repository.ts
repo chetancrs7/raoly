@@ -71,20 +71,22 @@ export class DriveAttachmentsRepository {
     return row ? toAttachment(row) : null;
   }
 
-  async detachFromProject(projectId: string, attachmentId: string): Promise<boolean> {
+  /** The removed file's Drive id, or null if that attachment isn't on this project. */
+  async detachFromProject(projectId: string, attachmentId: string): Promise<string | null> {
     const rows = await db
       .delete(projectFiles)
       .where(and(eq(projectFiles.id, attachmentId), eq(projectFiles.projectId, projectId)))
-      .returning({ id: projectFiles.id });
-    return rows.length > 0;
+      .returning({ driveFileId: projectFiles.driveFileId });
+    return rows.at(0)?.driveFileId ?? null;
   }
 
-  async detachFromTask(taskId: string, attachmentId: string): Promise<boolean> {
+  /** The removed file's Drive id, or null if that attachment isn't on this task. */
+  async detachFromTask(taskId: string, attachmentId: string): Promise<string | null> {
     const rows = await db
       .delete(taskFiles)
       .where(and(eq(taskFiles.id, attachmentId), eq(taskFiles.taskId, taskId)))
-      .returning({ id: taskFiles.id });
-    return rows.length > 0;
+      .returning({ driveFileId: taskFiles.driveFileId });
+    return rows.at(0)?.driveFileId ?? null;
   }
 }
 

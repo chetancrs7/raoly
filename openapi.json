@@ -3188,6 +3188,185 @@
         ]
       }
     },
+    "/drive/rag/status": {
+      "get": {
+        "operationId": "getDriveRagStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Your index",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether search is on, and how indexing your attached files stands",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/drive/rag/search": {
+      "post": {
+        "operationId": "searchDriveRag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagSearchQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Best first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Passages from your attached Drive files closest in meaning to a query",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/drive/rag/reindex": {
+      "post": {
+        "operationId": "reindexDriveFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagReindexInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue an attached Drive file to be read again",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
     "/weekly-digest/settings": {
       "get": {
         "operationId": "getDigestSettings",
@@ -4960,6 +5139,142 @@
         ],
         "additionalProperties": false
       },
+      "RagSearchChunk": {
+        "type": "object",
+        "properties": {
+          "chunkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "driveFileId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "nullable": true,
+            "type": "string"
+          },
+          "chunkIndex": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "chunkId",
+          "content",
+          "score",
+          "driveFileId",
+          "fileName",
+          "mimeType",
+          "webViewLink",
+          "chunkIndex"
+        ],
+        "additionalProperties": false
+      },
+      "RagSearchResult": {
+        "type": "object",
+        "properties": {
+          "chunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RagSearchChunk"
+            }
+          },
+          "query": {
+            "type": "string"
+          },
+          "took": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "chunks",
+          "query",
+          "took"
+        ],
+        "additionalProperties": false
+      },
+      "RagFailedFile": {
+        "type": "object",
+        "properties": {
+          "driveFileId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "at": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "driveFileId",
+          "name",
+          "error",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "RagStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "indexedFileCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingFileCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalChunkCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastIndexedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "failedFiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RagFailedFile"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "indexedFileCount",
+          "pendingFileCount",
+          "totalChunkCount",
+          "lastIndexedAt",
+          "failedFiles"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -5539,6 +5854,51 @@
           "weeklyDigest"
         ],
         "additionalProperties": false
+      },
+      "RagSearchQuery": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "limit": {
+            "default": 8,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "driveFileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "minScore": {
+            "default": 0.5,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "RagReindexInput": {
+        "type": "object",
+        "properties": {
+          "driveFileId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "driveFileId"
+        ]
       }
     }
   },
