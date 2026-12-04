@@ -29,6 +29,12 @@ import {
   zMeetingPrep,
   zProject,
   zProjectList,
+  zRagFailedFile,
+  zRagReindexInput,
+  zRagSearchChunk,
+  zRagSearchQuery,
+  zRagSearchResult,
+  zRagStatus,
   zRelatedTask,
   zSendTestEmailInput,
   zStartTimerInput,
@@ -107,6 +113,10 @@ responseModels.add(zRelatedTask, { id: 'RelatedTask' });
 responseModels.add(zMeetingPrep, { id: 'MeetingPrep' });
 responseModels.add(zUpcomingMeeting, { id: 'UpcomingMeeting' });
 responseModels.add(zUpcomingMeetingsResponse, { id: 'UpcomingMeetingsResponse' });
+responseModels.add(zRagSearchChunk, { id: 'RagSearchChunk' });
+responseModels.add(zRagSearchResult, { id: 'RagSearchResult' });
+responseModels.add(zRagFailedFile, { id: 'RagFailedFile' });
+responseModels.add(zRagStatus, { id: 'RagStatus' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -126,6 +136,8 @@ inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
+inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
+inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
 
 type Io = 'input' | 'output';
 

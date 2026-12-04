@@ -16,6 +16,12 @@ const baseApiEnvSchema = z.object({
   FIREBASE_CLIENT_EMAIL: z.email(),
   // Contains literal `\n` sequences from .env; un-escaped in src/firebase, not here.
   FIREBASE_PRIVATE_KEY: z.string().min(1),
+  // Optional: turns on Drive RAG (semantic search over attached files).
+  // Missing or empty = off; everything else still works.
+  GEMINI_API_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(1).optional(),
+  ),
 });
 
 // Dev schema — same fields, with localhost defaults for everything that has a

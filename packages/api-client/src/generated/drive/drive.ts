@@ -28,6 +28,10 @@ import type {
   DriveAttachment,
   DriveAttachmentList,
   DriveBrowseResponse,
+  RagReindexInput,
+  RagSearchQuery,
+  RagSearchResult,
+  RagStatus,
 } from '../model';
 
 import { customFetch } from '../../http-client';
@@ -770,4 +774,282 @@ export const useDetachTaskFile = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getDetachTaskFileMutationOptions(options), queryClient);
+};
+export const getGetDriveRagStatusUrl = () => {
+  return `/drive/rag/status`;
+};
+
+/**
+ * @summary Whether search is on, and how indexing your attached files stands
+ */
+export const getDriveRagStatus = async (
+  options?: Parameters<typeof customFetch>[1],
+): Promise<RagStatus> => {
+  return customFetch<RagStatus>(getGetDriveRagStatusUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetDriveRagStatusQueryKey = () => {
+  return [`/drive/rag/status`] as const;
+};
+
+export const getGetDriveRagStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDriveRagStatus>>,
+  TError = ApiError,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDriveRagStatus>>, TError, TData>>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDriveRagStatusQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDriveRagStatus>>> = ({ signal }) =>
+    getDriveRagStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDriveRagStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDriveRagStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDriveRagStatus>>
+>;
+export type GetDriveRagStatusQueryError = ApiError;
+
+/** @summary Whether search is on, and how indexing your attached files stands */
+export function useGetDriveRagStatus<
+  TData = Awaited<ReturnType<typeof getDriveRagStatus>>,
+  TError = ApiError,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDriveRagStatus>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDriveRagStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getDriveRagStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Whether search is on, and how indexing your attached files stands */
+export function useGetDriveRagStatus<
+  TData = Awaited<ReturnType<typeof getDriveRagStatus>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDriveRagStatus>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDriveRagStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getDriveRagStatus>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Whether search is on, and how indexing your attached files stands */
+export function useGetDriveRagStatus<
+  TData = Awaited<ReturnType<typeof getDriveRagStatus>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDriveRagStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Whether search is on, and how indexing your attached files stands */
+export function useGetDriveRagStatus<
+  TData = Awaited<ReturnType<typeof getDriveRagStatus>>,
+  TError = ApiError,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDriveRagStatus>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDriveRagStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSearchDriveRagUrl = () => {
+  return `/drive/rag/search`;
+};
+
+/**
+ * @summary Passages from your attached Drive files closest in meaning to a query
+ */
+export const searchDriveRag = async (
+  ragSearchQuery: RagSearchQuery,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<RagSearchResult> => {
+  return customFetch<RagSearchResult>(getSearchDriveRagUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ragSearchQuery),
+  });
+};
+
+export const getSearchDriveRagMutationKey = () => ['searchDriveRag'] as const;
+
+export const getSearchDriveRagMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof searchDriveRag>>,
+    TError,
+    SearchDriveRagMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof searchDriveRag>>,
+  TError,
+  SearchDriveRagMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSearchDriveRagMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof searchDriveRag>>,
+    SearchDriveRagMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return searchDriveRag(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SearchDriveRagMutationResult = NonNullable<Awaited<ReturnType<typeof searchDriveRag>>>;
+export type SearchDriveRagMutationBody = RagSearchQuery;
+export type SearchDriveRagMutationError = ApiError;
+export type SearchDriveRagMutationVariables = { data: RagSearchQuery };
+
+/** @summary Passages from your attached Drive files closest in meaning to a query */
+export const useSearchDriveRag = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof searchDriveRag>>,
+      TError,
+      SearchDriveRagMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof searchDriveRag>>,
+  TError,
+  SearchDriveRagMutationVariables,
+  TContext
+> => {
+  return useMutation(getSearchDriveRagMutationOptions(options), queryClient);
+};
+export const getReindexDriveFileUrl = () => {
+  return `/drive/rag/reindex`;
+};
+
+/**
+ * @summary Queue an attached Drive file to be read again
+ */
+export const reindexDriveFile = async (
+  ragReindexInput: RagReindexInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<void> => {
+  return customFetch<void>(getReindexDriveFileUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ragReindexInput),
+  });
+};
+
+export const getReindexDriveFileMutationKey = () => ['reindexDriveFile'] as const;
+
+export const getReindexDriveFileMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reindexDriveFile>>,
+    TError,
+    ReindexDriveFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reindexDriveFile>>,
+  TError,
+  ReindexDriveFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReindexDriveFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reindexDriveFile>>,
+    ReindexDriveFileMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reindexDriveFile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReindexDriveFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reindexDriveFile>>
+>;
+export type ReindexDriveFileMutationBody = RagReindexInput;
+export type ReindexDriveFileMutationError = ApiError;
+export type ReindexDriveFileMutationVariables = { data: RagReindexInput };
+
+/** @summary Queue an attached Drive file to be read again */
+export const useReindexDriveFile = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reindexDriveFile>>,
+      TError,
+      ReindexDriveFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reindexDriveFile>>,
+  TError,
+  ReindexDriveFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getReindexDriveFileMutationOptions(options), queryClient);
 };

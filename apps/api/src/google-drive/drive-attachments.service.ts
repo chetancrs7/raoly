@@ -3,6 +3,7 @@ import { type ApiError, DRIVE_FOLDER_MIME, type DriveAttachment } from '@pm/shar
 
 import { ProjectsService } from '../projects';
 import { TasksService } from '../tasks';
+import { DriveAttachmentEvents } from './drive-attachment.events';
 import { DriveAttachmentsRepository, type DriveFileSnapshot } from './drive-attachments.repository';
 import { GoogleDriveService } from './google-drive.service';
 
@@ -25,6 +26,7 @@ export class DriveAttachmentsService {
     private readonly repo: DriveAttachmentsRepository,
     private readonly projects: ProjectsService,
     private readonly tasks: TasksService,
+    private readonly events: DriveAttachmentEvents,
   ) {}
 
   async list(userId: string, parent: AttachmentParent, id: string): Promise<DriveAttachment[]> {
@@ -63,6 +65,7 @@ export class DriveAttachmentsService {
         ? await this.repo.attachToProject(id, snapshot)
         : await this.repo.attachToTask(id, snapshot);
     if (!attached) throw conflict(`That file is already attached to this ${parent}.`);
+    this.events.changed({ userId, driveFileId: attached.driveFileId, change: 'attached' });
     return attached;
   }
 
@@ -78,7 +81,9 @@ export class DriveAttachmentsService {
       parent === 'project'
         ? await this.repo.detachFromProject(id, attachmentId)
         : await this.repo.detachFromTask(id, attachmentId);
-    if (!removed) {
+    if (removed) {
+      this.events.changed({ userId, driveFileId: removed, change: 'detached' });
+    } else {
       throw new NotFoundException({
         error: { code: 'NOT_FOUND', message: 'No such attachment here' },
       } satisfies ApiError);
