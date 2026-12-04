@@ -3367,6 +3367,627 @@
         ]
       }
     },
+    "/github/status": {
+      "get": {
+        "operationId": "getGithubStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubConnectionStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether GitHub is connected, and as whom",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/github/connect": {
+      "post": {
+        "operationId": "connectGithub",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubConnectInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubConnectionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect GitHub with a personal access token (checked with GitHub first)",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/github/disconnect": {
+      "delete": {
+        "operationId": "disconnectGithub",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Forget your token (revoke it yourself at github.com/settings/tokens)",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/github/repos": {
+      "get": {
+        "operationId": "listGithubRepos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Repositories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubReposResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your 300 most recently updated repositories, for linking",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/github/overview": {
+      "get": {
+        "operationId": "getGithubOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every linked repo, weekly commits per project (16 weeks), recent activity",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/github/sync": {
+      "post": {
+        "operationId": "syncGithub",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sync every repo you’ve linked, now",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/projects/{id}/repos": {
+      "get": {
+        "operationId": "listProjectRepos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedRepoList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "GitHub repos linked to a project",
+        "tags": [
+          "github"
+        ]
+      },
+      "post": {
+        "operationId": "linkProjectRepo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubLinkRepoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedRepo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Link a GitHub repo to a project (syncs it straight away)",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/projects/{id}/repos/{linkId}": {
+      "delete": {
+        "operationId": "unlinkProjectRepo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlink a repo (its synced commits and pull requests go too)",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/projects/{id}/github": {
+      "get": {
+        "operationId": "getProjectGithub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GitHub tab",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectGithubView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A project’s GitHub tab: repos, 90 days of commits, pull requests",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/projects/{id}/github/sync": {
+      "post": {
+        "operationId": "syncProjectGithub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sync a project’s repos now",
+        "tags": [
+          "github"
+        ]
+      }
+    },
     "/weekly-digest/settings": {
       "get": {
         "operationId": "getDigestSettings",
@@ -5275,6 +5896,522 @@
         ],
         "additionalProperties": false
       },
+      "GithubConnectionStatus": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "username": {
+            "nullable": true,
+            "type": "string"
+          },
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connectedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "connected",
+          "username",
+          "avatarUrl",
+          "scopes",
+          "connectedAt"
+        ],
+        "additionalProperties": false
+      },
+      "GithubRepoSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^\\d{1,20}$"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "defaultBranch": {
+            "type": "string"
+          },
+          "htmlUrl": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pushedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "name",
+          "owner",
+          "description",
+          "private",
+          "defaultBranch",
+          "htmlUrl",
+          "updatedAt",
+          "pushedAt"
+        ],
+        "additionalProperties": false
+      },
+      "GithubReposResponse": {
+        "type": "object",
+        "properties": {
+          "repos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubRepoSummary"
+            }
+          }
+        },
+        "required": [
+          "repos"
+        ],
+        "additionalProperties": false
+      },
+      "LinkedRepo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "githubRepoId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "lastSyncedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "syncError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "githubRepoId",
+          "fullName",
+          "lastSyncedAt",
+          "syncError",
+          "linkedAt"
+        ],
+        "additionalProperties": false
+      },
+      "LinkedRepoList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LinkedRepo"
+        }
+      },
+      "GithubCommit": {
+        "type": "object",
+        "properties": {
+          "sha": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "authorName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "authorEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "htmlUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "repoFullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha",
+          "message",
+          "authorName",
+          "authorEmail",
+          "committedAt",
+          "htmlUrl",
+          "repoFullName"
+        ],
+        "additionalProperties": false
+      },
+      "GithubPullRequest": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ]
+          },
+          "isDraft": {
+            "type": "boolean"
+          },
+          "authorLogin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "authorAvatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "htmlUrl": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mergedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "repoFullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "state",
+          "isDraft",
+          "authorLogin",
+          "authorAvatarUrl",
+          "htmlUrl",
+          "createdAt",
+          "updatedAt",
+          "mergedAt",
+          "repoFullName"
+        ],
+        "additionalProperties": false
+      },
+      "GithubHeatmapDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectGithubView": {
+        "type": "object",
+        "properties": {
+          "linkedRepos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedRepo"
+            }
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubCommit"
+            }
+          },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubPullRequest"
+            }
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "commitsLast90d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "activeDaysLast90d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "openPullRequests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "heatmap": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GithubHeatmapDay"
+                }
+              }
+            },
+            "required": [
+              "commitsLast90d",
+              "activeDaysLast90d",
+              "openPullRequests",
+              "heatmap"
+            ],
+            "additionalProperties": false
+          },
+          "lastSyncedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "linkedRepos",
+          "commits",
+          "pullRequests",
+          "stats",
+          "lastSyncedAt"
+        ],
+        "additionalProperties": false
+      },
+      "GithubOverviewRepo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "githubRepoId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "lastSyncedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "syncError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "projectColor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "commitsLast7d": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "openPullRequests": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "githubRepoId",
+          "fullName",
+          "lastSyncedAt",
+          "syncError",
+          "linkedAt",
+          "projectId",
+          "projectName",
+          "projectColor",
+          "commitsLast7d",
+          "openPullRequests"
+        ],
+        "additionalProperties": false
+      },
+      "GithubActivityItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "commit"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "commit": {
+                "$ref": "#/components/schemas/GithubCommit"
+              }
+            },
+            "required": [
+              "kind",
+              "at",
+              "commit"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pull_request"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "pullRequest": {
+                "$ref": "#/components/schemas/GithubPullRequest"
+              }
+            },
+            "required": [
+              "kind",
+              "at",
+              "pullRequest"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "GithubOverview": {
+        "type": "object",
+        "properties": {
+          "repos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubOverviewRepo"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "projectName": {
+                  "type": "string"
+                },
+                "projectColor": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "counts": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "required": [
+                "projectId",
+                "projectName",
+                "projectColor",
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubActivityItem"
+            }
+          },
+          "lastSyncedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "repos",
+          "weeks",
+          "grid",
+          "activity",
+          "lastSyncedAt"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -5898,6 +7035,32 @@
         },
         "required": [
           "driveFileId"
+        ]
+      },
+      "GithubConnectInput": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 255,
+            "pattern": "^[A-Za-z0-9_]+$"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "GithubLinkRepoInput": {
+        "type": "object",
+        "properties": {
+          "githubRepoId": {
+            "type": "string",
+            "pattern": "^\\d{1,20}$"
+          }
+        },
+        "required": [
+          "githubRepoId"
         ]
       }
     }
