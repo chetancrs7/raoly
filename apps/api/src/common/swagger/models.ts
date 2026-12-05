@@ -56,6 +56,8 @@ import {
   zRagSearchResult,
   zRagStatus,
   zRelatedTask,
+  zReorderTasksInput,
+  zReorderTasksResult,
   zSendTestEmailInput,
   zStartTimerInput,
   zStopTimerInput,
@@ -155,6 +157,7 @@ responseModels.add(zHealthSnapshot, { id: 'HealthSnapshot' });
 responseModels.add(zProjectHealthWithHistory, { id: 'ProjectHealthWithHistory' });
 responseModels.add(zProjectHealthSummaryItem, { id: 'ProjectHealthSummaryItem' });
 responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
+responseModels.add(zReorderTasksResult, { id: 'ReorderTasksResult' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -174,6 +177,7 @@ inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
+inputModels.add(zReorderTasksInput, { id: 'ReorderTasksInput' });
 inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
 inputModels.add(zGithubConnectInput, { id: 'GithubConnectInput' });

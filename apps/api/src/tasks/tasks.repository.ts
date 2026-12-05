@@ -52,11 +52,51 @@ const priorityRank = sql`case ${tasks.priority}
   when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end`;
 const listOrder = [
   asc(statusRank),
+  // A manual board order wins; 0 (never reordered) falls through to priority and due date.
+  asc(tasks.position),
   asc(priorityRank),
   asc(tasks.dueAt), // Postgres puts NULLs last for ASC: undated tasks after dated ones
   desc(tasks.createdAt),
   desc(tasks.id), // tie-breaker so pages never overlap
 ];
+
+/**
+ * Where a task lands in a column: after the last one if the column has a
+ * manual order (any position above 0), otherwise 0, so a column nobody has
+ * reordered keeps its automatic order (priority, then due date).
+ */
+function appendPosition(projectId: SQL, status: TaskStatus): SQL<number> {
+  return sql<number>`(select case when max(t2.position) > 0 then max(t2.position) + 1 else 0 end
+    from tasks t2 where t2.project_id = ${projectId} and t2.status = ${status})`;
+}
+
+/** For an update setting `status`: the end of the new column; unchanged if the status is the same. */
+function movedPosition(status: TaskStatus): SQL<number> {
+  return sql<number>`case when "tasks"."status" = ${status} then "tasks"."position"
+    else ${appendPosition(sql.raw('"tasks"."project_id"'), status)} end`;
+}
+
+/**
+ * A column's new order after a drag: the listed tasks in their new order,
+ * with each unlisted one (filtered out of the view, or a subtask) kept right
+ * after the listed task it followed before, so hidden tasks don't jump.
+ */
+export function mergeOrder(current: string[], ordered: string[]): string[] {
+  const listed = new Set(ordered);
+  const followers = new Map<string | null, string[]>();
+  let anchor: string | null = null;
+  for (const id of current) {
+    if (listed.has(id)) {
+      anchor = id;
+      continue;
+    }
+    followers.set(anchor, [...(followers.get(anchor) ?? []), id]);
+  }
+  return [
+    ...(followers.get(null) ?? []),
+    ...ordered.flatMap((id) => [id, ...(followers.get(id) ?? [])]),
+  ];
+}
 
 /**
  * Every Drizzle query for tasks lives here; the service stays query-free.
@@ -85,6 +125,7 @@ export class TasksRepository {
       filter.overdueOnly
         ? and(lt(tasks.dueAt, new Date()), notInArray(tasks.status, CLOSED_STATUSES))
         : undefined,
+      filter.noDueDate ? isNull(tasks.dueAt) : undefined,
       // "Has any of these tags" (Postgres array overlap, &&).
       filter.tags?.length ? arrayOverlaps(tasks.tags, filter.tags) : undefined,
     );
@@ -140,6 +181,7 @@ export class TasksRepository {
           dueAt: input.dueAt ? new Date(input.dueAt) : null,
           completedAt: input.status === 'done' ? new Date() : null,
           tags: input.tags ?? null,
+          position: appendPosition(sql`${input.projectId}`, input.status),
         })
         .returning()
     ).at(0);
@@ -152,7 +194,10 @@ export class TasksRepository {
     const patch: TaskPatch = { updatedAt: new Date() };
     if (input.title !== undefined) patch.title = input.title;
     if (input.description !== undefined) patch.description = input.description;
-    if (input.status !== undefined) patch.status = input.status;
+    if (input.status !== undefined) {
+      patch.status = input.status;
+      patch.position = movedPosition(input.status);
+    }
     if (input.priority !== undefined) patch.priority = input.priority;
     if (input.estimatedMinutes !== undefined) patch.estimatedMinutes = input.estimatedMinutes;
     if (input.dueAt !== undefined) patch.dueAt = new Date(input.dueAt);
@@ -182,7 +227,12 @@ export class TasksRepository {
     const row = (
       await db
         .update(tasks)
-        .set({ status: 'done', completedAt: new Date(), updatedAt: new Date() })
+        .set({
+          status: 'done',
+          completedAt: new Date(),
+          position: movedPosition('done'),
+          updatedAt: new Date(),
+        })
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId), ne(tasks.status, 'done')))
         .returning()
     ).at(0);
@@ -197,7 +247,12 @@ export class TasksRepository {
     const row = (
       await db
         .update(tasks)
-        .set({ status: 'todo', completedAt: null, updatedAt: new Date() })
+        .set({
+          status: 'todo',
+          completedAt: null,
+          position: movedPosition('todo'),
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(tasks.id, taskId),
@@ -221,6 +276,63 @@ export class TasksRepository {
       .returning({ id: tasks.id });
     return deleted.length > 0;
   }
+
+  /**
+   * Sets a project column's order (positions 1..n) and moves listed tasks
+   * from other columns into it (status, and completedAt kept in step).
+   * Listed ids that aren't this user's or this project's are skipped. Only
+   * rows whose status or position change are written.
+   */
+  async reorder(
+    userId: string,
+    projectId: string,
+    status: TaskStatus,
+    orderedIds: string[],
+  ): Promise<{ updated: number; statusChanged: string[] }> {
+    return db.transaction(async (tx) => {
+      const mine = and(eq(tasks.userId, userId), eq(tasks.projectId, projectId));
+      const column = await tx
+        .select({ id: tasks.id, status: tasks.status, position: tasks.position })
+        .from(tasks)
+        .where(and(mine, eq(tasks.status, status)))
+        .orderBy(...listOrder.slice(1))
+        .for('update');
+      const listed = await tx
+        .select({ id: tasks.id, status: tasks.status, position: tasks.position })
+        .from(tasks)
+        .where(and(mine, inArray(tasks.id, orderedIds)))
+        .for('update');
+      const known = new Map([...column, ...listed].map((r) => [r.id, r]));
+      const ordered = orderedIds.filter((id) => listed.some((r) => r.id === id));
+      const statusChanged: string[] = [];
+      const final = mergeOrder(
+        column.map((r) => r.id),
+        ordered,
+      );
+      for (const [i, id] of final.entries()) {
+        const before = known.get(id);
+        const position = i + 1;
+        if (!before || (before.status === status && before.position === position)) continue;
+        const moved = before.status !== status;
+        if (moved) statusChanged.push(id);
+        await tx
+          .update(tasks)
+          .set({
+            position,
+            updatedAt: new Date(),
+            ...(moved
+              ? {
+                  status,
+                  completedAt:
+                    status === 'done' ? sql`coalesce(${tasks.completedAt}, now())` : null,
+                }
+              : {}),
+          })
+          .where(and(mine, eq(tasks.id, id)));
+      }
+      return { updated: ordered.length, statusChanged };
+    });
+  }
 }
 
 /** Row → API contract (`zTask`): Dates become ISO strings; the embedding is dropped. */
@@ -240,6 +352,7 @@ function toTask(row: TaskRow): Task {
     isRecurring: row.isRecurring,
     recurrenceRule: row.recurrenceRule,
     tags: row.tags,
+    position: row.position,
     googleTaskId: row.googleTaskId,
     googleCalendarEventId: row.googleCalendarEventId,
     timeBlockStartsAt: row.timeBlockStartsAt?.toISOString() ?? null,

@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type CreateTaskInput,
+  type ReorderTasksInput,
+  type ReorderTasksResult,
   type Task,
   type TaskList,
   type TaskTree,
@@ -9,6 +11,8 @@ import {
   zCreateTaskInput,
   zId,
   zPaginationQuery,
+  zReorderTasksInput,
+  zReorderTasksResult,
   zTask,
   zTaskFilter,
   zTaskList,
@@ -39,6 +43,7 @@ type ListTasksQuery = z.infer<typeof zListTasksQuery>;
 // "true"/"false", which z.stringbool accepts) and tags a plain string array.
 const zListTasksQueryDoc = zPaginationQuery.extend(zTaskFilter.shape).extend({
   overdueOnly: z.boolean().optional(),
+  noDueDate: z.boolean().optional(),
   rootOnly: z.boolean().optional(),
 });
 
@@ -104,6 +109,28 @@ export class TasksController {
     @Body(zodBody(zCreateTaskInput)) input: CreateTaskInput,
   ): Promise<Task> {
     return this.service.create(userId, input);
+  }
+
+  /**
+   * A board column of one project after a drag: its tasks top to bottom.
+   * Tasks from other columns take this status. 404 if the project isn't
+   * yours; tasks that aren't yours or in this project are skipped. Declared
+   * before the `:id` routes.
+   */
+  @Post('reorder')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'reorderTasks',
+    summary: 'Set the order of a project’s status column (moving tasks into it)',
+  })
+  @ApiZodBody(zReorderTasksInput)
+  @ApiZodResponse({ status: 200, description: 'How many moved', schema: zReorderTasksResult })
+  @ApiErrorResponses(400, 404)
+  reorder(
+    @CurrentUser('id') userId: string,
+    @Body(zodBody(zReorderTasksInput)) input: ReorderTasksInput,
+  ): Promise<ReorderTasksResult> {
+    return this.service.reorder(userId, input);
   }
 
   @Patch(':id')

@@ -28,6 +28,8 @@ import type {
   CreateTaskInput,
   GetTasksTreeParams,
   ListTasksParams,
+  ReorderTasksInput,
+  ReorderTasksResult,
   SyncAllResult,
   SyncTaskResult,
   Task,
@@ -691,6 +693,85 @@ export const useDeleteTask = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getDeleteTaskMutationOptions(options), queryClient);
+};
+export const getReorderTasksUrl = () => {
+  return `/tasks/reorder`;
+};
+
+/**
+ * @summary Set the order of a project’s status column (moving tasks into it)
+ */
+export const reorderTasks = async (
+  reorderTasksInput: ReorderTasksInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ReorderTasksResult> => {
+  return customFetch<ReorderTasksResult>(getReorderTasksUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reorderTasksInput),
+  });
+};
+
+export const getReorderTasksMutationKey = () => ['reorderTasks'] as const;
+
+export const getReorderTasksMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reorderTasks>>,
+    TError,
+    ReorderTasksMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reorderTasks>>,
+  TError,
+  ReorderTasksMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReorderTasksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reorderTasks>>,
+    ReorderTasksMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reorderTasks(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReorderTasksMutationResult = NonNullable<Awaited<ReturnType<typeof reorderTasks>>>;
+export type ReorderTasksMutationBody = ReorderTasksInput;
+export type ReorderTasksMutationError = ApiError;
+export type ReorderTasksMutationVariables = { data: ReorderTasksInput };
+
+/** @summary Set the order of a project’s status column (moving tasks into it) */
+export const useReorderTasks = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reorderTasks>>,
+      TError,
+      ReorderTasksMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reorderTasks>>,
+  TError,
+  ReorderTasksMutationVariables,
+  TContext
+> => {
+  return useMutation(getReorderTasksMutationOptions(options), queryClient);
 };
 export const getCompleteTaskUrl = (id: string) => {
   return `/tasks/${id}/complete`;

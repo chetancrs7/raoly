@@ -2,6 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type {
   ApiError,
   CreateTaskInput,
+  ReorderTasksInput,
+  ReorderTasksResult,
   Task,
   TaskFilter,
   TaskList,
@@ -87,6 +89,23 @@ export class TasksService {
   async reopen(userId: string, taskId: string): Promise<Task> {
     const task = await this.repo.reopen(userId, taskId);
     return task ? this.saved(userId, task) : this.get(userId, taskId);
+  }
+
+  /**
+   * A board drag: the project's column in its new order. 404 if the project
+   * isn't yours. Tasks that changed column are announced like any save
+   * (Google Tasks mirrors status).
+   */
+  async reorder(userId: string, input: ReorderTasksInput): Promise<ReorderTasksResult> {
+    await this.projects.get(userId, input.projectId);
+    const { updated, statusChanged } = await this.repo.reorder(
+      userId,
+      input.projectId,
+      input.status,
+      input.orderedIds,
+    );
+    for (const taskId of statusChanged) this.events.saved({ userId, taskId });
+    return { updated };
   }
 
   async delete(userId: string, taskId: string): Promise<void> {
