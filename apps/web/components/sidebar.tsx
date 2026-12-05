@@ -15,7 +15,9 @@ import { motion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Suspense } from 'react';
 
+import { RailViews } from '@/components/saved-views/rail-views';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
@@ -65,7 +67,7 @@ function RailLink({
           aria-label={live ? `${label} (timer running)` : label}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'relative flex size-11 items-center justify-center rounded-control transition-colors duration-160 ease-raoly',
+            'relative flex size-11 shrink-0 items-center justify-center rounded-control transition-colors duration-160 ease-raoly',
             'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             active ? 'text-canvas' : 'text-ink-faint hover:bg-raised hover:text-ink',
           )}
@@ -108,7 +110,7 @@ export function Sidebar({ user }: { user: SidebarUser }) {
       <Link
         href="/"
         aria-label="Raoly home"
-        className="mb-3 flex size-11 items-center justify-center rounded-control bg-canvas"
+        className="mb-3 flex size-11 shrink-0 items-center justify-center rounded-control bg-canvas"
       >
         <Image
           src="/brand/raoly-mark.png"
@@ -128,6 +130,11 @@ export function Sidebar({ user }: { user: SidebarUser }) {
           live={item.href === '/time' && timerRunning}
         />
       ))}
+
+      {/* Pinned saved views; they read the URL, so they render on the client. */}
+      <Suspense fallback={null}>
+        <RailViews />
+      </Suspense>
 
       <div className="min-h-6 flex-1" />
 
