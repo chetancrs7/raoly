@@ -100,6 +100,20 @@
   --input: var(--raoly-border-strong);
   --ring: var(--raoly-ink-faint);
   --radius: var(--raoly-r-control);
+
+  /*
+   * Heatmap scales from Main.html / GitHub.html: 0 = nothing, 3 = busiest.
+   * Lilac for GitHub, green for tracked time. One set, since Raoly is dark only;
+   * a light theme would redefine these under its own selector.
+   */
+  --heat-lilac-0: #1f1f1f;
+  --heat-lilac-1: #3a3352;
+  --heat-lilac-2: #6b5fa8;
+  --heat-lilac-3: #a99be6;
+  --heat-green-0: #1f1f1f;
+  --heat-green-1: #2c4a37;
+  --heat-green-2: #4f8a63;
+  --heat-green-3: #8fd4a8;
 }
 
 @layer base {
