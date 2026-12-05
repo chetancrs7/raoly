@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { ViewsMenu } from '@/components/saved-views/views-menu';
 import { NewTaskButton } from '@/components/tasks/new-task-button';
 import { TasksPageQuickAdd } from '@/components/tasks/quick-add-task';
 import { TasksFilters } from '@/components/tasks/tasks-filters';
@@ -9,8 +10,8 @@ export const metadata: Metadata = { title: 'Tasks' };
 
 /**
  * Every task across all projects (docs/design Tasks.html). Filters live in
- * the URL (?when=&projectId=&priority=&search=); list vs board is a
- * per-browser preference.
+ * the URL (?when=&projectId=&priority=&search=), and the Views menu saves
+ * and loads named sets of them; list vs board is a per-browser preference.
  */
 export default function TasksPage() {
   return (
@@ -23,6 +24,7 @@ export default function TasksPage() {
             <OpenTaskCount />
           </p>
         </div>
+        <ViewsMenu route="tasks" />
         <TasksViewToggle />
         <NewTaskButton />
       </header>

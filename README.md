@@ -537,6 +537,51 @@ until B is done or cancelled.
 **Not included:** cross-project links, automatic status changes, blocking completion,
 notifications, critical path, a dependency graph.
 
+### Saved views
+
+Save the `/tasks` filters under a name, load them in one click, and pin favourites to the
+rail.
+
+- **What a view is:** a name plus the page's URL params (`when`, `projectId`, `priority`,
+  `search`, and any future ones), stored as JSON in `saved_views` (migration `0014`).
+  - Loading one navigates to `/tasks?…`; results are never stored, so a view always shows
+    today's tasks.
+  - `page` and empty values are never saved.
+  - List vs board and row density stay per-device preferences, not part of a view.
+- **On `/tasks`:** the **Views** menu sits next to List / Board.
+  - **The menu:** each view with its filters in words, "Save current filters…" and "Manage
+    views…".
+  - **The trigger** shows the view that's on screen, filled; otherwise it reads "Views",
+    outlined.
+  - **A view is showing** when the URL's params match it exactly, in any order and ignoring
+    `page`. Change a filter and it no longer is; there's no "modified" tracking.
+  - **Loading a view** is a navigation (`router.push`), so Back returns to the previous
+    filters.
+- **Save:** a name, what will be saved ("Upcoming · PM Platform MVP · High priority"), and
+  "Pin to the rail". A taken name is shown on the field (409) and the dialog stays open.
+- **Manage:** pin or unpin, and delete with no confirmation (a view is a preference). A deleted
+  view stays in the list with **Undo** until the dialog closes.
+- **Pinned views in the rail** (`Sidebar.html` is icon-only):
+  - Each is a square with the view's initials ("UO" for "Urgent open") and its name in a
+    tooltip, under the main items.
+  - The one on screen gets a raised square and ring; the off-white square stays on Tasks.
+  - They're one click from any page. The group scrolls when there are many, and is hidden with
+    none pinned.
+- **API:**
+  - `GET /saved-views?route=tasks`; without `route`, every page's views (the rail uses this).
+  - `POST /saved-views { route, name, query, pinned? }` → `201`. The name is trimmed, at most
+    60 characters, and unique per page (`409` otherwise). `query` holds at most 20 string
+    params, each value up to 500 characters.
+  - `PATCH /saved-views/:id { name?, query?, pinned?, position? }`. The route can't change.
+  - `DELETE /saved-views/:id` → `204`.
+  - Another user's view is `404`. Views are ordered by `position`, append-only (each new view
+    goes last); there's no reorder UI.
+- **Schema room:** `route` also allows `time` for a later branch; `icon` is reserved and
+  always null.
+
+**Not included:** the Time page, result caching, `?_view=` links, icons, reordering, sharing,
+copying views, default views, "modified from" tracking.
+
 ## Time tracking UI
 
 `/time` follows `docs/design/screens/Time.html`, top to bottom:

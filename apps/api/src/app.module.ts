@@ -18,6 +18,7 @@ import { OPENAPI_ONLY } from './openapi/mode';
 import { ProjectHealthModule } from './project-health';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
+import { SavedViewsModule } from './saved-views';
 import { TasksModule } from './tasks';
 import { TimeEntriesModule } from './time-entries';
 import { TimeZoneModule } from './time-zone';
@@ -52,6 +53,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     ProjectHealthModule,
     WeeklyDigestModule,
     AnalyticsModule,
+    SavedViewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
