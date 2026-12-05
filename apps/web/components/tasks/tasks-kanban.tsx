@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 
 import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, TagChips } from './task-chips';
+import { BlockedLock } from './task-dependencies';
 import { StaleDataBanner, TasksEmptyState, TasksErrorState } from './tasks-states';
 import { useFilteredTasks, useTaskFilters } from './use-task-filters';
 import { useMoveTask, useReorderColumn } from './use-task-mutations';
@@ -305,10 +306,13 @@ function CardBody({
   overlay?: boolean;
 }) {
   const done = task.status === 'done';
+  // Waiting on open tasks: dimmed, but still readable, draggable and completable.
+  const blocked = task.blockedByCount > 0 && !overlay;
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5 rounded-inner border border-border bg-raised p-3.5 transition-colors duration-160 hover:border-border-strong',
+        'flex flex-col gap-2.5 rounded-inner border border-border bg-raised p-3.5 transition-[border-color,opacity] duration-160 hover:border-border-strong',
+        blocked && 'opacity-65 focus-within:opacity-100 hover:opacity-100',
         overlay && 'rotate-2 border-border-strong shadow-2xl',
       )}
     >
@@ -323,6 +327,7 @@ function CardBody({
         >
           {task.title}
         </Link>
+        <BlockedLock count={task.blockedByCount} className="mt-0.5" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
         {(task.priority === 'high' || task.priority === 'urgent') && (

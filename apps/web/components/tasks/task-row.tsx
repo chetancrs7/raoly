@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { TaskActionsMenu } from './task-actions-menu';
 import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, StatusChip, TagChips } from './task-chips';
+import { BlockedLock } from './task-dependencies';
 
 /**
  * One Google Tasks–style row (Tasks.html / Project.html): round checkbox,
@@ -159,6 +160,7 @@ function RowBody({
             compact ? 'shrink-0 flex-nowrap' : 'mt-1.5',
           )}
         >
+          <BlockedLock count={task.blockedByCount} className="px-0.5" />
           {showStatus && <StatusChip status={task.status} />}
           {showPriority && <PriorityChip priority={task.priority} />}
           {!compact && <TagChips tags={task.tags} />}
