@@ -10,6 +10,7 @@ export * from './health';
 export * from './meeting-notes';
 export * from './notification-settings';
 export * from './projects';
+export * from './saved-views';
 export * from './task-dependencies';
 export * from './tasks';
 export * from './time-entries';
