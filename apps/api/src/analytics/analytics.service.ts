@@ -6,6 +6,7 @@ import type {
   TimeHeatmapResponse,
 } from '@pm/shared';
 
+import { pgErrorCode } from '../common/db/pg-error';
 import { isTimeZone, UserTimeZoneService } from '../time-zone';
 import { AnalyticsRepository } from './analytics.repository';
 
@@ -65,7 +66,8 @@ export class AnalyticsService {
     try {
       return { result: await query(timeZone), zone: timeZone };
     } catch (err) {
-      if (timeZone === 'UTC' || (err as { code?: string }).code !== PG_INVALID_PARAMETER) throw err;
+      // Drizzle wraps the driver error; pgErrorCode reads the code from either level.
+      if (timeZone === 'UTC' || pgErrorCode(err) !== PG_INVALID_PARAMETER) throw err;
       this.logger.warn(`Postgres doesn't know the time zone "${timeZone}"; using UTC`);
       return { result: await query('UTC'), zone: 'UTC' };
     }
