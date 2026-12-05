@@ -6,7 +6,14 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '@pm/shared';
-import { differenceInCalendarDays, endOfDay, format, parseISO, startOfDay } from 'date-fns';
+import {
+  differenceInCalendarDays,
+  endOfDay,
+  endOfWeek,
+  format,
+  parseISO,
+  startOfDay,
+} from 'date-fns';
 
 /** Statuses that count as finished: hidden from open views, never overdue. */
 export const CLOSED_STATUSES: readonly TaskStatus[] = ['done', 'cancelled'];
@@ -89,8 +96,10 @@ export function formatMinutes(minutes: number): string {
 export const WHEN_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'today', label: 'Today' },
+  { value: 'week', label: 'This week' },
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'overdue', label: 'Overdue' },
+  { value: 'nodue', label: 'No due date' },
   { value: 'completed', label: 'Completed' },
 ] as const;
 export type WhenFilter = (typeof WHEN_FILTERS)[number]['value'];
@@ -139,6 +148,18 @@ export function toListParams(
         },
         openOnly: true,
       };
+    case 'week':
+      // Today through Sunday (weeks start on Monday).
+      return {
+        params: {
+          ...params,
+          dueAfter: new Date(dayStart.getTime() - 1).toISOString(),
+          dueBefore: new Date(endOfWeek(now, { weekStartsOn: 1 }).getTime() + 1).toISOString(),
+        },
+        openOnly: true,
+      };
+    case 'nodue':
+      return { params: { ...params, noDueDate: true }, openOnly: true };
     case 'upcoming':
       return { params: { ...params, dueAfter: dayEnd.toISOString() }, openOnly: true };
     case 'all':

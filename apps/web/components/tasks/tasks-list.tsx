@@ -1,6 +1,7 @@
 'use client';
 
 import { isClosed } from '@/lib/tasks';
+import { useTasksDensity } from '@/lib/tasks-density';
 
 import { TaskGroups } from './task-groups';
 import {
@@ -15,6 +16,7 @@ import { useFilteredTasks, useTaskFilters } from './use-task-filters';
 export function TasksList() {
   const filters = useTaskFilters();
   const { tasks, projects, openOnly } = useFilteredTasks(filters);
+  const density = useTasksDensity();
 
   if (tasks.isPending) return <TasksListSkeleton />;
   // Full error panel only when nothing has loaded; otherwise keep the data.
@@ -49,7 +51,7 @@ export function TasksList() {
           }}
         />
       )}
-      <TaskGroups tasks={items} projects={projects.data?.items ?? []} />
+      <TaskGroups tasks={items} projects={projects.data?.items ?? []} density={density} />
       {tasks.data.total > tasks.data.items.length && (
         <p className="text-center text-xs text-ink-muted">
           Showing the first {tasks.data.items.length} of {tasks.data.total} matching tasks. Narrow

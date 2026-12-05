@@ -5,6 +5,7 @@ import {
   getListTasksQueryKey,
   useCompleteTask,
   useReopenTask,
+  useReorderTasks,
   useUpdateTask,
 } from '@pm/api-client';
 import type { Task, TaskList, TaskStatus } from '@pm/shared';
@@ -121,5 +122,51 @@ export function useMoveTask() {
       }
     },
     [qc, update, invalidate],
+  );
+}
+
+/**
+ * A board column of one project, top to bottom, after a drag: the cached
+ * lists show the new order (and the moved task's new status) at once, the
+ * server stores it, a failure puts things back. Tasks hidden by filters keep
+ * their place on the server.
+ */
+export function useReorderColumn() {
+  const qc = useQueryClient();
+  const reorder = useReorderTasks();
+  const invalidate = useInvalidateTasks();
+
+  return useCallback(
+    async (projectId: string, status: TaskStatus, orderedIds: string[], moved: Task) => {
+      const listKey = getListTasksQueryKey()[0];
+      await qc.cancelQueries({ predicate: (q) => isTaskQuery(q.queryKey) });
+      const lists = qc.getQueriesData<TaskList>({ queryKey: [listKey] });
+      const rank = new Map(orderedIds.map((id, i) => [id, i]));
+      for (const [key, data] of lists) {
+        if (!data) continue;
+        const inColumn = data.items
+          .filter((t) => rank.has(t.id))
+          .map((t) => ({ ...t, status, position: (rank.get(t.id) ?? 0) + 1 }))
+          .sort((a, b) => a.position - b.position);
+        const rest = data.items.filter((t) => !rank.has(t.id));
+        // Put the column back where its first task was, in its new order.
+        const at = data.items.findIndex((t) => rank.has(t.id) && t.status === status);
+        const insertAt =
+          at === -1 ? rest.length : data.items.slice(0, at).filter((t) => !rank.has(t.id)).length;
+        qc.setQueryData<TaskList>(key, {
+          ...data,
+          items: [...rest.slice(0, insertAt), ...inColumn, ...rest.slice(insertAt)],
+        });
+      }
+      try {
+        await reorder.mutateAsync({ data: { projectId, status, orderedIds } });
+      } catch (err) {
+        for (const [key, data] of lists) qc.setQueryData(key, data);
+        toast.error(`Couldn’t move “${moved.title}”`, { description: getErrorMessage(err) });
+      } finally {
+        await invalidate();
+      }
+    },
+    [qc, reorder, invalidate],
   );
 }
