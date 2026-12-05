@@ -12,16 +12,8 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { getErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
-/** docs/design GitHub.html and Main.html: heat levels, darkest = none. */
-export const LILAC_LEVELS = ['#1F1F1F', '#3A3352', '#6B5FA8', '#A99BE6'] as const;
-export const GREEN_LEVELS = ['#1F1F1F', '#2C4A37', '#4F8A63', '#8FD4A8'] as const;
-
-/** 0 none, then thirds of the busiest cell. */
-export function level(count: number, max: number): 0 | 1 | 2 | 3 {
-  if (count <= 0 || max <= 0) return 0;
-  const r = count / max;
-  return r <= 1 / 3 ? 1 : r <= 2 / 3 ? 2 : 3;
-}
+/** docs/design GitHub.html and Main.html heat levels, shared with the dashboard. */
+export { GREEN_LEVELS, level, LILAC_LEVELS } from '@/lib/heat';
 
 /** "12m", "2h", "3d", "5w": the design's activity feed. */
 export function shortAgo(iso: string): string {

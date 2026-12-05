@@ -673,6 +673,8 @@ endpoints):
   under 4h, 4h or more), with the year's total and billable share. It reads
   `GET /time-entries/summary?groupBy=day`, whose days are UTC, so an entry started near
   midnight can land on the neighbouring square. The GitHub heatmap joins it in Branch 39.
+- **Commit activity** and **When you work**, side by side under it. See
+  [Analytics widgets](#analytics-widgets).
 
 **Every widget is independent.** Each card is a `WidgetShell` (`components/widget-shell.tsx`)
 with its own loading skeleton, error message with Retry, and empty state. A failing request
@@ -680,6 +682,41 @@ only empties its own card. Dates come from the browser clock, so "today" is your
 cards render after mount to avoid server/browser time zone mismatches.
 
 **Not here yet:** Search / ⌘K (Branch 49), GitHub contributions (Branch 39).
+
+### Analytics widgets
+
+Two read-only aggregates of existing data at the bottom of the dashboard, in the design's
+heat scales (lilac for GitHub, green for tracked time). Hover a cell for its numbers; nothing
+is clickable.
+
+- **Commit activity:** projects × the last 30 days.
+  - Rows are projects with at least one commit in the window, by name. Each cell counts that
+    project's commits that day across its linked repos, shaded in thirds of the busiest cell.
+  - Days are calendar days in your time zone, as on the project GitHub tab.
+  - Without GitHub connected it asks you to connect. Commits synced before a disconnect stay in
+    the database but aren't shown.
+  - Empty: "No commits in the last 30 days in your linked repos."
+- **When you work:** weekdays (Mon–Sun) × hours (0–23, labelled every 3) over the last 8 weeks.
+  - In the browser's time zone (`Intl…resolvedOptions().timeZone`), shown under the title.
+  - Each cell is the total over the window, not an average; the tooltip says "over 8 weeks".
+  - An entry is split across the hours it covers, so 9:30–11:00 adds 30 minutes to 9h and 60 to
+    10h. Running timers are left out.
+- **API** (`apps/api/src/analytics`):
+  - `GET /analytics/commits?days=30` (7–90) → `{ days, projects, cells, max, total }`. Every
+    project row has one cell per day, zeros included. Empty arrays without GitHub or commits.
+  - `GET /analytics/time-heatmap?weeks=8&timezone=…` (1–26 weeks) → `{ grid, max,
+totalMinutes, weeksCount, timezone }`. Always 7 × 24, Monday first.
+- **Time zones:** an unknown `timezone` never reaches SQL. It falls back to UTC with a warning
+  in the API log, and `timezone` in the response says which zone was used. Without the
+  parameter, the zone your browser last reported is used.
+- **No new tables, jobs or caches:** both are single aggregate queries per request. The
+  dashboard caches the commit grid for a minute and the hour grid for five.
+- **Heat colours** are CSS variables (`--heat-lilac-0…3`, `--heat-green-0…3` in `globals.css`,
+  used through `lib/heat.ts`), shared with the GitHub heatmaps and the 12-month card. Raoly is
+  dark only, so there is one set.
+
+**Not included:** clicking through from a cell, date ranges, per-project hour grids, averages
+per cell, export.
 
 ## Audit log
 

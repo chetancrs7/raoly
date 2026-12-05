@@ -1,5 +1,6 @@
 export const APP_NAME = 'PM Platform';
 
+export * from './analytics';
 export * from './audit';
 export * from './auth';
 export * from './calendar';

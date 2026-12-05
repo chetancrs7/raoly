@@ -12,6 +12,7 @@ import {
   zCalendarEventList,
   zCalendarSyncResult,
   zCalendarSyncStatus,
+  zCommitActivityResponse,
   zCreateProjectInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
@@ -75,6 +76,7 @@ import {
   zTimeEntryList,
   zTimeEntrySummary,
   zTimeEntrySummaryBucket,
+  zTimeHeatmapResponse,
   zTimerStartResult,
   zTimerStatus,
   zUpcomingMeeting,
@@ -163,6 +165,8 @@ responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
 responseModels.add(zReorderTasksResult, { id: 'ReorderTasksResult' });
 responseModels.add(zTaskDepSummary, { id: 'TaskDepSummary' });
 responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' });
+responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
+responseModels.add(zTimeHeatmapResponse, { id: 'TimeHeatmapResponse' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();

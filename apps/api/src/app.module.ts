@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
+import { AnalyticsModule } from './analytics';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditLogModule } from './audit-log';
@@ -50,6 +51,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     GithubModule,
     ProjectHealthModule,
     WeeklyDigestModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

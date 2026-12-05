@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AuditLogCard } from '@/components/audit/audit-log-card';
 import { CalendarCard } from '@/components/dashboard/calendar-card';
 import { ComingUpCard } from '@/components/dashboard/coming-up-card';
+import { CommitActivityCard } from '@/components/dashboard/commit-activity-card';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { DueTodayCard } from '@/components/dashboard/due-today-card';
 import { PrepareForCard } from '@/components/dashboard/prepare-for-card';
@@ -11,6 +12,7 @@ import { ProjectHealthCard } from '@/components/dashboard/project-health-card';
 import { TimerWidget } from '@/components/dashboard/timer-widget';
 import { TodayStats } from '@/components/dashboard/today-stats';
 import { TrackedTimeHeatmap } from '@/components/dashboard/tracked-time-heatmap';
+import { WorkHoursCard } from '@/components/dashboard/work-hours-card';
 import { getServerSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Dashboard' };
@@ -19,8 +21,10 @@ export const metadata: Metadata = { title: 'Dashboard' };
  * docs/design Main.html, from data that exists today: the timer and Today,
  * then Due today beside the Calendar (with Coming up and Recent activity
  * under it, and Project health: the active projects needing attention most),
- * then tracked time over 12 months (GitHub's heatmap joins it in
- * Branch 39). Every widget loads, fails and retries on its own.
+ * then the patterns band: tracked time over 12 months (GitHub's 12-month
+ * heatmap joins it in Branch 39), and below it commits per project over 30
+ * days beside when you work by weekday and hour. Every widget loads, fails
+ * and retries on its own.
  */
 export default async function DashboardPage() {
   // Shared with the (app) layout's call (React cache), so no extra request.
@@ -48,6 +52,11 @@ export default async function DashboardPage() {
       </div>
 
       <TrackedTimeHeatmap />
+
+      <div className="flex flex-wrap gap-5">
+        <CommitActivityCard className="flex-[1_1_440px]" />
+        <WorkHoursCard className="flex-[1_1_440px]" />
+      </div>
     </>
   );
 }
