@@ -33,6 +33,8 @@ export interface TaskTreeNode {
   tags: string[] | null;
   /** @minimum 0 */
   position: number;
+  /** @minimum 0 */
+  blockedByCount: number;
   /** @nullable */
   googleTaskId: string | null;
   /** @nullable */

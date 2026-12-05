@@ -21,6 +21,7 @@ import {
 import type { CreateTaskInput, Task, TaskFilter, TaskStatus, UpdateTaskInput } from '@pm/shared';
 
 import { escapeLike } from '../common/db/escape-like';
+import { TaskDependenciesRepository } from './task-dependencies.repository';
 
 type TaskRow = typeof tasks.$inferSelect;
 // Column values, or SQL evaluated by Postgres (e.g. coalesce on completed_at).
@@ -105,6 +106,18 @@ export function mergeOrder(current: string[], ordered: string[]): string[] {
  */
 @Injectable()
 export class TasksRepository {
+  constructor(private readonly dependencies: TaskDependenciesRepository) {}
+
+  /** Rows → API tasks, with each one's open-blocker count (one grouped query). */
+  private async withCounts(rows: TaskRow[]): Promise<Task[]> {
+    const counts = await this.dependencies.countsByTaskId(rows.map((r) => r.id));
+    return rows.map((r) => toTask(r, counts.get(r.id) ?? 0));
+  }
+
+  private async oneWithCount(row: TaskRow | undefined): Promise<Task | null> {
+    return row ? ((await this.withCounts([row])).at(0) ?? null) : null;
+  }
+
   async list(
     userId: string,
     filter: TaskFilter,
@@ -141,7 +154,7 @@ export class TasksRepository {
       db.select({ total: count() }).from(tasks).where(where),
     ]);
 
-    return { items: rows.map(toTask), total: totals[0]?.total ?? 0 };
+    return { items: await this.withCounts(rows), total: totals[0]?.total ?? 0 };
   }
 
   async findById(userId: string, taskId: string): Promise<Task | null> {
@@ -152,7 +165,7 @@ export class TasksRepository {
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
         .limit(1)
     ).at(0);
-    return row ? toTask(row) : null;
+    return this.oneWithCount(row);
   }
 
   /** Every task in a project (roots and subtasks), in list order. */
@@ -162,7 +175,7 @@ export class TasksRepository {
       .from(tasks)
       .where(and(eq(tasks.userId, userId), eq(tasks.projectId, projectId)))
       .orderBy(...listOrder);
-    return rows.map(toTask);
+    return this.withCounts(rows);
   }
 
   async create(userId: string, input: CreateTaskInput): Promise<Task> {
@@ -186,7 +199,7 @@ export class TasksRepository {
         .returning()
     ).at(0);
     if (!row) throw new Error('Task insert returned no row');
-    return toTask(row);
+    return toTask(row, 0); // nothing can block a task that didn't exist
   }
 
   /** Partial update; only the fields present in `input` change. */
@@ -216,7 +229,7 @@ export class TasksRepository {
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
         .returning()
     ).at(0);
-    return row ? toTask(row) : null;
+    return this.oneWithCount(row);
   }
 
   /**
@@ -236,7 +249,7 @@ export class TasksRepository {
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId), ne(tasks.status, 'done')))
         .returning()
     ).at(0);
-    return row ? toTask(row) : null;
+    return this.oneWithCount(row);
   }
 
   /**
@@ -262,7 +275,7 @@ export class TasksRepository {
         )
         .returning()
     ).at(0);
-    return row ? toTask(row) : null;
+    return this.oneWithCount(row);
   }
 
   /**
@@ -335,8 +348,11 @@ export class TasksRepository {
   }
 }
 
-/** Row → API contract (`zTask`): Dates become ISO strings; the embedding is dropped. */
-function toTask(row: TaskRow): Task {
+/**
+ * Row → API contract (`zTask`): Dates become ISO strings; the embedding is
+ * dropped; `blockedByCount` comes from `task_dependencies`.
+ */
+function toTask(row: TaskRow, blockedByCount: number): Task {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -353,6 +369,7 @@ function toTask(row: TaskRow): Task {
     recurrenceRule: row.recurrenceRule,
     tags: row.tags,
     position: row.position,
+    blockedByCount,
     googleTaskId: row.googleTaskId,
     googleCalendarEventId: row.googleCalendarEventId,
     timeBlockStartsAt: row.timeBlockStartsAt?.toISOString() ?? null,

@@ -1079,6 +1079,205 @@
         ]
       }
     },
+    "/tasks/{id}/dependencies": {
+      "get": {
+        "operationId": "listTaskDependencies",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Both directions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDependenciesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A task’s blockers and the tasks it blocks",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "post": {
+        "operationId": "addTaskDependency",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDependencyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark a task as blocked by another task in the same project",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/dependencies/{dependsOnTaskId}": {
+      "delete": {
+        "operationId": "removeTaskDependency",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dependsOnTaskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a blocker",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/time-entries": {
       "get": {
         "operationId": "listTimeEntries",
@@ -4570,6 +4769,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "blockedByCount": {
+            "type": "integer",
+            "minimum": 0
+          },
           "googleTaskId": {
             "nullable": true,
             "type": "string"
@@ -4613,6 +4816,7 @@
           "recurrenceRule",
           "tags",
           "position",
+          "blockedByCount",
           "googleTaskId",
           "googleCalendarEventId",
           "timeBlockStartsAt",
@@ -4737,6 +4941,10 @@
             "type": "integer",
             "minimum": 0
           },
+          "blockedByCount": {
+            "type": "integer",
+            "minimum": 0
+          },
           "googleTaskId": {
             "nullable": true,
             "type": "string"
@@ -4786,6 +4994,7 @@
           "recurrenceRule",
           "tags",
           "position",
+          "blockedByCount",
           "googleTaskId",
           "googleCalendarEventId",
           "timeBlockStartsAt",
@@ -6911,6 +7120,76 @@
         ],
         "additionalProperties": false
       },
+      "TaskDepSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "blocked",
+              "done",
+              "cancelled"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "projectId"
+        ],
+        "additionalProperties": false
+      },
+      "TaskDependenciesResponse": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blockedBy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskDepSummary"
+            }
+          },
+          "blocking": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskDepSummary"
+            }
+          }
+        },
+        "required": [
+          "taskId",
+          "blockedBy",
+          "blocking"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -7523,6 +7802,19 @@
           "status",
           "orderedIds"
         ]
+      },
+      "AddDependencyInput": {
+        "type": "object",
+        "properties": {
+          "dependsOnTaskId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "dependsOnTaskId"
+        ],
+        "additionalProperties": false
       },
       "RagSearchQuery": {
         "type": "object",

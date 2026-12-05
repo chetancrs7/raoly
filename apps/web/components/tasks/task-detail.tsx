@@ -23,6 +23,7 @@ import { DeleteTaskDialog } from './delete-task-dialog';
 import { TaskActionsMenu } from './task-actions-menu';
 import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, StatusChip, TagChips } from './task-chips';
+import { BlockedByList, BlockingList } from './task-dependencies';
 import { TaskDialog } from './task-dialog';
 import { TasksErrorState } from './tasks-states';
 import { TimeBlockControl } from './time-block-control';
@@ -357,11 +358,27 @@ function ParentCard({ parentId }: { parentId: string }) {
   );
 }
 
-function Prop({ label, children }: { label: string; children: ReactNode }) {
+/** A Details row. `list` rows hold several lines, so the label sits at the top. */
+function Prop({
+  label,
+  list = false,
+  children,
+}: {
+  label: string;
+  list?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-h-10 items-center gap-3 text-[13px]">
-      <span className="w-28 shrink-0 text-ink-muted">{label}</span>
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5">{children}</span>
+    <div className={cn('flex min-h-10 gap-3 text-[13px]', list ? 'items-start' : 'items-center')}>
+      <span className={cn('w-28 shrink-0 text-ink-muted', list && 'pt-3')}>{label}</span>
+      <span
+        className={cn(
+          'flex min-w-0 flex-wrap items-center gap-1.5',
+          list && 'min-h-10 flex-1 items-center',
+        )}
+      >
+        {children}
+      </span>
     </div>
   );
 }
@@ -422,6 +439,12 @@ function DetailsPanel({ task, project }: { task: Task; project: Project | undefi
       <h2 className="mb-2 font-display text-base font-medium">Connections</h2>
       <Prop label="Google Tasks">
         <TaskGoogleTasksStatus task={task} project={project} />
+      </Prop>
+      <Prop label="Blocked by" list>
+        <BlockedByList task={task} />
+      </Prop>
+      <Prop label="Blocking" list>
+        <BlockingList taskId={task.id} />
       </Prop>
       <div className="my-3 h-px bg-border" />
       <p className="text-xs text-ink-muted">

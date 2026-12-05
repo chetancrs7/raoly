@@ -409,6 +409,7 @@ blank when editing keeps the current one.
   - a Details panel: status, priority, tags, due date, the estimate against the project
     budget, and timestamps
   - Edit and Delete buttons
+  - "Blocked by" and "Blocking" under Connections; see [Task dependencies](#task-dependencies)
   - Start timer, Drive, the time log and the connections arrive with their branches.
 - **The project page's Tasks tab** (`Project.html`) lists that project's open tasks, with an
   inline "Add a task" and a collapsible "Completed (n)".
@@ -488,6 +489,53 @@ pills, still one row in the URL (`?when=week`, `?when=nodue`); the API gained
 
 **Not included:** ordering in the list view or on the project page, bulk select, saved filter
 sets, subtask dragging.
+
+### Task dependencies
+
+A task can be **blocked by** other tasks in the same project: "A depends on B" means A waits
+until B is done or cancelled.
+
+- **Semantics:**
+  - **Blocked here is computed.** Each task carries `blockedByCount`, the number of its
+    blockers that are still open. It's separate from `status: 'blocked'`, which you set by
+    hand (say, waiting on an email); a task can be both.
+  - **It's a hint, not a lock.** Nothing changes status when a blocker finishes, and a blocked
+    task can still be moved, reordered and completed.
+- **Data:** `task_dependencies (task_id, depends_on_task_id)`, migration `0013`.
+  - One row per pair (unique index).
+  - Deleting either task removes its rows (cascade on both sides).
+  - A CHECK constraint refuses a task depending on itself.
+- **API:**
+  - `GET /tasks/:id/dependencies` → `{ taskId, blockedBy[], blocking[] }`. Each entry has id,
+    title, status, priority and project; closed blockers are still listed.
+  - `POST /tasks/:id/dependencies { dependsOnTaskId }` → `201`.
+  - `DELETE /tasks/:id/dependencies/:dependsOnTaskId` → `204`.
+- **Errors:**
+  - `400` for a task depending on itself.
+  - `404` if either task isn't yours (each is checked), or the link doesn't exist.
+  - `409` for another project, a link that exists already, or one that would close a cycle.
+- **Cycles:**
+  - Before inserting "A depends on B", one recursive query checks whether B already leads
+    back to A, following chains up to 100 deep.
+  - The check and the insert share a transaction holding a per-project advisory lock, so two
+    opposite links added at once can't both get in.
+- **`blockedByCount`** comes from one grouped query per response (a page of tasks, the tree,
+  or a single task), counting blockers that aren't done or cancelled.
+- **UI:**
+  - **Task page** (`TaskDetail.html`'s "Blocked by" row, under Connections):
+    - Blocked by lists the blockers, each with its status and a remove button; done ones are
+      struck through.
+    - "Add blocker" opens a searchable picker of the project's open tasks. It leaves out the
+      task itself, its current blockers and the tasks it already blocks; a longer loop is
+      refused with a toast.
+    - Blocking lists what waits on this task.
+  - **List rows:** an orange lock (coral already means overdue), with "Blocked by n open
+    tasks" on hover.
+  - **Board cards:** dimmed to 65% with the lock; full strength on hover or focus, and still
+    draggable.
+
+**Not included:** cross-project links, automatic status changes, blocking completion,
+notifications, critical path, a dependency graph.
 
 ## Time tracking UI
 

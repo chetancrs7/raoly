@@ -23,6 +23,11 @@ export const zTask = z.object({
   tags: z.array(z.string()).nullable(),
   /** Manual order within its project and status (board drag); 0 = not manually ordered. */
   position: z.number().int().nonnegative(),
+  /**
+   * How many of its blockers are still open (not done or cancelled). Computed;
+   * independent of `status: 'blocked'`, which is set by hand.
+   */
+  blockedByCount: z.number().int().nonnegative(),
   googleTaskId: z.string().nullable(),
   /** The time block's Google Calendar event, if the task has one. */
   googleCalendarEventId: z.string().nullable(),

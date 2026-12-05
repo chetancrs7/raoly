@@ -1,5 +1,6 @@
 import type { SchemaObject } from '@nestjs/swagger';
 import {
+  zAddDependencyInput,
   zApiError,
   zAttachDriveFileInput,
   zAuditLogEntry,
@@ -65,6 +66,8 @@ import {
   zSyncCalendarInput,
   zSyncTaskResult,
   zTask,
+  zTaskDependenciesResponse,
+  zTaskDepSummary,
   zTaskList,
   zTaskTree,
   zTaskTreeNode,
@@ -158,6 +161,8 @@ responseModels.add(zProjectHealthWithHistory, { id: 'ProjectHealthWithHistory' }
 responseModels.add(zProjectHealthSummaryItem, { id: 'ProjectHealthSummaryItem' });
 responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
 responseModels.add(zReorderTasksResult, { id: 'ReorderTasksResult' });
+responseModels.add(zTaskDepSummary, { id: 'TaskDepSummary' });
+responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -178,6 +183,7 @@ inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
 inputModels.add(zReorderTasksInput, { id: 'ReorderTasksInput' });
+inputModels.add(zAddDependencyInput, { id: 'AddDependencyInput' });
 inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
 inputModels.add(zGithubConnectInput, { id: 'GithubConnectInput' });

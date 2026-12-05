@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './addDependencyInput';
 export * from './apiError';
 export * from './apiErrorError';
 export * from './apiErrorErrorCode';
@@ -116,6 +117,10 @@ export * from './syncCalendarInput';
 export * from './syncTaskResult';
 export * from './syncTaskResultAction';
 export * from './task';
+export * from './taskDependenciesResponse';
+export * from './taskDepSummary';
+export * from './taskDepSummaryPriority';
+export * from './taskDepSummaryStatus';
 export * from './taskList';
 export * from './taskPriority';
 export * from './taskStatus';

@@ -22,6 +22,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddDependencyInput,
   ApiError,
   BlockTimeInput,
   BlockTimeResult,
@@ -33,6 +34,7 @@ import type {
   SyncAllResult,
   SyncTaskResult,
   Task,
+  TaskDependenciesResponse,
   TaskList,
   TaskTree,
   UpdateBlockTimeInput,
@@ -926,6 +928,310 @@ export const useReopenTask = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getReopenTaskMutationOptions(options), queryClient);
+};
+export const getListTaskDependenciesUrl = (id: string) => {
+  return `/tasks/${id}/dependencies`;
+};
+
+/**
+ * @summary A task’s blockers and the tasks it blocks
+ */
+export const listTaskDependencies = async (
+  id: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<TaskDependenciesResponse> => {
+  return customFetch<TaskDependenciesResponse>(getListTaskDependenciesUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListTaskDependenciesQueryKey = (id: string) => {
+  return [`/tasks/${id}/dependencies`] as const;
+};
+
+export const getListTaskDependenciesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTaskDependencies>>,
+  TError = ApiError,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTaskDependenciesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskDependencies>>> = ({ signal }) =>
+    listTaskDependencies(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListTaskDependenciesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTaskDependencies>>
+>;
+export type ListTaskDependenciesQueryError = ApiError;
+
+/** @summary A task’s blockers and the tasks it blocks */
+export function useListTaskDependencies<
+  TData = Awaited<ReturnType<typeof listTaskDependencies>>,
+  TError = ApiError,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskDependencies>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskDependencies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A task’s blockers and the tasks it blocks */
+export function useListTaskDependencies<
+  TData = Awaited<ReturnType<typeof listTaskDependencies>>,
+  TError = ApiError,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskDependencies>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskDependencies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A task’s blockers and the tasks it blocks */
+export function useListTaskDependencies<
+  TData = Awaited<ReturnType<typeof listTaskDependencies>>,
+  TError = ApiError,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A task’s blockers and the tasks it blocks */
+export function useListTaskDependencies<
+  TData = Awaited<ReturnType<typeof listTaskDependencies>>,
+  TError = ApiError,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTaskDependencies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListTaskDependenciesQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAddTaskDependencyUrl = (id: string) => {
+  return `/tasks/${id}/dependencies`;
+};
+
+/**
+ * @summary Mark a task as blocked by another task in the same project
+ */
+export const addTaskDependency = async (
+  id: string,
+  addDependencyInput: AddDependencyInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<void> => {
+  return customFetch<void>(getAddTaskDependencyUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addDependencyInput),
+  });
+};
+
+export const getAddTaskDependencyMutationKey = () => ['addTaskDependency'] as const;
+
+export const getAddTaskDependencyMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addTaskDependency>>,
+    TError,
+    AddTaskDependencyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addTaskDependency>>,
+  TError,
+  AddTaskDependencyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddTaskDependencyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addTaskDependency>>,
+    AddTaskDependencyMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addTaskDependency(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddTaskDependencyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addTaskDependency>>
+>;
+export type AddTaskDependencyMutationBody = AddDependencyInput;
+export type AddTaskDependencyMutationError = ApiError;
+export type AddTaskDependencyMutationVariables = { id: string; data: AddDependencyInput };
+
+/** @summary Mark a task as blocked by another task in the same project */
+export const useAddTaskDependency = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addTaskDependency>>,
+      TError,
+      AddTaskDependencyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addTaskDependency>>,
+  TError,
+  AddTaskDependencyMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddTaskDependencyMutationOptions(options), queryClient);
+};
+export const getRemoveTaskDependencyUrl = (id: string, dependsOnTaskId: string) => {
+  return `/tasks/${id}/dependencies/${dependsOnTaskId}`;
+};
+
+/**
+ * @summary Remove a blocker
+ */
+export const removeTaskDependency = async (
+  id: string,
+  dependsOnTaskId: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<void> => {
+  return customFetch<void>(getRemoveTaskDependencyUrl(id, dependsOnTaskId), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getRemoveTaskDependencyMutationKey = () => ['removeTaskDependency'] as const;
+
+export const getRemoveTaskDependencyMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeTaskDependency>>,
+    TError,
+    RemoveTaskDependencyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeTaskDependency>>,
+  TError,
+  RemoveTaskDependencyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemoveTaskDependencyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeTaskDependency>>,
+    RemoveTaskDependencyMutationVariables
+  > = (props) => {
+    const { id, dependsOnTaskId } = props ?? {};
+
+    return removeTaskDependency(id, dependsOnTaskId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveTaskDependencyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeTaskDependency>>
+>;
+
+export type RemoveTaskDependencyMutationError = ApiError;
+export type RemoveTaskDependencyMutationVariables = { id: string; dependsOnTaskId: string };
+
+/** @summary Remove a blocker */
+export const useRemoveTaskDependency = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof removeTaskDependency>>,
+      TError,
+      RemoveTaskDependencyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof removeTaskDependency>>,
+  TError,
+  RemoveTaskDependencyMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemoveTaskDependencyMutationOptions(options), queryClient);
 };
 export const getSyncAllTasksToGoogleUrl = () => {
   return `/tasks/sync-google-all`;
