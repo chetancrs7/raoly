@@ -502,6 +502,14 @@
             }
           },
           {
+            "name": "noDueDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "rootOnly",
             "required": false,
             "in": "query",
@@ -880,6 +888,68 @@
           }
         },
         "summary": "Delete a task; subtasks cascade, time entries are unlinked",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/reorder": {
+      "post": {
+        "operationId": "reorderTasks",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderTasksInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReorderTasksResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the order of a project’s status column (moving tasks into it)",
         "tags": [
           "tasks"
         ]
@@ -4496,6 +4566,10 @@
               "type": "string"
             }
           },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
           "googleTaskId": {
             "nullable": true,
             "type": "string"
@@ -4538,6 +4612,7 @@
           "isRecurring",
           "recurrenceRule",
           "tags",
+          "position",
           "googleTaskId",
           "googleCalendarEventId",
           "timeBlockStartsAt",
@@ -4658,6 +4733,10 @@
               "type": "string"
             }
           },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
           "googleTaskId": {
             "nullable": true,
             "type": "string"
@@ -4706,6 +4785,7 @@
           "isRecurring",
           "recurrenceRule",
           "tags",
+          "position",
           "googleTaskId",
           "googleCalendarEventId",
           "timeBlockStartsAt",
@@ -6818,6 +6898,19 @@
         ],
         "additionalProperties": false
       },
+      "ReorderTasksResult": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "properties": {
@@ -7397,6 +7490,39 @@
           "weeklyDigest"
         ],
         "additionalProperties": false
+      },
+      "ReorderTasksInput": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "blocked",
+              "done",
+              "cancelled"
+            ]
+          },
+          "orderedIds": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "status",
+          "orderedIds"
+        ]
       },
       "RagSearchQuery": {
         "type": "object",

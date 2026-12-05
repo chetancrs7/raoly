@@ -43,8 +43,32 @@ export const zTaskFilter = z.object({
   // Query strings: stringbool maps "false"/"0"/"no" to false, whereas
   // z.coerce.boolean would turn the string "false" into true.
   overdueOnly: z.stringbool().optional(),
+  // Only tasks without a due date.
+  noDueDate: z.stringbool().optional(),
   // Only top-level tasks (no parent).
   rootOnly: z.stringbool().optional(),
   search: z.string().trim().min(1).max(100).optional(),
 });
 export type TaskFilter = z.infer<typeof zTaskFilter>;
+
+/**
+ * POST /tasks/reorder: one board column of one project, top to bottom, after
+ * a drag. Tasks from another column take this status. Tasks of that column
+ * not listed (filtered out, subtasks) keep their place among the listed ones.
+ */
+export const zReorderTasksInput = z.object({
+  projectId: zId,
+  status: zTaskStatus,
+  orderedIds: z
+    .array(zId)
+    .min(1)
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, 'Each task once'),
+});
+export type ReorderTasksInput = z.infer<typeof zReorderTasksInput>;
+
+export const zReorderTasksResult = z.object({
+  /** Tasks that were yours, in this project, and so moved. */
+  updated: z.number().int().nonnegative(),
+});
+export type ReorderTasksResult = z.infer<typeof zReorderTasksResult>;

@@ -31,6 +31,8 @@ export interface TaskTreeNode {
   recurrenceRule: string | null;
   /** @nullable */
   tags: string[] | null;
+  /** @minimum 0 */
+  position: number;
   /** @nullable */
   googleTaskId: string | null;
   /** @nullable */

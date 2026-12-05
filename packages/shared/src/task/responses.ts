@@ -21,6 +21,8 @@ export const zTask = z.object({
   isRecurring: z.boolean(),
   recurrenceRule: z.string().nullable(),
   tags: z.array(z.string()).nullable(),
+  /** Manual order within its project and status (board drag); 0 = not manually ordered. */
+  position: z.number().int().nonnegative(),
   googleTaskId: z.string().nullable(),
   /** The time block's Google Calendar event, if the task has one. */
   googleCalendarEventId: z.string().nullable(),

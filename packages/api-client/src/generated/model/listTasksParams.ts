@@ -24,6 +24,7 @@ export type ListTasksParams = {
   dueBefore?: string;
   dueAfter?: string;
   overdueOnly?: boolean;
+  noDueDate?: boolean;
   rootOnly?: boolean;
   /**
    * @minLength 1

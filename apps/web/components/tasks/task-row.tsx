@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { isClosed } from '@/lib/tasks';
+import type { TasksDensity } from '@/lib/tasks-density';
 import { cn } from '@/lib/utils';
 
 import { TaskActionsMenu } from './task-actions-menu';
@@ -17,9 +18,21 @@ import { DuePill, PriorityChip, StatusChip, TagChips } from './task-chips';
  * One Google Tasks–style row (Tasks.html / Project.html): round checkbox,
  * title with its notes underneath, chips, due pill, and a hover menu.
  * Subtasks sit indented below and can be folded away.
+ *
+ * Density (the /tasks list's setting): compact is one line per task for
+ * scanning (title, status, priority, due; notes and tags hidden, subtasks
+ * folded); spacious gives notes two lines and more room.
  */
-export function TaskRow({ task, subtasks = [] }: { task: Task; subtasks?: Task[] }) {
-  const [expanded, setExpanded] = useState(true);
+export function TaskRow({
+  task,
+  subtasks = [],
+  density = 'comfortable',
+}: {
+  task: Task;
+  subtasks?: Task[];
+  density?: TasksDensity;
+}) {
+  const [expanded, setExpanded] = useState(density !== 'compact');
   const hasSubtasks = subtasks.length > 0;
   const subtasksId = `subtasks-${task.id}`;
 
@@ -32,7 +45,7 @@ export function TaskRow({ task, subtasks = [] }: { task: Task; subtasks?: Task[]
       transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
       className="border-t border-[#1F1F1F] first:border-t-0"
     >
-      <RowBody task={task}>
+      <RowBody task={task} density={density}>
         {hasSubtasks && (
           <button
             type="button"
@@ -69,7 +82,7 @@ export function TaskRow({ task, subtasks = [] }: { task: Task; subtasks?: Task[]
           >
             {subtasks.map((s) => (
               <li key={s.id}>
-                <RowBody task={s} indent />
+                <RowBody task={s} indent density={density} />
               </li>
             ))}
           </motion.ul>
@@ -79,15 +92,24 @@ export function TaskRow({ task, subtasks = [] }: { task: Task; subtasks?: Task[]
   );
 }
 
+const ROW_PADDING: Record<TasksDensity, string> = {
+  compact: 'py-1.5',
+  comfortable: 'py-3',
+  spacious: 'py-4',
+};
+
 function RowBody({
   task,
   indent = false,
+  density = 'comfortable',
   children,
 }: {
   task: Task;
   indent?: boolean;
+  density?: TasksDensity;
   children?: React.ReactNode;
 }) {
+  const compact = density === 'compact';
   const closed = isClosed(task);
   // Status worth calling out; open/done already show in the checkbox.
   const showStatus =
@@ -97,34 +119,53 @@ function RowBody({
   return (
     <div
       className={cn(
-        'group flex items-start gap-3.5 py-3 pr-3 transition-colors duration-160 hover:bg-white/[0.02] sm:pr-4',
+        'group flex gap-3.5 pr-3 transition-colors duration-160 hover:bg-white/[0.02] sm:pr-4',
+        compact ? 'items-center' : 'items-start',
+        ROW_PADDING[density],
         indent ? 'pl-14' : 'pl-5',
       )}
     >
-      <TaskCheckbox task={task} size={indent ? 'sm' : 'md'} className="mt-px" />
-      <div className="min-w-0 flex-1">
+      <TaskCheckbox
+        task={task}
+        size={indent || compact ? 'sm' : 'md'}
+        className={compact ? '' : 'mt-px'}
+      />
+      <div className={cn('min-w-0 flex-1', compact && 'flex items-center gap-2')}>
         <Link
           href={`/tasks/${task.id}`}
           className={cn(
             'text-[15px] leading-snug hover:underline hover:underline-offset-4',
-            indent && 'text-sm',
+            (indent || compact) && 'text-sm',
+            compact && 'min-w-0 truncate',
             closed && 'text-ink-faint line-through',
           )}
         >
           {task.title}
         </Link>
-        {task.description && (
-          <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-muted">{task.description}</p>
+        {task.description && !compact && (
+          <p
+            className={cn(
+              'mt-0.5 text-[13px] text-ink-muted',
+              density === 'spacious' ? 'line-clamp-2' : 'line-clamp-1',
+            )}
+          >
+            {task.description}
+          </p>
         )}
         {/* empty:hidden drops the row when there is nothing to show. */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-1.5 empty:hidden',
+            compact ? 'shrink-0 flex-nowrap' : 'mt-1.5',
+          )}
+        >
           {showStatus && <StatusChip status={task.status} />}
           {showPriority && <PriorityChip priority={task.priority} />}
-          <TagChips tags={task.tags} />
+          {!compact && <TagChips tags={task.tags} />}
           {children}
         </div>
       </div>
-      {!closed && <DuePill task={task} className="mt-px" />}
+      {!closed && <DuePill task={task} className={compact ? '' : 'mt-px'} />}
       <TaskActionsMenu
         task={task}
         className="opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 sm:aria-expanded:opacity-100"

@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { ProjectDot } from '@/components/projects/project-dot';
 import { nestTasks } from '@/lib/tasks';
+import type { TasksDensity } from '@/lib/tasks-density';
 
 import { TaskRow } from './task-row';
 
@@ -14,7 +15,15 @@ import { TaskRow } from './task-row';
  * projects come from the API. Tasks of a project that isn't in `projects`
  * (e.g. archived) are grouped under "Other projects".
  */
-export function TaskGroups({ tasks, projects }: { tasks: Task[]; projects: Project[] }) {
+export function TaskGroups({
+  tasks,
+  projects,
+  density = 'comfortable',
+}: {
+  tasks: Task[];
+  projects: Project[];
+  density?: TasksDensity;
+}) {
   const byProject = new Map<string, Task[]>();
   for (const t of tasks) {
     const list = byProject.get(t.projectId) ?? [];
@@ -30,14 +39,22 @@ export function TaskGroups({ tasks, projects }: { tasks: Task[]; projects: Proje
   return (
     <div className="flex flex-col gap-4">
       {known.map((p) => (
-        <TaskGroup key={p.id} project={p} tasks={byProject.get(p.id) ?? []} />
+        <TaskGroup key={p.id} project={p} tasks={byProject.get(p.id) ?? []} density={density} />
       ))}
-      {orphans.length > 0 && <TaskGroup project={null} tasks={orphans} />}
+      {orphans.length > 0 && <TaskGroup project={null} tasks={orphans} density={density} />}
     </div>
   );
 }
 
-function TaskGroup({ project, tasks }: { project: Project | null; tasks: Task[] }) {
+function TaskGroup({
+  project,
+  tasks,
+  density,
+}: {
+  project: Project | null;
+  tasks: Task[];
+  density: TasksDensity;
+}) {
   const rows = nestTasks(tasks);
   const count = tasks.length;
   const headingId = `group-${project?.id ?? 'other'}`;
@@ -67,7 +84,7 @@ function TaskGroup({ project, tasks }: { project: Project | null; tasks: Task[] 
       <ul>
         <AnimatePresence initial={false}>
           {rows.map(({ task, subtasks }) => (
-            <TaskRow key={task.id} task={task} subtasks={subtasks} />
+            <TaskRow key={task.id} task={task} subtasks={subtasks} density={density} />
           ))}
         </AnimatePresence>
       </ul>

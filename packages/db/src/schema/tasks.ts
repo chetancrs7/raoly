@@ -42,6 +42,9 @@ export const tasks = pgTable(
     isRecurring: boolean('is_recurring').default(false).notNull(),
     recurrenceRule: text('recurrence_rule'), // RFC 5545 later — text is enough for v1
     tags: text('tags').array(), // Postgres text[]; add a GIN index only if tag filtering gets hot
+    // Manual order within (project, status), set by dragging on the board.
+    // 0 = not manually ordered: such tasks fall back to priority, then due date.
+    position: integer('position').notNull().default(0),
     googleTaskId: text('google_task_id'), // filled when pushed to Google Tasks
     // The task's time block: an event on the primary Google Calendar (one per task).
     googleCalendarEventId: text('google_calendar_event_id'),
@@ -58,6 +61,7 @@ export const tasks = pgTable(
     index('tasks_status_idx').on(t.status),
     index('tasks_parent_task_id_idx').on(t.parentTaskId),
     index('tasks_due_at_idx').on(t.dueAt),
+    index('tasks_position_idx').on(t.projectId, t.status, t.position),
   ],
 );
 

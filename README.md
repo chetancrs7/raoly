@@ -391,12 +391,16 @@ blank when editing keeps the current one.
   - an always-visible quick-add bar (title, date and project, then Enter)
   - a full **New task** dialog for every field
 - **Filters** sit in the URL (`?when=&projectId=&priority=&search=`):
-  - The design's pills: **All · Today · Upcoming · Overdue · Completed**. Everything except
-    Completed shows open tasks only.
+  - The design's pills: **All · Today · This week · Upcoming · Overdue · No due date ·
+    Completed**. Everything except Completed shows open tasks only.
   - Search, project and priority sit on a second row. Status is covered by the pills and the board.
 - **List or board.** The board has four columns (To do, In progress, Blocked, Done).
-  - Drag a card to change its status. Pointer only, with a 6px threshold so clicks still work.
-  - On narrow screens the columns scroll sideways.
+  - Drag a card to another column to change its status. Pointer only, with a 6px threshold so
+    clicks still work.
+  - Filtered to one project, drag a card above or below another to put the column in order; a
+    line shows where it will land. See [Board order](#board-order-density-and-more-pills).
+  - Each column scrolls on its own under its header. On narrow screens the columns scroll
+    sideways.
   - The choice is a per-browser preference in `localStorage` (`lib/tasks-view.ts`), not part
     of the URL.
 - **`/tasks/:id`** follows `TaskDetail.html`:
@@ -414,7 +418,9 @@ blank when editing keeps the current one.
 to API params in `toListParams`:
 
 - **Today:** `dueAfter` / `dueBefore` around the browser's day
+- **This week:** `dueAfter` / `dueBefore` from today through Sunday (weeks start Monday)
 - **Upcoming:** `dueAfter` set to the end of today
+- **No due date:** `noDueDate=true`
 - **Overdue:** `overdueOnly`
 - **Completed:** `status=done`
 
@@ -435,6 +441,53 @@ picked due date is stored as the end of that day, so a task due today isn't over
 midnight.
 
 **The contract can't clear** a due date or an estimate on update. The dialog says so.
+
+### Board order, density and more pills
+
+**Board order.** `tasks.position` (int, default 0) orders a task within its project and
+status; `POST /tasks/reorder { projectId, status, orderedIds }` saves a column top to bottom
+after a drag.
+
+- **Positions:**
+  - **0 means "not ordered by hand".** A column nobody has reordered keeps the automatic order
+    (priority, then due date), and new tasks join it at 0.
+  - **After a reorder** the column holds 1…n, and new tasks or tasks moved in from another
+    column (edit, complete, reopen) go to its end.
+  - **Lists sort by status, then position, then priority and due date**, so nothing changes
+    until you drag.
+- **Reorder:**
+  - **Moves tasks between columns.** Tasks listed from another column take its status, and
+    `completedAt` follows (set entering Done, cleared leaving it). Google Tasks hears about
+    the change like any save.
+  - **Hidden tasks don't jump.** The board shows only what the filters let through, and
+    subtasks aren't on it. Each task that wasn't listed keeps its place after the listed task it
+    followed.
+  - **Errors:** `404` if the project isn't yours; ids that aren't yours or in that project are
+    skipped. Only rows whose status or position change are written.
+- **On the board:**
+  - Reordering works when the board is filtered to one project (positions are per project).
+    Across all projects you can still drag between columns, and a hint says to choose a project
+    to set the order.
+  - It's optimistic and rolls back with a toast if the server refuses. Dropping a card where it
+    was sends nothing.
+  - It's built on `@dnd-kit/core` alone: each card is also a drop target, and above or below
+    its middle decides the side.
+
+**Density.** List view only: the rows icon next to List / Board.
+
+- **Compact:** one line per task (title, status, priority, due; notes and tags hidden,
+  subtasks folded).
+- **Comfortable:** the default.
+- **Spacious:** more room and two lines of notes.
+
+It's a per-device preference in `localStorage` (`lib/tasks-density.ts`), like List / Board.
+
+**More pills.** **This week** (due today through Sunday) and **No due date** join the design's
+pills, still one row in the URL (`?when=week`, `?when=nodue`); the API gained
+`GET /tasks?noDueDate=true`.
+
+**Not included:** ordering in the list view or on the project page, bulk select, saved filter
+sets, subtask dragging.
 
 ## Time tracking UI
 
