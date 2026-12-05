@@ -14,6 +14,7 @@ import {
   zCalendarSyncStatus,
   zCommitActivityResponse,
   zCreateProjectInput,
+  zCreateSavedViewInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
   zDigestPreviewResponse,
@@ -60,6 +61,8 @@ import {
   zRelatedTask,
   zReorderTasksInput,
   zReorderTasksResult,
+  zSavedView,
+  zSavedViewList,
   zSendTestEmailInput,
   zStartTimerInput,
   zStopTimerInput,
@@ -84,6 +87,7 @@ import {
   zUpdateBlockTimeInput,
   zUpdateDigestSettingsInput,
   zUpdateProjectInput,
+  zUpdateSavedViewInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
   zUpsertMeetingNotesInput,
@@ -167,6 +171,8 @@ responseModels.add(zTaskDepSummary, { id: 'TaskDepSummary' });
 responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' });
 responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
 responseModels.add(zTimeHeatmapResponse, { id: 'TimeHeatmapResponse' });
+responseModels.add(zSavedView, { id: 'SavedView' });
+responseModels.add(zSavedViewList, { id: 'SavedViewList' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -192,6 +198,8 @@ inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
 inputModels.add(zGithubConnectInput, { id: 'GithubConnectInput' });
 inputModels.add(zGithubLinkRepoInput, { id: 'GithubLinkRepoInput' });
+inputModels.add(zCreateSavedViewInput, { id: 'CreateSavedViewInput' });
+inputModels.add(zUpdateSavedViewInput, { id: 'UpdateSavedViewInput' });
 
 type Io = 'input' | 'output';
 
