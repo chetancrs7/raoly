@@ -23,7 +23,11 @@ import type {
 
 import type {
   ApiError,
+  GenerateMeetingBriefInput,
+  GetMeetingBriefParams,
   GetMeetingPrepParams,
+  MeetingBrief,
+  MeetingBriefLookup,
   MeetingPrep,
   UpcomingMeetingsResponse,
   UpsertMeetingNotesInput,
@@ -334,6 +338,223 @@ export function useGetMeetingPrep<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetMeetingBriefUrl = (params: GetMeetingBriefParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/meeting-prep/brief?${stringifiedParams}`
+    : `/meeting-prep/brief`;
+};
+
+/**
+ * @summary The saved AI brief for an event, if any (never generates one)
+ */
+export const getMeetingBrief = async (
+  params: GetMeetingBriefParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<MeetingBriefLookup> => {
+  return customFetch<MeetingBriefLookup>(getGetMeetingBriefUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetMeetingBriefQueryKey = (params?: GetMeetingBriefParams) => {
+  return [`/meeting-prep/brief`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMeetingBriefQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMeetingBrief>>,
+  TError = ApiError,
+>(
+  params: GetMeetingBriefParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMeetingBrief>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMeetingBriefQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMeetingBrief>>> = ({ signal }) =>
+    getMeetingBrief(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMeetingBrief>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMeetingBriefQueryResult = NonNullable<Awaited<ReturnType<typeof getMeetingBrief>>>;
+export type GetMeetingBriefQueryError = ApiError;
+
+/** @summary The saved AI brief for an event, if any (never generates one) */
+export function useGetMeetingBrief<
+  TData = Awaited<ReturnType<typeof getMeetingBrief>>,
+  TError = ApiError,
+>(
+  params: GetMeetingBriefParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMeetingBrief>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMeetingBrief>>,
+          TError,
+          Awaited<ReturnType<typeof getMeetingBrief>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The saved AI brief for an event, if any (never generates one) */
+export function useGetMeetingBrief<
+  TData = Awaited<ReturnType<typeof getMeetingBrief>>,
+  TError = ApiError,
+>(
+  params: GetMeetingBriefParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMeetingBrief>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMeetingBrief>>,
+          TError,
+          Awaited<ReturnType<typeof getMeetingBrief>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The saved AI brief for an event, if any (never generates one) */
+export function useGetMeetingBrief<
+  TData = Awaited<ReturnType<typeof getMeetingBrief>>,
+  TError = ApiError,
+>(
+  params: GetMeetingBriefParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMeetingBrief>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary The saved AI brief for an event, if any (never generates one) */
+export function useGetMeetingBrief<
+  TData = Awaited<ReturnType<typeof getMeetingBrief>>,
+  TError = ApiError,
+>(
+  params: GetMeetingBriefParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMeetingBrief>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMeetingBriefQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGenerateMeetingBriefUrl = () => {
+  return `/meeting-prep/brief`;
+};
+
+/**
+ * @summary Get or write the AI brief for a meeting
+ */
+export const generateMeetingBrief = async (
+  generateMeetingBriefInput: GenerateMeetingBriefInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<MeetingBrief> => {
+  return customFetch<MeetingBrief>(getGenerateMeetingBriefUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(generateMeetingBriefInput),
+  });
+};
+
+export const getGenerateMeetingBriefMutationKey = () => ['generateMeetingBrief'] as const;
+
+export const getGenerateMeetingBriefMutationOptions = <
+  TError = ApiError,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateMeetingBrief>>,
+    TError,
+    GenerateMeetingBriefMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateMeetingBrief>>,
+  TError,
+  GenerateMeetingBriefMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGenerateMeetingBriefMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateMeetingBrief>>,
+    GenerateMeetingBriefMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateMeetingBrief(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateMeetingBriefMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateMeetingBrief>>
+>;
+export type GenerateMeetingBriefMutationBody = GenerateMeetingBriefInput;
+export type GenerateMeetingBriefMutationError = ApiError;
+export type GenerateMeetingBriefMutationVariables = { data: GenerateMeetingBriefInput };
+
+/** @summary Get or write the AI brief for a meeting */
+export const useGenerateMeetingBrief = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof generateMeetingBrief>>,
+      TError,
+      GenerateMeetingBriefMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof generateMeetingBrief>>,
+  TError,
+  GenerateMeetingBriefMutationVariables,
+  TContext
+> => {
+  return useMutation(getGenerateMeetingBriefMutationOptions(options), queryClient);
+};
 export const getSaveMeetingPrepNotesUrl = () => {
   return `/meeting-prep/notes`;
 };

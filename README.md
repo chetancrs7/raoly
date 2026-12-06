@@ -1334,22 +1334,25 @@ see [AI features](#ai-features).)
 
 ## AI features
 
-Three Gemini features, through the AI SDK (`ai` + `@ai-sdk/google`, `apps/api/src/ai`):
+Four AI features, through the AI SDK (`ai`, `apps/api/src/ai`), on Gemini by default or on your
+own OpenAI-compatible server (see [AI provider](#ai-provider-gemini-or-self-hosted)):
 
 - chat over your attached files with read-only task lookups;
 - plain-English task entry;
-- a weekly reflection in the digest.
+- a weekly reflection in the digest;
+- meeting briefs in meeting prep.
 
 **The AI never changes your data:** chat tools only read, parsing only proposes, and the
-reflection is text in an email.
+reflection and briefs are text.
 
 - **Switches** (`apps/api/.env`):
   - `GEMINI_API_KEY` turns them on (the same key as Drive RAG).
   - `ENABLE_AI=false` turns them off even with a key. It's a kill switch, and RAG search keeps
     working.
   - `AI_MODEL` picks the model (default `gemini-2.5-flash`).
-- **Off:** `GET /ai/status` says why (`{ enabled: false, reason }`).
-  - Chat and parsing return 503 JSON.
+  - `AI_PROVIDER=vllm` and its `VLLM_*` settings move them to a self-hosted model.
+- **Off:** `GET /ai/status` says why (`{ enabled: false, reason, provider }`).
+  - Chat, parsing and briefs return 503 JSON.
   - The ✦ toggle is hidden and `/chat` shows a banner with past chats still readable.
   - The digest goes out without the reflection.
 - **Free tier:** roughly 15 requests a minute and 1,500 a day on Flash, plenty for one person.
@@ -1411,9 +1414,82 @@ reflection is text in an email.
   - A week with nothing tracked or done gets no reflection and no AI call.
   - The scheduled send and **Send me a preview** both include it.
 
+### Meeting briefs
+
+At the top of meeting prep (the calendar's event popover and the dashboard's **Prepare for**),
+an **AI brief**: two or three sentences on what the meeting is likely about, three to five
+questions to ask, and a short agenda.
+
+- **Context:** read on the server, never sent by the client:
+  - the synced event (title, time in your zone, attendees);
+  - your prep notes;
+  - meeting prep's related open tasks;
+  - the closest passages in your attached Drive files. They're found by the title plus the
+    attendees' names, so they're about _this_ meeting; the brief lists the files it actually
+    drew on under **From your files**.
+- **Shown with it:** a context badge (from the model's confidence), when it was written and by
+  which model, with "(self-hosted)" for vLLM. Related tasks aren't repeated: prep lists them
+  right below.
+- **Saved and reused:** `meeting_briefs` (migration `0016`), one per event, keeping the model
+  and the provider that wrote it.
+  - Opening prep shows the saved one at once: `GET /meeting-prep/brief` never generates.
+  - It's reused until it's over a week old or the meeting moves. Then prep says it's out of date
+    and **Write a new one** (or ↻) replaces it.
+- **API:** `POST /meeting-prep/brief { calendarId?, eventId, regenerate? }` returns the saved
+  brief if it's still good, else a new one.
+  - **Off-limits:** 409 for all-day events and ones with nobody else on them; 404 for an event
+    that isn't in your synced calendar.
+  - **Failures:** 429 / 502 when the model is rate limiting or fails, keeping the old brief.
+  - **Model output** is cleaned up: list markers stripped, at most five items, unknown passage
+    numbers dropped, confidence kept within 0–1.
+
+### AI provider: Gemini or self-hosted
+
+Every AI feature asks `AiProviderService` for a model and never knows which one it is, so one
+switch moves them all.
+
+- **`google`** (default): Gemini, on with `GEMINI_API_KEY`; free tier, nothing to run.
+- **`vllm`:** any server with the OpenAI Chat Completions API (vLLM, Ollama, LM Studio, Groq,
+  Together, OpenRouter, …) via `@ai-sdk/openai-compatible`:
+
+  ```bash
+  AI_PROVIDER=vllm
+  VLLM_BASE_URL=http://localhost:8000/v1   # required; AI is off without it
+  VLLM_API_KEY=                            # only if the server was started with --api-key
+  VLLM_MODEL=Qwen/Qwen2.5-7B-Instruct      # the served model id (this is the default)
+  ```
+
+  Restart the API and chat, parsing, the reflection and briefs all use it. `GET /ai/status`
+  reports `provider` and `model`.
+
+- **Running vLLM** (not part of `docker compose`; it needs an NVIDIA GPU, about 16 GB for a 7B
+  model):
+
+  ```bash
+  docker run --rm --gpus all -p 8000:8000 \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    vllm/vllm-openai:latest \
+    --model Qwen/Qwen2.5-7B-Instruct --max-model-len 8192 \
+    --enable-auto-tool-choice --tool-call-parser hermes
+  ```
+
+  The last two flags let the chat call its task tools.
+
+- **Notes on self-hosting:**
+  - **Structured output:** task parsing and briefs ask for JSON matching a schema
+    (`response_format: json_schema`). vLLM supports it; with a server that doesn't, chat still
+    works but those two fail with 502.
+  - **Tools:** smaller models call `getOverdueTasks` / `searchTasks` less reliably than Gemini.
+  - **Errors:** say what to check. An unreachable server gives "Couldn’t reach the AI server
+    (VLLM_BASE_URL)"; a refused key or unknown model gives "Check VLLM_API_KEY and VLLM_MODEL".
+  - **Embeddings for Drive RAG stay on Gemini.**
+  - **Cost:** a GPU left running costs more in power than Gemini's free tier, unless it's already
+    on for something else.
+
 **Not included:** tools that change data, chat from calendar or email, editing or branching
 messages, exporting chats, picking models or prompts in the app, caching answers, token or cost
-tracking, other AI providers or local models.
+tracking, a different provider per feature, LangGraph-style workflows, streaming briefs, or
+emailing agendas.
 
 ## GitHub integration
 

@@ -3,13 +3,20 @@ import { z } from 'zod';
 import { zId, zIsoDateTime } from '../common';
 import { zTaskPriority } from '../enums/task';
 
+/** Where the model runs: Gemini, or an OpenAI-compatible server (vLLM and friends). */
+export const AI_PROVIDERS = ['google', 'vllm'] as const;
+export const zAiProvider = z.enum(AI_PROVIDERS);
+export type AiProvider = z.infer<typeof zAiProvider>;
+
 /** GET /ai/status. */
 export const zAiStatus = z.object({
   enabled: z.boolean(),
   /** Why it's off, e.g. "GEMINI_API_KEY isn't set"; null when on. */
   reason: z.string().nullable(),
-  /** The Gemini model in use; null when off. */
+  /** The model in use; null when off. */
   model: z.string().nullable(),
+  /** The configured provider (also when off, so the reason makes sense). */
+  provider: zAiProvider,
 });
 export type AiStatus = z.infer<typeof zAiStatus>;
 

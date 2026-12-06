@@ -22,9 +22,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage } from '@/lib/api-error';
 
+import { MeetingBriefSection } from './meeting-brief';
+
 /**
- * Meeting prep for one event: your notes (saved with the button, or
- * Ctrl/⌘+Enter) and open tasks that look related. Used in the event popover
+ * Meeting prep for one event: the AI brief (when AI is on), your notes (saved
+ * with the button, or Ctrl/⌘+Enter) and open tasks that look related. Used in the event popover
  * and the dashboard's "Prepare for".
  */
 export function MeetingPrepPanel({ calendarId, eventId }: { calendarId: string; eventId: string }) {
@@ -52,6 +54,7 @@ export function MeetingPrepPanel({ calendarId, eventId }: { calendarId: string; 
 
   return (
     <div className="flex flex-col gap-3">
+      <MeetingBriefSection calendarId={prep.data.calendarId} eventId={prep.data.eventId} />
       {/* Re-seeded only when the saved notes change, never while you type over a refetch. */}
       <NotesEditor key={`${eventId}:${prep.data.notesUpdatedAt ?? 'new'}`} prep={prep.data} />
       <RelatedTasks prep={prep.data} />

@@ -32,6 +32,7 @@ import {
   zDriveBrowseFile,
   zDriveBrowseResponse,
   zEmailSendResult,
+  zGenerateMeetingBriefInput,
   zGithubActivityItem,
   zGithubCommit,
   zGithubConnectInput,
@@ -51,6 +52,10 @@ import {
   zLinkedRepo,
   zLinkedRepoList,
   zMeetingAttendee,
+  zMeetingBrief,
+  zMeetingBriefDoc,
+  zMeetingBriefLookup,
+  zMeetingBriefTask,
   zMeetingPrep,
   zParsedTask,
   zParseTaskInput,
@@ -190,6 +195,10 @@ responseModels.add(zChatSession, { id: 'ChatSession' });
 responseModels.add(zChatSessionDetail, { id: 'ChatSessionDetail' });
 responseModels.add(zChatSessionList, { id: 'ChatSessionList' });
 responseModels.add(zParsedTask, { id: 'ParsedTask' });
+responseModels.add(zMeetingBriefDoc, { id: 'MeetingBriefDoc' });
+responseModels.add(zMeetingBriefTask, { id: 'MeetingBriefTask' });
+responseModels.add(zMeetingBrief, { id: 'MeetingBrief' });
+responseModels.add(zMeetingBriefLookup, { id: 'MeetingBriefLookup' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -219,6 +228,7 @@ inputModels.add(zCreateSavedViewInput, { id: 'CreateSavedViewInput' });
 inputModels.add(zCreateChatSessionInput, { id: 'CreateChatSessionInput' });
 inputModels.add(zSendChatMessageInput, { id: 'SendChatMessageInput' });
 inputModels.add(zParseTaskInput, { id: 'ParseTaskInput' });
+inputModels.add(zGenerateMeetingBriefInput, { id: 'GenerateMeetingBriefInput' });
 inputModels.add(zUpdateSavedViewInput, { id: 'UpdateSavedViewInput' });
 
 type Io = 'input' | 'output';

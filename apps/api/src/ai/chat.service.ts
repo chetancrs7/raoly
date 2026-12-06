@@ -1,9 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { ApiError, ChatCitation, ChatMessage, ChatSession } from '@pm/shared';
+import type { AiProvider, ApiError, ChatCitation, ChatMessage, ChatSession } from '@pm/shared';
 import { isStepCount, streamText } from 'ai';
 
 import { UserTimeZoneService } from '../time-zone';
-import { describeAiError, geminiStatus } from './ai-errors';
+import { aiErrorStatus, describeAiError, isUnreachable } from './ai-errors';
 import { AiProviderService } from './ai-provider.service';
 import { AI_TOOL_NAMES, AiToolsService } from './ai-tools.service';
 import { ChatRepository } from './chat.repository';
@@ -116,7 +116,7 @@ export class ChatService {
       interrupted = true;
       if (!signal.aborted) {
         this.logger.warn(`Chat reply failed: ${describeAiError(err)}`);
-        yield { type: 'error', data: { message: friendlyError(err) } };
+        yield { type: 'error', data: { message: friendlyError(err, this.ai.provider()) } };
       }
     }
 
@@ -146,8 +146,16 @@ export function titleFrom(content: string): string {
 }
 
 /** What the reader sees; details stay in the log. */
-export function friendlyError(err: unknown): string {
-  const status = geminiStatus(err);
+export function friendlyError(err: unknown, provider: AiProvider = 'google'): string {
+  const status = aiErrorStatus(err);
+  if (provider === 'vllm') {
+    if (isUnreachable(err)) return 'Couldn’t reach the AI server (VLLM_BASE_URL). Is it running?';
+    if (status === 429) return 'The AI server is rate limiting requests. Try again in a minute.';
+    if (status === 400 || status === 401 || status === 403 || status === 404) {
+      return 'The AI server refused the request. Check VLLM_API_KEY and VLLM_MODEL.';
+    }
+    return 'The AI couldn’t finish this reply. Try again.';
+  }
   if (status === 429) return 'Gemini is rate limiting requests. Try again in a minute.';
   if (status === 400 || status === 401 || status === 403) {
     return 'Gemini refused the request. Check the server’s GEMINI_API_KEY.';
