@@ -1329,7 +1329,91 @@ two requests. If a large first batch hits the daily quota, files fail with the r
 
 **Not included:** chat or conversational answers, AI summaries, re-reading files automatically
 when they change in Drive (use reindex), indexing folders or a whole Drive, query rewriting or
-reranking, page numbers, OCR for images and scanned PDFs, and file uploads.
+reranking, page numbers, OCR for images and scanned PDFs, and file uploads. (Chat came later;
+see [AI features](#ai-features).)
+
+## AI features
+
+Three Gemini features, through the AI SDK (`ai` + `@ai-sdk/google`, `apps/api/src/ai`):
+
+- chat over your attached files with read-only task lookups;
+- plain-English task entry;
+- a weekly reflection in the digest.
+
+**The AI never changes your data:** chat tools only read, parsing only proposes, and the
+reflection is text in an email.
+
+- **Switches** (`apps/api/.env`):
+  - `GEMINI_API_KEY` turns them on (the same key as Drive RAG).
+  - `ENABLE_AI=false` turns them off even with a key. It's a kill switch, and RAG search keeps
+    working.
+  - `AI_MODEL` picks the model (default `gemini-2.5-flash`).
+- **Off:** `GET /ai/status` says why (`{ enabled: false, reason }`).
+  - Chat and parsing return 503 JSON.
+  - The ✦ toggle is hidden and `/chat` shows a banner with past chats still readable.
+  - The digest goes out without the reflection.
+- **Free tier:** roughly 15 requests a minute and 1,500 a day on Flash, plenty for one person.
+  A 429 is shown as "Gemini is rate limiting requests".
+
+### Chat over your docs (`/chat`)
+
+- **Grounded first:** each question runs a RAG search over your attached files (top 5 passages,
+  score ≥ 0.5) before generating. The passages go into the system prompt, numbered.
+  - The model cites them inline as `[1]`, `[2]`. These show as small links, with the cited files
+    listed under the answer.
+  - With RAG off or failing, chat goes on without document context.
+- **Two read-only tools:** `getOverdueTasks` and `searchTasks`. They go through the same task
+  services as the API, so they're scoped to you and can't write. At most 3 model steps per
+  reply.
+- **Streaming:** `POST /ai/chat/sessions/:id/messages` answers as `text/event-stream`:
+  - `question` (your saved message), `citations`, `tool` (a lookup in progress), `text` deltas,
+    `error`, then `done` with the saved reply.
+  - Validation, AI off and an unknown chat are normal JSON errors before the stream starts.
+  - `X-Accel-Buffering: no` keeps proxies from buffering it.
+  - The web reads it with `fetch` (`lib/sse.ts`), since EventSource can't POST.
+- **Interruptions:** closing the tab or pressing **Stop** aborts generation. A failure mid-reply
+  shows an error. Either way, what arrived is saved, marked "Reply cut short", so the next
+  question has the context.
+- **Saved:** `ai_chat_sessions` / `ai_chat_messages` (migration `0015`).
+  - A new chat is named after its first question.
+  - The last 20 messages go back to the model as history.
+  - Deleting a chat (confirmed) deletes its messages.
+  - Other users' chats are 404.
+- **API:** `GET /ai/chat/sessions` · `POST` (optional `title`) · `GET /ai/chat/sessions/:id` ·
+  `DELETE …/:id`.
+
+### Plain-English tasks (`/tasks` and project pages)
+
+- **In the quick-add bar:** with AI on, a ✦ toggle in "Add a task" switches it to plain English,
+  e.g. "Send the invoice to Lumen by Friday, high priority, about an hour".
+- **Reading:** Enter calls `POST /ai/parse-task`. Structured output (`generateText` with
+  `Output.object`) gives title, notes, project, due date, priority, estimate, confidence and a
+  one-line rationale.
+  - **Dates:** read in your time zone ("Friday" = next Friday 17:00; "tomorrow" 17:00; "next week"
+    Monday 09:00).
+  - **Project:** must be one of your active projects. Bad dates and out-of-range estimates are
+    dropped on the server.
+- **Review:** a dialog shows it with every field editable and how sure the AI is.
+  - If no project was named, the bar's project is used; on a project page it's that project.
+  - Nothing exists until **Create task**, which goes through the usual `POST /tasks`. Cancel
+    keeps the sentence for another try.
+
+### Weekly reflection in the digest
+
+- **What:** the digest (see [Weekly digest](#weekly-digest)) opens with three or four plain
+  sentences on the week's numbers (time, billable, done, overdue, meetings, top project), ending
+  with one suggestion for next week.
+  - **HTML:** an indigo "Weekly reflection" callout above the numbers.
+  - **Text:** a `— Weekly reflection —` block.
+- **Best-effort:**
+  - With AI off, the call failing or taking over 20 seconds, the digest sends without it,
+    logging "Weekly reflection skipped".
+  - A week with nothing tracked or done gets no reflection and no AI call.
+  - The scheduled send and **Send me a preview** both include it.
+
+**Not included:** tools that change data, chat from calendar or email, editing or branching
+messages, exporting chats, picking models or prompts in the app, caching answers, token or cost
+tracking, other AI providers or local models.
 
 ## GitHub integration
 
