@@ -5,6 +5,7 @@
  * Personal project management platform — projects, tasks, time entries.
  * OpenAPI spec version: 1.0
  */
+import type { AiStatusProvider } from './aiStatusProvider';
 
 export interface AiStatus {
   enabled: boolean;
@@ -12,4 +13,5 @@ export interface AiStatus {
   reason: string | null;
   /** @nullable */
   model: string | null;
+  provider: AiStatusProvider;
 }

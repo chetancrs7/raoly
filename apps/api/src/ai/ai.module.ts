@@ -31,7 +31,7 @@ import { RetroSummaryService } from './retro-summary.service';
     NlTaskService,
     RetroSummaryService,
   ],
-  // The weekly digest adds the reflection.
-  exports: [RetroSummaryService],
+  // Meeting briefs use the model; the weekly digest adds the reflection.
+  exports: [AiProviderService, RetroSummaryService],
 })
 export class AiModule {}

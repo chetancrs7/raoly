@@ -2823,6 +2823,180 @@
         ]
       }
     },
+    "/meeting-prep/brief": {
+      "get": {
+        "operationId": "getMeetingBrief",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          {
+            "name": "calendarId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "primary",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved brief",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingBriefLookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The saved AI brief for an event, if any (never generates one)",
+        "tags": [
+          "meeting-prep"
+        ]
+      },
+      "post": {
+        "operationId": "generateMeetingBrief",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateMeetingBriefInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Meeting brief",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingBrief"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with existing data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get or write the AI brief for a meeting",
+        "tags": [
+          "meeting-prep"
+        ]
+      }
+    },
     "/meeting-prep/notes": {
       "post": {
         "operationId": "saveMeetingPrepNotes",
@@ -2868,27 +3042,59 @@
         ]
       }
     },
-    "/email/send-test": {
+    "/ai/status": {
+      "get": {
+        "operationId": "getAiStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "AI status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the AI features are on, and the model",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/parse-task": {
       "post": {
-        "operationId": "sendTestEmail",
+        "operationId": "parseTask",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendTestEmailInput"
+                "$ref": "#/components/schemas/ParseTaskInput"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sent",
+            "description": "The proposed task",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EmailSendResult"
+                  "$ref": "#/components/schemas/ParsedTask"
                 }
               }
             }
@@ -2913,8 +3119,381 @@
               }
             }
           },
-          "403": {
-            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read a plain-English sentence as a task proposal (writes nothing)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/chat/sessions": {
+      "get": {
+        "operationId": "listChatSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Chats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your chats, most recent first",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "operationId": "createChatSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatSessionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a chat",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/chat/sessions/{id}": {
+      "get": {
+        "operationId": "getChatSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A chat with its messages",
+        "tags": [
+          "ai"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteChatSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a chat and its messages",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/chat/sessions/{id}/messages": {
+      "post": {
+        "operationId": "sendChatMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask a question; the reply streams back as server-sent events",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/drive/rag/status": {
+      "get": {
+        "operationId": "getDriveRagStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Your index",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether search is on, and how indexing your attached files stands",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/drive/rag/search": {
+      "post": {
+        "operationId": "searchDriveRag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagSearchQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Best first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -2932,11 +3511,96 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
-        "summary": "Send a test email to your connected Google address",
+        "summary": "Passages from your attached Drive files closest in meaning to a query",
         "tags": [
-          "email"
+          "drive"
+        ]
+      }
+    },
+    "/drive/rag/reindex": {
+      "post": {
+        "operationId": "reindexDriveFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagReindexInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feature turned off on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue an attached Drive file to be read again",
+        "tags": [
+          "drive"
         ]
       }
     },
@@ -3457,59 +4121,27 @@
         ]
       }
     },
-    "/drive/rag/status": {
-      "get": {
-        "operationId": "getDriveRagStatus",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Your index",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RagStatus"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Whether search is on, and how indexing your attached files stands",
-        "tags": [
-          "drive"
-        ]
-      }
-    },
-    "/drive/rag/search": {
+    "/email/send-test": {
       "post": {
-        "operationId": "searchDriveRag",
+        "operationId": "sendTestEmail",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RagSearchQuery"
+                "$ref": "#/components/schemas/SendTestEmailInput"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Best first",
+            "description": "Sent",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RagSearchResult"
+                  "$ref": "#/components/schemas/EmailSendResult"
                 }
               }
             }
@@ -3526,6 +4158,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3543,96 +4185,11 @@
                 }
               }
             }
-          },
-          "502": {
-            "description": "An outside service (Google, Gemini) failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Feature turned off on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           }
         },
-        "summary": "Passages from your attached Drive files closest in meaning to a query",
+        "summary": "Send a test email to your connected Google address",
         "tags": [
-          "drive"
-        ]
-      }
-    },
-    "/drive/rag/reindex": {
-      "post": {
-        "operationId": "reindexDriveFile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RagReindexInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Queued"
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not yours",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Feature turned off on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Queue an attached Drive file to be read again",
-        "tags": [
-          "drive"
+          "email"
         ]
       }
     },
@@ -4566,389 +5123,6 @@
         "summary": "Send this week’s digest to yourself now",
         "tags": [
           "weekly-digest"
-        ]
-      }
-    },
-    "/ai/status": {
-      "get": {
-        "operationId": "getAiStatus",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "AI status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiStatus"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Whether the AI features are on, and the model",
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/ai/parse-task": {
-      "post": {
-        "operationId": "parseTask",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ParseTaskInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The proposed task",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ParsedTask"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "An outside service (Google, Gemini) failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Feature turned off on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Read a plain-English sentence as a task proposal (writes nothing)",
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/ai/chat/sessions": {
-      "get": {
-        "operationId": "listChatSessions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Chats",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatSessionList"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Your chats, most recent first",
-        "tags": [
-          "ai"
-        ]
-      },
-      "post": {
-        "operationId": "createChatSession",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateChatSessionInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The new chat",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatSession"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Start a chat",
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/ai/chat/sessions/{id}": {
-      "get": {
-        "operationId": "getChatSession",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The chat",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatSessionDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not yours",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "A chat with its messages",
-        "tags": [
-          "ai"
-        ]
-      },
-      "delete": {
-        "operationId": "deleteChatSession",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not yours",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Delete a chat and its messages",
-        "tags": [
-          "ai"
-        ]
-      }
-    },
-    "/ai/chat/sessions/{id}/messages": {
-      "post": {
-        "operationId": "sendChatMessage",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendChatMessageInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found, or not yours",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Feature turned off on this server",
-            "content": {
-              "text/event-stream": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Ask a question; the reply streams back as server-sent events",
-        "tags": [
-          "ai"
         ]
       }
     },
@@ -8124,12 +8298,20 @@
           "model": {
             "nullable": true,
             "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google",
+              "vllm"
+            ]
           }
         },
         "required": [
           "enabled",
           "reason",
-          "model"
+          "model",
+          "provider"
         ],
         "additionalProperties": false
       },
@@ -8365,6 +8547,172 @@
           "estimatedMinutes",
           "confidence",
           "rationale"
+        ],
+        "additionalProperties": false
+      },
+      "MeetingBriefDoc": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "driveFileId": {
+            "type": "string"
+          },
+          "webViewLink": {
+            "nullable": true,
+            "type": "string"
+          },
+          "chunkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "fileName",
+          "driveFileId",
+          "webViewLink",
+          "chunkId",
+          "snippet",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      "MeetingBriefTask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MeetingBrief": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "eventTitle": {
+            "type": "string"
+          },
+          "eventStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "openQuestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggestedAgenda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relatedDocs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingBriefDoc"
+            }
+          },
+          "topRelatedTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingBriefTask"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google",
+              "vllm"
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "eventId",
+          "calendarId",
+          "eventTitle",
+          "eventStartAt",
+          "summary",
+          "openQuestions",
+          "suggestedAgenda",
+          "relatedDocs",
+          "topRelatedTasks",
+          "confidence",
+          "model",
+          "provider",
+          "generatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MeetingBriefLookup": {
+        "type": "object",
+        "properties": {
+          "brief": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingBrief"
+              }
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "brief",
+          "stale"
         ],
         "additionalProperties": false
       },
@@ -9135,6 +9483,30 @@
         },
         "required": [
           "text"
+        ],
+        "additionalProperties": false
+      },
+      "GenerateMeetingBriefInput": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "default": "primary",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "regenerate": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eventId"
         ],
         "additionalProperties": false
       },

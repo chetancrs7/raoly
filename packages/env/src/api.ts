@@ -29,6 +29,27 @@ const baseApiEnvSchema = z.object({
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.enum(['true', 'false']).optional(),
   ),
+  // Which model serves the AI features: 'google' (Gemini, the default) or
+  // 'vllm' (any OpenAI-compatible server: vLLM, Ollama, LM Studio, …).
+  AI_PROVIDER: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.enum(['google', 'vllm']).default('google'),
+  ),
+  // With AI_PROVIDER=vllm: the server's OpenAI-compatible base URL, e.g. http://localhost:8000/v1.
+  VLLM_BASE_URL: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  // With AI_PROVIDER=vllm: only if the server was started with --api-key.
+  VLLM_API_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().optional(),
+  ),
+  // With AI_PROVIDER=vllm: the served model id; defaults to Qwen/Qwen2.5-7B-Instruct.
+  VLLM_MODEL: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().max(200).optional(),
+  ),
   // Gemini model for the AI features; defaults to gemini-2.5-flash.
   AI_MODEL: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),

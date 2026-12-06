@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ProjectsService } from '../projects';
 import { UserTimeZoneService } from '../time-zone';
 import { formatIn } from '../weekly-digest/zoned-time';
-import { describeAiError, geminiStatus } from './ai-errors';
+import { aiErrorStatus, describeAiError } from './ai-errors';
 import { AiProviderService } from './ai-provider.service';
 
 /**
@@ -85,7 +85,7 @@ Rules:
       output = result.output;
     } catch (err) {
       this.logger.warn(`Task parse failed: ${describeAiError(err)}`);
-      if (geminiStatus(err) === 429) {
+      if (aiErrorStatus(err) === 429) {
         throw new HttpException(
           {
             error: {
