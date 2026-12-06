@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useTimerSettings } from '@/lib/timer-settings';
@@ -17,7 +18,8 @@ interface IdleState {
 /**
  * Asks "Still working?" when a timer (plain or pomodoro) runs with no
  * activity for the threshold set in /settings. Mounted once per signed-in
- * layout. Detection is off while no timer runs and while the prompt is open.
+ * layout. Detection is off while no timer runs, while the prompt is open, and
+ * during a pomodoro on /focus (focus mode: reading or thinking isn't idling).
  */
 export function IdleDetection() {
   const settings = useTimerSettings();
@@ -26,6 +28,8 @@ export function IdleDetection() {
 
   const status = timer.data;
   const startedAt = status?.running ? status.startedAt : null;
+  const focusing =
+    usePathname() === '/focus' && status?.running === true && status.mode === 'pomodoro';
 
   const onIdle = useCallback(
     (lastActivityAt: Date) => {
@@ -39,7 +43,7 @@ export function IdleDetection() {
   );
 
   const { reset } = useIdleDetector({
-    enabled: settings.idleDetectionEnabled && startedAt !== null && idle === null,
+    enabled: settings.idleDetectionEnabled && startedAt !== null && idle === null && !focusing,
     thresholdMinutes: settings.idleThresholdMinutes,
     onIdle,
   });

@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
 import { useCurrentTimer, useElapsed, useStopRunningTimer } from '@/components/timer/use-timer';
+import { askFocusNote } from '@/lib/focus-note';
 import {
   breakSecondsRemaining,
   clearPlan,
@@ -63,6 +64,14 @@ export function PomodoroWatcher() {
       if (!entry) return;
       clearPlan();
       startBreak(breakMinutes);
+      // Ended on /focus: ask what got done (the focus screen shows the dialog).
+      if (!awayFromFocus) {
+        askFocusNote({
+          entryId: entry.id,
+          description: entry.description,
+          durationMinutes: entry.durationMinutes,
+        });
+      }
       playChime('work-end');
       notify(
         'Pomodoro complete',

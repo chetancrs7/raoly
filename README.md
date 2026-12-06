@@ -655,8 +655,41 @@ it with **Pomodoro** on `/time` (or the pill while one runs); **Exit focus** or 
   computed in the browser from the last 30 days of `GET /time-entries?source=pomodoro`
   (`lib/pomodoro-stats.ts`), so streaks stop at 30 days.
 
-**Not in v1:** long breaks after N sessions, session dots, Pause, ambient sound (Branch 49),
-auto-completing the task, and syncing the break across devices.
+**Not in v1:** long breaks after N sessions, session dots, Pause, auto-completing the task, and
+syncing the break across devices. (Ambient sound came later; see below.)
+
+### Focus mode
+
+Focus mode is `/focus` itself, built on the pomodoro above: no second overlay, no backend
+changes, no new dependencies. It adds:
+
+- **Focus on a task:** **Focus** in a task's ⋯ menu (open tasks) or on the task page opens
+  `/focus?taskId=…`.
+  - The setup dialog comes filled with that task and its project; the parameter is then dropped,
+    so a reload doesn't ask again.
+  - With a session already running, `/focus` just shows it.
+- **Length:** 15 / 25 / 45 / 90 minutes or **Other** (5–180), defaulting to your pomodoro
+  setting. It's stored as this session's plan (`raoly:pomodoro-plan`), so `PomodoroWatcher`
+  ends it on time. The break keeps your setting.
+- **+5 min** while focusing moves the end 5 minutes later, up to 240 in all. It only changes
+  the plan; the server timer just keeps running.
+- **"What did you do?"** When a session ends on `/focus` (time up, **Stop early**, or **Skip to
+  break**), a dialog asks, prefilled with the session's note.
+  - **Save note** replaces the entry's description (`PATCH /time-entries/:id`).
+  - **Skip** leaves it as logged; the entry is saved either way, and the break carries on.
+- **Ambient sound:** the design's card: **Off · Rain · Brown noise · Fan**, with a volume
+  slider, remembered per device (`raoly:focus-sound`).
+  - All generated with Web Audio (`lib/focus-sound.ts`, no audio files): rain is high-passed
+    noise with a slow swell, brown noise is integrated noise, and the fan is low-passed white
+    noise. Café and Forest from the design need recordings, so they're left out.
+  - It plays while `/focus` is open and stops when you leave. If the browser holds a saved sound
+    back (autoplay rules), the card says "Click anywhere to start it".
+- **Closing the tab** mid-session asks first. The timer keeps running on the server either way.
+- **Idle detection** doesn't prompt during a pomodoro on `/focus`: reading or thinking isn't
+  idling. Elsewhere it works as before.
+
+**Not included:** pause, a keyboard shortcut to start (the command palette is a later branch),
+streaks or focus stats beyond the pomodoro ones, music.
 
 ## Idle detection
 

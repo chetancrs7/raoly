@@ -3,7 +3,7 @@
 import { useCreateTask, useGetProject, useGetTask, useListTasks } from '@pm/api-client';
 import type { Project, Task } from '@pm/shared';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { Pencil, Play, Plus, X } from 'lucide-react';
+import { Pencil, Play, Plus, Target, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -128,6 +128,13 @@ function TaskView({ task }: { task: Task }) {
           </TooltipTrigger>
           <TooltipContent>Comes with time tracking</TooltipContent>
         </Tooltip>
+        {task.status !== 'done' && task.status !== 'cancelled' && (
+          <Button variant="secondary" asChild>
+            <Link href={`/focus?taskId=${task.id}`}>
+              <Target strokeWidth={1.6} aria-hidden /> Focus
+            </Link>
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
