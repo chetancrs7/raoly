@@ -1,12 +1,13 @@
 'use client';
 
-import { useCreateTask, useListProjects } from '@pm/api-client';
-import { zCreateTaskInput } from '@pm/shared';
-import { ChevronDown, Plus } from 'lucide-react';
+import { useCreateTask, useGetAiStatus, useListProjects, useParseTask } from '@pm/api-client';
+import { type ParsedTask, zCreateTaskInput, zParseTaskInput } from '@pm/shared';
+import { ChevronDown, Loader2, Plus, Sparkles } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 
+import { ParsedTaskDialog } from '@/components/ai/parsed-task-dialog';
 import { ProjectDot } from '@/components/projects/project-dot';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +18,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { getErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +30,10 @@ import { useInvalidateTasks } from './use-task-mutations';
  * The always-visible "Add a task" bar (Tasks.html): type a title, optionally
  * pick a date and project, press Enter. Everything else can be set later in
  * the edit dialog. With `projectId` the project is fixed (project page).
+ *
+ * With AI on, the ✦ toggle switches to plain English ("Send the invoice to
+ * Lumen Friday, high priority"): Enter asks the AI to read it and opens a
+ * review dialog; nothing is created until you confirm there.
  */
 export function QuickAddTask({
   projectId: fixedProjectId,
@@ -44,6 +50,12 @@ export function QuickAddTask({
   const projects = useListProjects({ pageSize: 100 }, { query: { enabled: !fixedProjectId } });
   const create = useCreateTask();
   const invalidate = useInvalidateTasks();
+  const ai = useGetAiStatus({ query: { staleTime: 5 * 60_000 } });
+  const parse = useParseTask();
+  const aiOn = ai.data?.enabled === true;
+  const [plain, setPlain] = useState(false);
+  const aiMode = aiOn && plain;
+  const [review, setReview] = useState<{ parsed: ParsedTask; sentence: string } | null>(null);
 
   // Follow the page's project filter; otherwise start from the last-used project.
   useEffect(() => {
@@ -55,7 +67,25 @@ export function QuickAddTask({
   const project = items.find((p) => p.id === projectId) ?? (fixedProjectId ? null : items.at(0));
   const targetId = fixedProjectId ?? project?.id;
 
+  async function read() {
+    const input = zParseTaskInput.safeParse({ text: title });
+    if (!input.success) {
+      if (title.trim() !== '') toast.error('Write a bit more (3 to 500 characters)');
+      return;
+    }
+    try {
+      const parsed = await parse.mutateAsync({ data: input.data });
+      setReview({ parsed, sentence: input.data.text });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  }
+
   async function submit() {
+    if (aiMode) {
+      await read();
+      return;
+    }
     const parsed = zCreateTaskInput.shape.title.safeParse(title);
     if (!parsed.success) {
       if (title.trim() !== '') toast.error('Keep the title under 300 characters');
@@ -87,11 +117,44 @@ export function QuickAddTask({
         e.preventDefault();
         void submit();
       }}
-      className="flex flex-wrap items-center gap-3 rounded-[18px] border border-border bg-surface px-3.5 py-2.5"
+      className={cn(
+        'flex flex-wrap items-center gap-3 rounded-[18px] border bg-surface px-3.5 py-2.5 transition-colors duration-160',
+        aiMode ? 'border-lilac/40' : 'border-border',
+      )}
     >
-      <Plus className="size-5 shrink-0 text-mint" strokeWidth={1.8} aria-hidden />
+      {aiOn ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={plain}
+              aria-label="Write it in plain English"
+              onClick={() => {
+                setPlain((v) => !v);
+              }}
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-160 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                plain ? 'bg-lilac-tint text-lilac' : 'text-mint hover:bg-raised',
+              )}
+            >
+              {plain ? (
+                <Sparkles className="size-4" strokeWidth={1.8} aria-hidden />
+              ) : (
+                <Plus className="size-5" strokeWidth={1.8} aria-hidden />
+              )}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {plain
+              ? 'Plain English on: the AI reads dates, priority and project'
+              : 'Write it in plain English'}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <Plus className="size-5 shrink-0 text-mint" strokeWidth={1.8} aria-hidden />
+      )}
       <label htmlFor={inputId} className="sr-only">
-        New task
+        {aiMode ? 'New task, in plain English' : 'New task'}
       </label>
       <input
         id={inputId}
@@ -99,12 +162,16 @@ export function QuickAddTask({
         onChange={(e) => {
           setTitle(e.target.value);
         }}
-        placeholder="Add a task"
-        maxLength={300}
-        disabled={create.isPending}
+        placeholder={
+          aiMode
+            ? 'e.g. Send the invoice to Lumen by Friday, high priority, about an hour'
+            : 'Add a task'
+        }
+        maxLength={aiMode ? 500 : 300}
+        disabled={create.isPending || parse.isPending}
         className="h-10 min-w-0 flex-[1_1_220px] bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-muted"
       />
-      <DueDatePicker value={dueAt} onChange={setDueAt} compact />
+      {!aiMode && <DueDatePicker value={dueAt} onChange={setDueAt} compact />}
       {!fixedProjectId && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -136,11 +203,38 @@ export function QuickAddTask({
       <Button
         type="submit"
         size="sm"
-        disabled={create.isPending || title.trim() === ''}
+        disabled={create.isPending || parse.isPending || title.trim() === ''}
         className={cn(title.trim() === '' && 'hidden sm:inline-flex')}
       >
-        {create.isPending ? 'Adding…' : 'Add'}
+        {aiMode ? (
+          parse.isPending ? (
+            <>
+              <Loader2 className="animate-spin" strokeWidth={1.8} aria-hidden /> Reading…
+            </>
+          ) : (
+            'Read it'
+          )
+        ) : create.isPending ? (
+          'Adding…'
+        ) : (
+          'Add'
+        )}
       </Button>
+      {review && (
+        <ParsedTaskDialog
+          parsed={review.parsed}
+          sentence={review.sentence}
+          fixedProjectId={fixedProjectId}
+          fallbackProjectId={targetId ?? null}
+          onClose={() => {
+            setReview(null);
+          }}
+          onCreated={() => {
+            setReview(null);
+            setTitle('');
+          }}
+        />
+      )}
     </form>
   );
 }

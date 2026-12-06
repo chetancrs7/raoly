@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListChecks,
   type LucideIcon,
+  MessageCircle,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ const mainNav: NavItem[] = [
   { href: '/time', label: 'Time tracking', icon: Clock },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/search', label: 'Search your docs', icon: Search },
+  { href: '/chat', label: 'AI chat', icon: MessageCircle },
   { href: '/github', label: 'GitHub', icon: CodeXml },
 ];
 
