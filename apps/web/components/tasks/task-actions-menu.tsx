@@ -1,7 +1,16 @@
 'use client';
 
 import type { Task } from '@pm/shared';
-import { CalendarPlus, CalendarX, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  CalendarPlus,
+  CalendarX,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Target,
+  Trash2,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { BlockTimeDialog } from '@/components/calendar/block-time-dialog';
@@ -20,8 +29,9 @@ import { DeleteTaskDialog } from './delete-task-dialog';
 import { TaskDialog } from './task-dialog';
 
 /**
- * "⋯" with Edit, Add subtask (top-level tasks only), Block time / Remove time
- * block, and Delete, plus their dialogs.
+ * "⋯" with Edit, Focus (open tasks: /focus for this task), Add subtask
+ * (top-level tasks only), Block time / Remove time block, and Delete, plus
+ * their dialogs.
  */
 export function TaskActionsMenu({
   task,
@@ -37,6 +47,7 @@ export function TaskActionsMenu({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const unblock = useUnblockTime();
+  const router = useRouter();
   const closed = task.status === 'done' || task.status === 'cancelled';
   const canHaveSubtasks = task.parentTaskId === null;
 
@@ -61,6 +72,15 @@ export function TaskActionsMenu({
           >
             <Pencil strokeWidth={1.6} aria-hidden /> Edit
           </DropdownMenuItem>
+          {!closed && (
+            <DropdownMenuItem
+              onSelect={() => {
+                router.push(`/focus?taskId=${task.id}`);
+              }}
+            >
+              <Target strokeWidth={1.6} aria-hidden /> Focus
+            </DropdownMenuItem>
+          )}
           {canHaveSubtasks && (
             <DropdownMenuItem
               onSelect={() => {

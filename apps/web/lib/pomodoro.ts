@@ -34,8 +34,23 @@ export const zPomodoroPhase = z.discriminatedUnion('phase', [
 export type PomodoroPhase = z.infer<typeof zPomodoroPhase>;
 const IDLE: PomodoroPhase = { phase: 'idle' };
 
-/** The lengths a running pomodoro was started with, keyed by its startedAt. */
-export const zPomodoroPlan = zPomodoroSettings.extend({ startedAt: z.string() });
+/** Session lengths offered when starting (minutes), and the custom range. */
+export const FOCUS_PRESETS = [15, 25, 45, 90] as const;
+export const FOCUS_LENGTH_MIN = 5;
+export const FOCUS_LENGTH_MAX = 180;
+/** "+5 min" stops adding past this. */
+export const FOCUS_EXTENDED_MAX = 240;
+
+/**
+ * The lengths a running pomodoro was started with, keyed by its startedAt.
+ * The work length is this session's own (a preset, custom, or extended with
+ * "+5 min"), so it may exceed the settings' range.
+ */
+export const zPomodoroPlan = z.object({
+  startedAt: z.string(),
+  workMinutes: z.number().int().min(1).max(FOCUS_EXTENDED_MAX),
+  breakMinutes: z.number().int().min(1).max(60),
+});
 export type PomodoroPlan = z.infer<typeof zPomodoroPlan>;
 
 const settingsStore = createStore('raoly:pomodoro-settings', zPomodoroSettings, DEFAULT_SETTINGS);
@@ -65,6 +80,13 @@ export const usePomodoroPlanStore = planStore.use;
 /** Remember the lengths of the pomodoro that just started. */
 export function writePlan(startedAt: string, settings: PomodoroSettings) {
   planStore.write({ startedAt, ...settings });
+}
+/** "+5 min": this session ends later. False when it would pass FOCUS_EXTENDED_MAX. */
+export function extendPlan(startedAt: string, current: PomodoroSettings, minutes = 5): boolean {
+  const workMinutes = current.workMinutes + minutes;
+  if (workMinutes > FOCUS_EXTENDED_MAX) return false;
+  planStore.write({ startedAt, workMinutes, breakMinutes: current.breakMinutes });
+  return true;
 }
 export function clearPlan() {
   planStore.write(null);

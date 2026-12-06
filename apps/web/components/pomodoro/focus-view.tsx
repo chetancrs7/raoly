@@ -1,11 +1,11 @@
 'use client';
 
 import { useGetTask, useListProjects, useStartTimer } from '@pm/api-client';
-import { BellOff, BellRing, Play, Settings2, SkipForward, Square } from 'lucide-react';
+import { BellOff, BellRing, Play, Plus, Settings2, SkipForward, Square } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { rememberProject } from '@/components/tasks/last-project';
@@ -17,10 +17,13 @@ import {
 } from '@/components/timer/use-timer';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/lib/api-error';
+import { askFocusNote } from '@/lib/focus-note';
 import {
   breakSecondsRemaining,
   clearPlan,
   endBreak,
+  extendPlan,
+  FOCUS_EXTENDED_MAX,
   planFor,
   startBreak,
   usePomodoroPhase,
@@ -32,6 +35,8 @@ import { notificationsSupported, requestNotificationPermission } from '@/lib/pom
 import { formatClock, formatCountdown, formatDuration, pluralMinutes } from '@/lib/time-format';
 import { cn } from '@/lib/utils';
 
+import { FocusNoteDialog } from './focus-note-dialog';
+import { FocusSoundPanel } from './focus-sound-panel';
 import { PomodoroRing, type PomodoroView } from './pomodoro-ring';
 import { PomodoroSettingsDialog } from './pomodoro-settings-dialog';
 import { PomodoroSetupDialog, type PomodoroStartInput } from './pomodoro-setup-dialog';
@@ -43,6 +48,11 @@ import { PomodoroStats } from './pomodoro-stats';
  * is the server timer (mode `pomodoro`), so it survives reloads and other
  * pages; the break lives in localStorage. Transitions (and the chime) are run
  * by PomodoroWatcher, so they also happen away from this page.
+ *
+ * Focus mode for a task: a task's "Focus" opens /focus?taskId=…, which opens
+ * the setup with that task and a length to pick. While a session runs: the
+ * ambient sound card, "+5 min", and a warning before closing the tab; when it
+ * ends here, "What did you do?" for the entry's description.
  */
 export function FocusView() {
   const timer = useCurrentTimer();
@@ -53,6 +63,7 @@ export function FocusView() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const breakLeft = useBreakCountdown();
+  const [preset, setPreset] = useState<{ projectId: string; taskId: string } | null>(null);
 
   const status = timer.data;
   const otherTimer = status?.running === true && status.mode !== 'pomodoro';
@@ -67,6 +78,23 @@ export function FocusView() {
     view === 'focus' ? Math.max(0, workSeconds - elapsed) : view === 'break' ? breakLeft : total;
 
   useExitOnEscape(settingsOpen || setupOpen);
+  useFocusFromTask(timer.isSuccess && !status?.running, (p) => {
+    setPreset(p);
+    setSetupOpen(true);
+  });
+
+  // Closing the tab mid-session: the browser asks first. (The timer would keep
+  // running on the server; the session just wouldn't end here with its note.)
+  useEffect(() => {
+    if (!focusing) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [focusing]);
 
   // The countdown in the tab title, so it shows from other tabs.
   useEffect(() => {
@@ -160,6 +188,7 @@ export function FocusView() {
       </main>
 
       <footer className="flex flex-wrap items-end gap-4">
+        <FocusSoundPanel className="flex-[1_1_420px]" />
         <PomodoroStats />
       </footer>
 
@@ -170,12 +199,18 @@ export function FocusView() {
       />
       <StartPomodoro
         open={setupOpen}
-        onOpenChange={setSetupOpen}
+        onOpenChange={(open) => {
+          setSetupOpen(open);
+          if (!open) setPreset(null);
+        }}
         workMinutes={settings.workMinutes}
+        preset={preset}
         onStarted={() => {
           setSetupOpen(false);
+          setPreset(null);
         }}
       />
+      <FocusNoteDialog />
     </div>
   );
 }
@@ -195,6 +230,33 @@ function useBreakCountdown(): number {
     };
   }, [phase]);
   return left;
+}
+
+/**
+ * /focus?taskId=… (a task's "Focus"): once the timer is known to be idle,
+ * open the setup for that task, then drop the parameter so a reload doesn't
+ * ask again. With a session already running, it's simply shown.
+ */
+function useFocusFromTask(
+  idle: boolean,
+  open: (preset: { projectId: string; taskId: string }) => void,
+) {
+  const router = useRouter();
+  const taskId = useSearchParams().get('taskId');
+  const task = useGetTask(taskId ?? '', { query: { enabled: taskId !== null } });
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!taskId || handled.current === taskId) return;
+    if (task.isError) {
+      handled.current = taskId;
+      router.replace('/focus');
+      return;
+    }
+    if (!task.data) return;
+    handled.current = taskId;
+    router.replace('/focus');
+    if (idle) open({ projectId: task.data.projectId, taskId: task.data.id });
+  }, [taskId, task.data, task.isError, idle, open, router]);
 }
 
 /** Back where you came from (or /time when opened directly). */
@@ -398,7 +460,13 @@ function Controls({
       if (!entry) return;
       clearPlan();
       if (thenBreak) startBreak(breakMinutes);
+      askFocusNote({
+        entryId: entry.id,
+        description: entry.description,
+        durationMinutes: entry.durationMinutes,
+      });
     };
+    const canExtend = startedAt !== null && workMinutes + 5 <= FOCUS_EXTENDED_MAX;
     return (
       <div className="flex flex-wrap justify-center gap-3">
         <Button
@@ -417,6 +485,18 @@ function Controls({
         >
           <Square className="size-3.5 fill-current" aria-hidden />
           {pending ? 'Stopping…' : 'Stop early'}
+        </Button>
+        <Button
+          variant="secondary"
+          className={cn(btn, 'bg-surface')}
+          disabled={pending || !canExtend}
+          onClick={() => {
+            if (startedAt && extendPlan(startedAt, { workMinutes, breakMinutes })) {
+              toast.success(`5 more minutes · ${pluralMinutes(workMinutes + 5)} in all`);
+            }
+          }}
+        >
+          <Plus className="size-4" aria-hidden />5 min
         </Button>
       </div>
     );
@@ -483,18 +563,20 @@ function StartPomodoro({
   open,
   onOpenChange,
   workMinutes,
+  preset,
   onStarted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workMinutes: number;
+  preset: { projectId: string; taskId: string } | null;
   onStarted: () => void;
 }) {
   const start = useStartTimer();
   const invalidate = useInvalidateTime();
   const settings = usePomodoroSettings();
 
-  async function onStart(input: PomodoroStartInput) {
+  async function onStart({ workMinutes: length, ...input }: PomodoroStartInput) {
     // Ask while the click still counts as a user gesture.
     void requestNotificationPermission();
     try {
@@ -509,9 +591,9 @@ function StartPomodoro({
         );
       } else if (status.startedAt) {
         endBreak();
-        writePlan(status.startedAt, settings);
+        writePlan(status.startedAt, { workMinutes: length, breakMinutes: settings.breakMinutes });
         rememberProject(input.projectId);
-        toast.success(`Focus for ${pluralMinutes(settings.workMinutes)}`);
+        toast.success(`Focus for ${pluralMinutes(length)}`);
       }
       onStarted();
     } catch (err) {
@@ -526,6 +608,7 @@ function StartPomodoro({
       open={open}
       onOpenChange={onOpenChange}
       workMinutes={workMinutes}
+      preset={preset}
       pending={start.isPending}
       onStart={(input) => void onStart(input)}
     />
