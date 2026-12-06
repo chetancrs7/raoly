@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DIGEST_SCHEDULE, type DigestWeek } from '@pm/shared';
 
+import { RetroSummaryService } from '../ai';
 import { env } from '../env';
 import { GoogleCalendarRepository } from '../google-calendar';
 import { isMeeting } from '../meeting-prep/meeting-prep.service';
@@ -23,6 +24,8 @@ const MEETINGS_SHOWN = 5;
 export interface ComposedDigest extends RenderedDigest {
   week: DigestWeek;
   stats: DigestStats;
+  /** The AI's weekly reflection at the top; null when AI is off or it failed. */
+  aiSummary: string | null;
 }
 
 /**
@@ -67,7 +70,8 @@ export function isDigestHour(at: Date, timeZone: string): boolean {
  * Gathers a user's week (in their time zone) and renders it: time tracked
  * (total, billable, per project), tasks completed this week, open tasks now
  * overdue, and meetings in the next 7 days (timed, with other people on
- * them, from the synced calendar).
+ * them, from the synced calendar). With AI on, a short reflection on those
+ * numbers comes first.
  */
 @Injectable()
 export class DigestComposerService {
@@ -75,6 +79,7 @@ export class DigestComposerService {
     private readonly data: DigestDataRepository,
     private readonly calendar: GoogleCalendarRepository,
     private readonly timeZones: UserTimeZoneService,
+    private readonly retro: RetroSummaryService,
   ) {}
 
   async compose(userId: string, now = new Date()): Promise<ComposedDigest> {
@@ -96,6 +101,17 @@ export class DigestComposerService {
       overdueTaskCount: overdue.count,
       upcomingMeetingCount: meetings.length,
     };
+    // Best-effort: a week with nothing tracked or done gets no reflection, and
+    // a failure (or AI being off) just leaves it out.
+    const top = time.projects.at(0);
+    const aiSummary =
+      stats.totalMinutes > 0 || stats.completedTaskCount > 0
+        ? await this.retro.generate({
+            weekLabel: week.label,
+            ...stats,
+            topProject: top ? { name: top.name, minutes: top.minutes } : null,
+          })
+        : null;
     const rendered = renderDigest({
       week,
       timeZone,
@@ -107,7 +123,8 @@ export class DigestComposerService {
         .slice(0, MEETINGS_SHOWN)
         .map((m) => ({ title: m.summary, startsAt: new Date(m.startsAt) })),
       appUrl: env.WEB_URL,
+      aiSummary,
     });
-    return { ...rendered, week, stats };
+    return { ...rendered, week, stats, aiSummary };
   }
 }

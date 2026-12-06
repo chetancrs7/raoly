@@ -1,6 +1,7 @@
 import type { SchemaObject } from '@nestjs/swagger';
 import {
   zAddDependencyInput,
+  zAiStatus,
   zApiError,
   zAttachDriveFileInput,
   zAuditLogEntry,
@@ -12,7 +13,13 @@ import {
   zCalendarEventList,
   zCalendarSyncResult,
   zCalendarSyncStatus,
+  zChatCitation,
+  zChatMessage,
+  zChatSession,
+  zChatSessionDetail,
+  zChatSessionList,
   zCommitActivityResponse,
+  zCreateChatSessionInput,
   zCreateProjectInput,
   zCreateSavedViewInput,
   zCreateTaskInput,
@@ -45,6 +52,8 @@ import {
   zLinkedRepoList,
   zMeetingAttendee,
   zMeetingPrep,
+  zParsedTask,
+  zParseTaskInput,
   zProject,
   zProjectGithubView,
   zProjectHealth,
@@ -63,6 +72,7 @@ import {
   zReorderTasksResult,
   zSavedView,
   zSavedViewList,
+  zSendChatMessageInput,
   zSendTestEmailInput,
   zStartTimerInput,
   zStopTimerInput,
@@ -173,6 +183,13 @@ responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
 responseModels.add(zTimeHeatmapResponse, { id: 'TimeHeatmapResponse' });
 responseModels.add(zSavedView, { id: 'SavedView' });
 responseModels.add(zSavedViewList, { id: 'SavedViewList' });
+responseModels.add(zAiStatus, { id: 'AiStatus' });
+responseModels.add(zChatCitation, { id: 'ChatCitation' });
+responseModels.add(zChatMessage, { id: 'ChatMessage' });
+responseModels.add(zChatSession, { id: 'ChatSession' });
+responseModels.add(zChatSessionDetail, { id: 'ChatSessionDetail' });
+responseModels.add(zChatSessionList, { id: 'ChatSessionList' });
+responseModels.add(zParsedTask, { id: 'ParsedTask' });
 responseModels.add(zApiError, { id: 'ApiError' });
 
 const inputModels = z.registry<{ id: string }>();
@@ -199,6 +216,9 @@ inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });
 inputModels.add(zGithubConnectInput, { id: 'GithubConnectInput' });
 inputModels.add(zGithubLinkRepoInput, { id: 'GithubLinkRepoInput' });
 inputModels.add(zCreateSavedViewInput, { id: 'CreateSavedViewInput' });
+inputModels.add(zCreateChatSessionInput, { id: 'CreateChatSessionInput' });
+inputModels.add(zSendChatMessageInput, { id: 'SendChatMessageInput' });
+inputModels.add(zParseTaskInput, { id: 'ParseTaskInput' });
 inputModels.add(zUpdateSavedViewInput, { id: 'UpdateSavedViewInput' });
 
 type Io = 'input' | 'output';

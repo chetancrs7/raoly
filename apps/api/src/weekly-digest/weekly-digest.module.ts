@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
+import { AiModule } from '../ai';
 import { EmailModule } from '../email';
 import { GoogleModule } from '../google';
 import { GoogleCalendarModule } from '../google-calendar';
@@ -19,6 +20,7 @@ import { WeeklyDigestService } from './weekly-digest.service';
  */
 @Module({
   imports: [
+    AiModule, // the weekly reflection
     EmailModule,
     GoogleModule,
     GoogleCalendarModule,

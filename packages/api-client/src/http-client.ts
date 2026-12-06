@@ -59,6 +59,19 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
   return body as T;
 };
 
+/** An absolute API URL for a path, for requests that can't use customFetch (streams). */
+export function apiUrl(path: string): string {
+  return /^https?:\/\//.test(path) ? path : `${API_BASE_URL}${path}`;
+}
+
+/** Headers a write sends: JSON body and the browser's time zone (see customFetch). */
+export function apiWriteHeaders(): Headers {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const timeZone = browserTimeZone();
+  if (timeZone) headers.set('X-Time-Zone', timeZone);
+  return headers;
+}
+
 function browserTimeZone(): string | undefined {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
