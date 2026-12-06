@@ -8,6 +8,7 @@ export * from './email-log';
 export * from './github';
 export * from './google';
 export * from './health';
+export * from './meeting-briefs';
 export * from './meeting-notes';
 export * from './notification-settings';
 export * from './projects';
