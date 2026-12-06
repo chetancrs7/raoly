@@ -18,9 +18,24 @@ const baseApiEnvSchema = z.object({
   FIREBASE_PRIVATE_KEY: z.string().min(1),
   // Optional: turns on Drive RAG (semantic search over attached files).
   // Missing or empty = off; everything else still works.
+  // The same key also turns on the AI features (chat, task parsing, the
+  // digest's weekly reflection).
   GEMINI_API_KEY: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().min(1).optional(),
+  ),
+  // Kill switch: 'false' turns the AI features off even with a key (RAG search is unaffected).
+  ENABLE_AI: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.enum(['true', 'false']).optional(),
+  ),
+  // Gemini model for the AI features; defaults to gemini-2.5-flash.
+  AI_MODEL: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{0,63}$/, 'A Gemini model id, e.g. gemini-2.5-flash')
+      .optional(),
   ),
 });
 

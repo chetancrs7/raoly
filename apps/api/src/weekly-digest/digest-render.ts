@@ -22,6 +22,8 @@ export interface DigestContent {
   meetings: { title: string; startsAt: Date }[];
   /** The web app, for the "Open Raoly" link. */
   appUrl: string;
+  /** The AI's weekly reflection, shown first; null when AI is off or failed. */
+  aiSummary?: string | null;
 }
 
 export interface RenderedDigest {
@@ -60,14 +62,14 @@ export function renderDigest(c: DigestContent): RenderedDigest {
   const more = (count: number, shown: number) => (count > shown ? count - shown : 0);
 
   // ── Plain text ──────────────────────────────────────────────────────────
-  const t: string[] = [
-    `Your week · ${week.label}`,
-    '',
+  const t: string[] = [`Your week · ${week.label}`, ''];
+  if (c.aiSummary) t.push('— Weekly reflection —', c.aiSummary, '', '— Numbers —');
+  t.push(
     `Time tracked: ${formatHours(stats.totalMinutes)} (${formatHours(stats.billableMinutes)} billable)`,
     `Tasks completed: ${String(stats.completedTaskCount)}`,
     `Tasks overdue: ${String(stats.overdueTaskCount)}`,
     `Meetings in the next 7 days: ${String(stats.upcomingMeetingCount)}`,
-  ];
+  );
   if (top) t.push('', `Top project: ${top.name} (${formatHours(top.minutes)})`);
   const textList = (title: string, lines: string[], extra: number) => {
     if (lines.length === 0) return;
@@ -98,6 +100,14 @@ export function renderDigest(c: DigestContent): RenderedDigest {
 
   // ── HTML ────────────────────────────────────────────────────────────────
   const h: string[] = [];
+  if (c.aiSummary) {
+    h.push(
+      `<div style="margin:0 0 20px;padding:14px 16px;background:#eef2ff;border-left:3px solid #4f46e5;border-radius:6px;">
+<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#4f46e5;margin:0 0 6px;">Weekly reflection</div>
+<div style="font-size:14px;line-height:1.6;color:#312e81;">${escapeHtml(c.aiSummary).replace(/\n/g, '<br/>')}</div>
+</div>`,
+    );
+  }
   h.push(
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr>',
     statCell(

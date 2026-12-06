@@ -36,5 +36,7 @@ import { RagSearchService } from './rag-search.service';
     RagIndexQueue,
     ...(OPENAPI_ONLY ? [] : [RagIndexProcessor, RagIndexScheduler]),
   ],
+  // The AI chat grounds its answers in the same search.
+  exports: [RagSearchService],
 })
 export class RagModule {}
