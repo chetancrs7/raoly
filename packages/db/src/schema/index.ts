@@ -1,3 +1,4 @@
+export * from './ai-chat';
 export * from './audit';
 export * from './auth';
 export * from './calendar';
