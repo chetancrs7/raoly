@@ -26,6 +26,7 @@ import type {
   CreateTaskInput,
   Task,
   TaskFilter,
+  TaskPriority,
   TaskStatus,
   UpdateTaskInput,
 } from '@pm/shared';
@@ -311,7 +312,7 @@ export class TasksRepository {
     projectId: string,
     status: TaskStatus,
     orderedIds: string[],
-  ): Promise<{ updated: number; statusChanged: string[] }> {
+  ): Promise<{ updated: number; statusChanged: { id: string; from: TaskStatus }[] }> {
     return db.transaction(async (tx) => {
       const mine = and(eq(tasks.userId, userId), eq(tasks.projectId, projectId));
       const column = await tx
@@ -327,7 +328,7 @@ export class TasksRepository {
         .for('update');
       const known = new Map([...column, ...listed].map((r) => [r.id, r]));
       const ordered = orderedIds.filter((id) => listed.some((r) => r.id === id));
-      const statusChanged: string[] = [];
+      const statusChanged: { id: string; from: TaskStatus }[] = [];
       const final = mergeOrder(
         column.map((r) => r.id),
         ordered,
@@ -337,7 +338,7 @@ export class TasksRepository {
         const position = i + 1;
         if (!before || (before.status === status && before.position === position)) continue;
         const moved = before.status !== status;
-        if (moved) statusChanged.push(id);
+        if (moved) statusChanged.push({ id, from: before.status });
         await tx
           .update(tasks)
           .set({
@@ -362,7 +363,8 @@ export class TasksRepository {
    * Ids that aren't the caller's fail (as if missing); the rest succeed,
    * including ones already in the asked-for state, which aren't written:
    * completing a done task keeps its original `completedAt`. `changed` lists
-   * the tasks actually written, for the Google Tasks mirror.
+   * the tasks actually written with their values before, for the Google
+   * Tasks mirror and the activity feed.
    */
   async bulkUpdate(userId: string, input: BulkTaskInput): Promise<BulkOutcome> {
     return db.transaction(async (tx) => {
@@ -385,6 +387,7 @@ export class TasksRepository {
           .filter((id) => !byId.has(id))
           .map((id) => ({ id, message: 'Task not found or not yours' })),
         changed: [],
+        removedDependencies: [],
       };
       // In the order they were sent.
       const mine = input.ids.flatMap((id) => byId.get(id) ?? []);
@@ -409,7 +412,7 @@ export class TasksRepository {
                 updatedAt: now,
               })
               .where(eq(tasks.id, t.id));
-            outcome.changed.push(t.id);
+            outcome.changed.push({ id: t.id, before: t });
           }
           return outcome;
         }
@@ -438,7 +441,10 @@ export class TasksRepository {
             .where(and(inArray(tasks.id, ids), ne(tasks.priority, input.priority)))
             .returning({ id: tasks.id });
           outcome.succeeded.push(...ids);
-          outcome.changed.push(...written.map((r) => r.id));
+          for (const { id } of written) {
+            const before = byId.get(id);
+            if (before) outcome.changed.push({ id, before });
+          }
           return outcome;
         }
 
@@ -456,7 +462,7 @@ export class TasksRepository {
             outcome.succeeded.push(t.id);
             if (merged.length === before.length) continue; // had them all already
             await tx.update(tasks).set({ tags: merged, updatedAt: now }).where(eq(tasks.id, t.id));
-            outcome.changed.push(t.id);
+            outcome.changed.push({ id: t.id, before: t, tags: merged });
           }
           return outcome;
         }
@@ -503,7 +509,13 @@ export class TasksRepository {
 
     // The roots and all their subtasks, selected or not.
     const moving = await tx
-      .select({ id: tasks.id, status: tasks.status })
+      .select({
+        id: tasks.id,
+        projectId: tasks.projectId,
+        status: tasks.status,
+        priority: tasks.priority,
+        tags: tasks.tags,
+      })
       .from(tasks)
       .where(
         and(
@@ -538,14 +550,40 @@ export class TasksRepository {
       .update(timeEntries)
       .set({ projectId, updatedAt: now })
       .where(and(eq(timeEntries.userId, userId), inArray(timeEntries.taskId, ids)));
-    await tx.delete(taskDependencies).where(
-      and(
-        or(inArray(taskDependencies.taskId, ids), inArray(taskDependencies.dependsOnTaskId, ids)),
-        sql`(select t.project_id from tasks t where t.id = ${taskDependencies.taskId})
+    const removed = await tx
+      .delete(taskDependencies)
+      .where(
+        and(
+          or(inArray(taskDependencies.taskId, ids), inArray(taskDependencies.dependsOnTaskId, ids)),
+          sql`(select t.project_id from tasks t where t.id = ${taskDependencies.taskId})
             <> (select t.project_id from tasks t where t.id = ${taskDependencies.dependsOnTaskId})`,
-      ),
-    );
-    outcome.changed.push(...ids);
+        ),
+      )
+      .returning({
+        taskId: taskDependencies.taskId,
+        dependsOnTaskId: taskDependencies.dependsOnTaskId,
+      });
+    if (removed.length > 0) {
+      // Titles for the activity feed ("No longer blocked by …").
+      const titles = new Map(
+        (
+          await tx
+            .select({ id: tasks.id, title: tasks.title })
+            .from(tasks)
+            .where(
+              inArray(
+                tasks.id,
+                removed.map((r) => r.dependsOnTaskId),
+              ),
+            )
+        ).map((r) => [r.id, r.title]),
+      );
+      outcome.removedDependencies = removed.map((r) => ({
+        ...r,
+        dependsOnTitle: titles.get(r.dependsOnTaskId) ?? null,
+      }));
+    }
+    outcome.changed.push(...moving.map((t) => ({ id: t.id, before: t })));
     return outcome;
   }
 }
@@ -562,11 +600,28 @@ interface BulkRow {
   status: TaskStatus;
 }
 
+/** A task's values before a bulk write. */
+export interface BulkBefore {
+  projectId: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  tags: string[] | null;
+}
+
+export interface BulkChange {
+  id: string;
+  before: BulkBefore;
+  /** add-tags: the tags now. */
+  tags?: string[];
+}
+
 export interface BulkOutcome {
   succeeded: string[];
   failed: { id: string; message: string }[];
   /** Tasks written (moved ones include subtasks that came along). */
-  changed: string[];
+  changed: BulkChange[];
+  /** move: dependencies removed because they would now join two projects. */
+  removedDependencies: { taskId: string; dependsOnTaskId: string; dependsOnTitle: string | null }[];
 }
 
 function isClosedStatus(status: TaskStatus): boolean {

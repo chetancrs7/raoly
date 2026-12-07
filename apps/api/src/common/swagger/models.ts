@@ -24,6 +24,7 @@ import {
   zCreateChatSessionInput,
   zCreateProjectInput,
   zCreateSavedViewInput,
+  zCreateTaskCommentInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
   zDigestPreviewResponse,
@@ -87,9 +88,12 @@ import {
   zSyncCalendarInput,
   zSyncTaskResult,
   zTask,
+  zTaskActivity,
+  zTaskComment,
   zTaskDependenciesResponse,
   zTaskDepSummary,
   zTaskList,
+  zTaskTimeline,
   zTaskTree,
   zTaskTreeNode,
   zTimeEntry,
@@ -97,6 +101,7 @@ import {
   zTimeEntrySummary,
   zTimeEntrySummaryBucket,
   zTimeHeatmapResponse,
+  zTimelineItem,
   zTimerStartResult,
   zTimerStatus,
   zUpcomingMeeting,
@@ -105,6 +110,7 @@ import {
   zUpdateDigestSettingsInput,
   zUpdateProjectInput,
   zUpdateSavedViewInput,
+  zUpdateTaskCommentInput,
   zUpdateTaskInput,
   zUpdateTimeEntryInput,
   zUpsertMeetingNotesInput,
@@ -185,6 +191,10 @@ responseModels.add(zProjectHealthSummaryItem, { id: 'ProjectHealthSummaryItem' }
 responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
 responseModels.add(zReorderTasksResult, { id: 'ReorderTasksResult' });
 responseModels.add(zBulkTaskResult, { id: 'BulkTaskResult' });
+responseModels.add(zTaskComment, { id: 'TaskComment' });
+responseModels.add(zTaskActivity, { id: 'TaskActivity' });
+responseModels.add(zTimelineItem, { id: 'TimelineItem' });
+responseModels.add(zTaskTimeline, { id: 'TaskTimeline' });
 responseModels.add(zTaskDepSummary, { id: 'TaskDepSummary' });
 responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' });
 responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
@@ -223,6 +233,8 @@ inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
 inputModels.add(zReorderTasksInput, { id: 'ReorderTasksInput' });
 inputModels.add(zBulkTaskInput, { id: 'BulkTaskInput' });
+inputModels.add(zCreateTaskCommentInput, { id: 'CreateTaskCommentInput' });
+inputModels.add(zUpdateTaskCommentInput, { id: 'UpdateTaskCommentInput' });
 inputModels.add(zAddDependencyInput, { id: 'AddDependencyInput' });
 inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });

@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { GoogleModule } from '../google';
 import { OPENAPI_ONLY } from '../openapi/mode';
 import { ProjectsModule } from '../projects';
+import { TaskActivityModule } from '../task-activity';
 import { TasksModule } from '../tasks';
 import { CalendarCleanup } from './calendar-cleanup';
 import { CalendarSyncProcessor } from './calendar-sync.processor';
@@ -25,6 +26,7 @@ import { TimeBlocksService } from './time-blocks.service';
     GoogleModule,
     TasksModule,
     ProjectsModule,
+    TaskActivityModule,
     ...(OPENAPI_ONLY ? [] : [BullModule.registerQueue({ name: CALENDAR_SYNC_QUEUE })]),
   ],
   controllers: [GoogleCalendarController, TasksTimeBlocksController],

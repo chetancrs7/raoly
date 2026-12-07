@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { ProjectsModule } from '../projects';
+import { TaskActivityModule } from '../task-activity';
 import { TaskDependenciesController } from './task-dependencies.controller';
 import { TaskDependenciesRepository } from './task-dependencies.repository';
 import { TaskDependenciesService } from './task-dependencies.service';
@@ -10,7 +11,9 @@ import { TasksRepository } from './tasks.repository';
 import { TasksService } from './tasks.service';
 
 @Module({
-  imports: [ProjectsModule], // TasksService checks project ownership via ProjectsService
+  // TasksService checks project ownership via ProjectsService and records
+  // what changed to the task's timeline.
+  imports: [ProjectsModule, TaskActivityModule],
   controllers: [TasksController, TaskDependenciesController],
   providers: [
     TasksService,
