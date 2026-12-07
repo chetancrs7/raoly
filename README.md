@@ -169,6 +169,7 @@ with `details.parentTaskId`.
 | POST   | `/tasks/:id/complete`       | status → `done`, `completedAt` → now; idempotent                 |
 | POST   | `/tasks/:id/reopen`         | `done`/`cancelled` → `todo`, `completedAt` → null; idempotent    |
 | DELETE | `/tasks/:id`                | Hard delete (`204`); subtasks cascade, time entries are unlinked |
+| POST   | `/tasks/bulk`               | One op on up to 100 tasks; see [Bulk actions](#bulk-actions)     |
 
 List query params: `page`, `pageSize`, `projectId`, `parentTaskId`, `status`,
 `priority`, `search` (title substring), `tags` (any of; repeat the param:
@@ -581,6 +582,51 @@ rail.
 
 **Not included:** the Time page, result caching, `?_view=` links, icons, reordering, sharing,
 copying views, default views, "modified from" tracking.
+
+### Bulk actions
+
+Act on many tasks at once from `/tasks`, in the list or on the board.
+
+- **Selecting:** **Select** in the header turns on a square checkbox on each row and card,
+  beside the round "done" one. The header then shows **Select all (N)** (what the view shows),
+  **Clear (N)** and **Cancel**.
+  - The selection belongs to the current filters: changing a filter or the search clears it.
+  - Selected rows are tinted and selected cards get a lilac border.
+  - Project and task pages have no selection.
+- **The bar:** with anything selected, a floating bar shows "N selected · Complete · Reopen ·
+  More · Delete · ✕". It sits where the running-timer pill does, or just above it while a timer
+  runs. On phones the buttons are icons only.
+- **Actions** (one request each; afterwards selection mode ends):
+
+  | Action           | What happens                                                                                                                                                                                                          |
+  | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | **Complete**     | `done`, `completedAt` now. Tasks already done are left alone and keep their original `completedAt`                                                                                                                    |
+  | **Reopen**       | Done or cancelled → `todo`, `completedAt` null; open tasks are left alone                                                                                                                                             |
+  | **Set priority** | (More) one priority for all                                                                                                                                                                                           |
+  | **Add tags**     | (More) comma-separated, up to 10; added to each task's tags, nothing removed. A task that would pass 20 tags fails                                                                                                    |
+  | **Move**         | (More) to another project, in one transaction: subtasks come along, linked time entries follow, and dependencies that would now join two projects are removed (the dialog says so). A subtask picked on its own fails |
+  | **Delete**       | Permanent, after a confirmation. Subtasks are deleted too; tracked time is kept, unlinked                                                                                                                             |
+
+- **The toast** counts what worked: "3 tasks completed", or "2 completed · 1 failed" with the
+  reasons. When something failed, selection mode stays on with nothing selected.
+- **API:** `POST /tasks/bulk` with one op per call. The body depends on the op:
+  - `{ op: 'complete' | 'reopen' | 'delete', ids }`
+  - `{ op: 'move', ids, projectId }`
+  - `{ op: 'set-priority', ids, priority }`
+  - `{ op: 'add-tags', ids, tags }`
+
+  Unknown or extra keys, no ids, repeated ids or more than 100 are a `400`; a move to another
+  user's project is a `404`. The response is `200 { op, succeeded, failed: [{ id, message }],
+total }`: other users' ids fail as "Task not found or not yours", and tasks already in the
+  asked-for state count as succeeded.
+
+- **Side effects:**
+  - Changed tasks are pushed to Google Tasks as on any save. A moved task gets a new copy in
+    its new project's list; the old copy stays, since nothing is deleted on Google's side.
+  - A timer running on a task that moved logs its time to the task's new project.
+
+**Not included:** shift-click ranges, selecting across filters or more than the view shows,
+editing several fields in one call, undo, optimistic updates, and audit/activity entries.
 
 ## Time tracking UI
 

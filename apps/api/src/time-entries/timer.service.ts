@@ -73,12 +73,14 @@ export class TimerService {
 
     try {
       const endedAt = resolveEnd(timer, input.endedAt);
+      const task = await this.taskStillExists(userId, timer.taskId);
       return await this.entries.create(userId, {
         mode: timer.mode,
-        projectId: timer.projectId,
-        // The task may have been deleted while the timer ran: keep the time,
-        // log it to the project.
-        taskId: (await this.taskStillExists(userId, timer.taskId)) ?? undefined,
+        // The task may have moved to another project while the timer ran
+        // (bulk move): log the time where the task is now.
+        projectId: task?.projectId ?? timer.projectId,
+        // Or been deleted: keep the time, log it to the project.
+        taskId: task?.id,
         description: timer.description ?? undefined,
         startedAt: timer.startedAt,
         endedAt,
@@ -90,11 +92,13 @@ export class TimerService {
     }
   }
 
-  private async taskStillExists(userId: string, taskId: string | null): Promise<string | null> {
+  private async taskStillExists(
+    userId: string,
+    taskId: string | null,
+  ): Promise<{ id: string; projectId: string } | null> {
     if (!taskId) return null;
     try {
-      await this.tasks.get(userId, taskId);
-      return taskId;
+      return await this.tasks.get(userId, taskId);
     } catch (err) {
       if (err instanceof NotFoundException) return null;
       throw err;

@@ -14,6 +14,7 @@ import { TaskActionsMenu } from './task-actions-menu';
 import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, StatusChip, TagChips } from './task-chips';
 import { BlockedLock } from './task-dependencies';
+import { TaskSelectCheckbox, useIsTaskSelected } from './task-selection';
 
 /**
  * One Google Tasks–style row (Tasks.html / Project.html): round checkbox,
@@ -116,16 +117,19 @@ function RowBody({
   const showStatus =
     task.status === 'in_progress' || task.status === 'blocked' || task.status === 'cancelled';
   const showPriority = task.priority === 'high' || task.priority === 'urgent';
+  const selected = useIsTaskSelected(task.id);
 
   return (
     <div
       className={cn(
         'group flex gap-3.5 pr-3 transition-colors duration-160 hover:bg-white/[0.02] sm:pr-4',
+        selected && 'bg-lilac-tint/40 hover:bg-lilac-tint/50',
         compact ? 'items-center' : 'items-start',
         ROW_PADDING[density],
         indent ? 'pl-14' : 'pl-5',
       )}
     >
+      <TaskSelectCheckbox task={task} className={compact ? '' : 'mt-0.5'} />
       <TaskCheckbox
         task={task}
         size={indent || compact ? 'sm' : 'md'}

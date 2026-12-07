@@ -1,6 +1,8 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   ApiError,
+  BulkTaskInput,
+  BulkTaskResult,
   CreateTaskInput,
   ReorderTasksInput,
   ReorderTasksResult,
@@ -110,6 +112,19 @@ export class TasksService {
 
   async delete(userId: string, taskId: string): Promise<void> {
     if (!(await this.repo.delete(userId, taskId))) throw notFound();
+  }
+
+  /**
+   * One operation on many tasks, reported per task: ids that aren't yours
+   * fail, the rest succeed (already-done tasks count as completed). A move's
+   * target project must be yours (404 otherwise, before anything changes).
+   * Tasks actually written are announced like single saves.
+   */
+  async bulk(userId: string, input: BulkTaskInput): Promise<BulkTaskResult> {
+    if (input.op === 'move') await this.projects.get(userId, input.projectId);
+    const { succeeded, failed, changed } = await this.repo.bulkUpdate(userId, input);
+    for (const taskId of changed) this.events.saved({ userId, taskId });
+    return { op: input.op, succeeded, failed, total: input.ids.length };
   }
 
   /** Tells mirrors (Google Tasks) about a change; unchanged no-ops don't count. */

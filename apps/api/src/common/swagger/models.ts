@@ -8,6 +8,8 @@ import {
   zAuditLogPage,
   zBlockTimeInput,
   zBlockTimeResult,
+  zBulkTaskInput,
+  zBulkTaskResult,
   zCalendarAttendee,
   zCalendarEvent,
   zCalendarEventList,
@@ -182,6 +184,7 @@ responseModels.add(zProjectHealthWithHistory, { id: 'ProjectHealthWithHistory' }
 responseModels.add(zProjectHealthSummaryItem, { id: 'ProjectHealthSummaryItem' });
 responseModels.add(zProjectHealthSummary, { id: 'ProjectHealthSummary' });
 responseModels.add(zReorderTasksResult, { id: 'ReorderTasksResult' });
+responseModels.add(zBulkTaskResult, { id: 'BulkTaskResult' });
 responseModels.add(zTaskDepSummary, { id: 'TaskDepSummary' });
 responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' });
 responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
@@ -219,6 +222,7 @@ inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
 inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
 inputModels.add(zReorderTasksInput, { id: 'ReorderTasksInput' });
+inputModels.add(zBulkTaskInput, { id: 'BulkTaskInput' });
 inputModels.add(zAddDependencyInput, { id: 'AddDependencyInput' });
 inputModels.add(zRagSearchQuery, { id: 'RagSearchQuery' });
 inputModels.add(zRagReindexInput, { id: 'RagReindexInput' });

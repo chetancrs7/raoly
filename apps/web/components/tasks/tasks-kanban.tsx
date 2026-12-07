@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { TaskCheckbox } from './task-checkbox';
 import { DuePill, PriorityChip, TagChips } from './task-chips';
 import { BlockedLock } from './task-dependencies';
+import { TaskSelectCheckbox, useIsTaskSelected } from './task-selection';
 import { StaleDataBanner, TasksEmptyState, TasksErrorState } from './tasks-states';
 import { useFilteredTasks, useTaskFilters } from './use-task-filters';
 import { useMoveTask, useReorderColumn } from './use-task-mutations';
@@ -308,15 +309,18 @@ function CardBody({
   const done = task.status === 'done';
   // Waiting on open tasks: dimmed, but still readable, draggable and completable.
   const blocked = task.blockedByCount > 0 && !overlay;
+  const selected = useIsTaskSelected(task.id) && !overlay;
   return (
     <div
       className={cn(
         'flex flex-col gap-2.5 rounded-inner border border-border bg-raised p-3.5 transition-[border-color,opacity] duration-160 hover:border-border-strong',
         blocked && 'opacity-65 focus-within:opacity-100 hover:opacity-100',
         overlay && 'rotate-2 border-border-strong shadow-2xl',
+        selected && 'border-lilac opacity-100 hover:border-lilac',
       )}
     >
       <div className="flex items-start gap-3">
+        {!overlay && <TaskSelectCheckbox task={task} className="mt-0.5" />}
         <TaskCheckbox task={task} size="sm" className="mt-0.5" />
         <Link
           href={`/tasks/${task.id}`}
