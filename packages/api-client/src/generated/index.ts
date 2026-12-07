@@ -10,6 +10,7 @@ export * from './meeting-prep/meeting-prep';
 export * from './project-health/project-health';
 export * from './projects/projects';
 export * from './saved-views/saved-views';
+export * from './task-comments/task-comments';
 export * from './tasks/tasks';
 export * from './time-entries/time-entries';
 export * from './timers/timers';

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { ApiError, TaskDependenciesResponse } from '@pm/shared';
 
+import { TaskActivityService } from '../task-activity';
 import { TaskDependenciesRepository } from './task-dependencies.repository';
 import { TasksService } from './tasks.service';
 
@@ -19,6 +20,7 @@ export class TaskDependenciesService {
   constructor(
     private readonly repo: TaskDependenciesRepository,
     private readonly tasks: TasksService,
+    private readonly activity: TaskActivityService,
   ) {}
 
   /** 404 unless the task is the caller's. */
@@ -69,16 +71,30 @@ export class TaskDependenciesService {
     if (outcome === 'duplicate') {
       throw conflict('Dependency already exists', 'This task already blocks it');
     }
+    this.activity.record({
+      userId,
+      taskId,
+      kind: 'dependency_added',
+      payload: { dependsOnTaskId, dependsOnTitle: blocker.title },
+    });
   }
 
   /** 404 if the task isn't the caller's, or the link doesn't exist. */
   async removeDependency(userId: string, taskId: string, dependsOnTaskId: string): Promise<void> {
     await this.tasks.get(userId, taskId);
+    // The blocker's title now, before the link goes (it may be gone itself).
+    const blocker = await this.tasks.get(userId, dependsOnTaskId).catch(() => null);
     if (!(await this.repo.remove(taskId, dependsOnTaskId))) {
       throw new NotFoundException({
         error: { code: 'NOT_FOUND', message: 'Dependency not found' },
       } satisfies ApiError);
     }
+    this.activity.record({
+      userId,
+      taskId,
+      kind: 'dependency_removed',
+      payload: { dependsOnTaskId, dependsOnTitle: blocker?.title ?? null },
+    });
   }
 }
 

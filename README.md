@@ -159,17 +159,21 @@ caller owns. Subtasks go **two levels** deep (task → subtask); anything
 deeper, a parent in another project, or a missing parent is a `409 CONFLICT`
 with `details.parentTaskId`.
 
-| Method | Path                        | Purpose                                                          |
-| ------ | --------------------------- | ---------------------------------------------------------------- |
-| GET    | `/tasks`                    | List (paginated, filtered)                                       |
-| GET    | `/tasks/tree?projectId=...` | A project's top-level tasks, each with its `subtasks`            |
-| GET    | `/tasks/:id`                | Get one                                                          |
-| POST   | `/tasks`                    | Create (`201`)                                                   |
-| PATCH  | `/tasks/:id`                | Partial update (including status)                                |
-| POST   | `/tasks/:id/complete`       | status → `done`, `completedAt` → now; idempotent                 |
-| POST   | `/tasks/:id/reopen`         | `done`/`cancelled` → `todo`, `completedAt` → null; idempotent    |
-| DELETE | `/tasks/:id`                | Hard delete (`204`); subtasks cascade, time entries are unlinked |
-| POST   | `/tasks/bulk`               | One op on up to 100 tasks; see [Bulk actions](#bulk-actions)     |
+| Method | Path                             | Purpose                                                                                  |
+| ------ | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/tasks`                         | List (paginated, filtered)                                                               |
+| GET    | `/tasks/tree?projectId=...`      | A project's top-level tasks, each with its `subtasks`                                    |
+| GET    | `/tasks/:id`                     | Get one                                                                                  |
+| POST   | `/tasks`                         | Create (`201`)                                                                           |
+| PATCH  | `/tasks/:id`                     | Partial update (including status)                                                        |
+| POST   | `/tasks/:id/complete`            | status → `done`, `completedAt` → now; idempotent                                         |
+| POST   | `/tasks/:id/reopen`              | `done`/`cancelled` → `todo`, `completedAt` → null; idempotent                            |
+| DELETE | `/tasks/:id`                     | Hard delete (`204`); subtasks cascade, time entries are unlinked                         |
+| POST   | `/tasks/bulk`                    | One op on up to 100 tasks; see [Bulk actions](#bulk-actions)                             |
+| GET    | `/tasks/:id/timeline`            | Comments and activity, newest first; see [Comments and activity](#comments-and-activity) |
+| POST   | `/tasks/:id/comments`            | Add a comment (`201`)                                                                    |
+| PATCH  | `/tasks/:id/comments/:commentId` | Edit your comment                                                                        |
+| DELETE | `/tasks/:id/comments/:commentId` | Delete your comment (`204`)                                                              |
 
 List query params: `page`, `pageSize`, `projectId`, `parentTaskId`, `status`,
 `priority`, `search` (title substring), `tags` (any of; repeat the param:
@@ -626,7 +630,56 @@ total }`: other users' ids fail as "Task not found or not yours", and tasks alre
   - A timer running on a task that moved logs its time to the task's new project.
 
 **Not included:** shift-click ranges, selecting across filters or more than the view shows,
-editing several fields in one call, undo, optimistic updates, and audit/activity entries.
+editing several fields in one call, undo, optimistic updates, and audit log entries (each
+changed task's [timeline](#comments-and-activity) does record the change).
+
+### Comments and activity
+
+Each task page ends with an **Activity** card: a comment box, then comments and changes to the
+task together, newest first.
+
+- **Comments:** type in the box and press **Comment** or **Cmd/Ctrl+Enter**. Your comments show
+  edit and delete buttons on hover (always on touch screens). Editing happens in place (Escape
+  cancels), and an edited comment says "(edited)". Delete has no confirmation.
+- **Formatting (Markdown-lite):** `**bold**`, `*italic*`, `` `code` ``, `[text](https://…)`,
+  bare `https://` links, and `- ` or `1. ` lists. It's rendered as React elements, never as
+  HTML, so a comment can't inject markup; links that aren't `http`/`https` stay plain text and
+  open in a new tab. Up to 10,000 characters.
+- **Activity** is recorded by the API after each change, from every path that makes it (the task
+  dialog, the board, bulk actions, dependencies, time blocks):
+
+  | Kind                                      | Recorded when                                                   |
+  | ----------------------------------------- | --------------------------------------------------------------- |
+  | `created`                                 | The task is created                                             |
+  | `title_changed`, `description_changed`    | An edit changes them (values compared, not what was sent)       |
+  | `status_changed`, `completed`, `reopened` | Status moves: to done is "completed", done → open is "reopened" |
+  | `priority_changed`, `due_changed`         | An edit or bulk set-priority changes them                       |
+  | `tags_changed`                            | Tags are edited or bulk-added (with what was added and removed) |
+  | `project_changed`                         | A bulk move (each subtask that came along gets one too)         |
+  | `dependency_added`, `dependency_removed`  | "Blocked by" links change, including ones a move removed        |
+  | `blocked_time`, `unblocked_time`          | A time block is made, moved or resized, or removed              |
+
+  Each entry keeps what it needs to read as it did then (status and priority labels, project
+  names, the blocker's title, the block's times), so renaming or deleting those later doesn't
+  change history. Recording is fire-and-forget: if it fails the change still succeeds, and a
+  warning is logged.
+
+- **Paging:** 20 at a time, with **Load older**. For each page the API reads up to a page of
+  each kind, merges them by time and returns one page. The cursor is opaque (time and id, to the
+  millisecond), so items with the same time are neither skipped nor repeated.
+- **API:**
+  - `GET /tasks/:id/timeline?before=<cursor>&limit=1–50` (default 20) →
+    `{ items: [{ kind: 'comment', comment } | { kind: 'activity', activity }], nextCursor }`;
+    `nextCursor` is null on the last page.
+  - `POST /tasks/:id/comments { body }` → `201` with the comment. `PATCH` the same
+    `{ body }` at `/tasks/:id/comments/:commentId`; `DELETE` it for a `204`.
+  - The body is trimmed, 1–10,000 characters; extra keys are a `400`. A task or comment that
+    isn't yours is a `404`.
+- **Data:** `task_comments` and `task_activity` (migration `0017`), both deleted with their
+  task.
+
+**Not included:** real-time updates, @-mentions, reactions, threads, unread markers, attachments
+on comments, and audit log entries for comments.
 
 ## Time tracking UI
 

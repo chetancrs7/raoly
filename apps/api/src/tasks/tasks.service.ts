@@ -15,6 +15,14 @@ import type {
 } from '@pm/shared';
 
 import { ProjectsService } from '../projects';
+import {
+  type ActivityChange,
+  diffTask,
+  priorityChange,
+  statusChange,
+  tagsChange,
+  TaskActivityService,
+} from '../task-activity';
 import { TaskEvents } from './task-events';
 import { type CompletedAtChange, TasksRepository } from './tasks.repository';
 
@@ -24,6 +32,7 @@ export class TasksService {
     private readonly repo: TasksRepository,
     private readonly projects: ProjectsService,
     private readonly events: TaskEvents,
+    private readonly activity: TaskActivityService,
   ) {}
 
   async list(
@@ -71,26 +80,34 @@ export class TasksService {
       }
     }
 
-    return this.saved(userId, await this.repo.create(userId, input));
+    const task = await this.repo.create(userId, input);
+    this.record(userId, task.id, [{ kind: 'created' }]);
+    return this.saved(userId, task);
   }
 
   async update(userId: string, taskId: string, input: UpdateTaskInput): Promise<Task> {
     const { completedAt: requested, ...fields } = input;
+    const before = await this.get(userId, taskId);
     const completedAt = await this.resolveCompletedAt(userId, taskId, input.status, requested);
     const task = orNotFound(await this.repo.update(userId, taskId, { ...fields, completedAt }));
+    this.record(userId, taskId, diffTask(before, task));
     return this.saved(userId, task);
   }
 
   /** Idempotent: completing a done task returns it unchanged. */
   async complete(userId: string, taskId: string): Promise<Task> {
     const task = await this.repo.complete(userId, taskId);
-    return task ? this.saved(userId, task) : this.get(userId, taskId);
+    if (!task) return this.get(userId, taskId);
+    this.record(userId, taskId, [{ kind: 'completed' }]);
+    return this.saved(userId, task);
   }
 
   /** Idempotent: reopening an open task returns it unchanged. */
   async reopen(userId: string, taskId: string): Promise<Task> {
     const task = await this.repo.reopen(userId, taskId);
-    return task ? this.saved(userId, task) : this.get(userId, taskId);
+    if (!task) return this.get(userId, taskId);
+    this.record(userId, taskId, [{ kind: 'reopened' }]);
+    return this.saved(userId, task);
   }
 
   /**
@@ -106,7 +123,10 @@ export class TasksService {
       input.status,
       input.orderedIds,
     );
-    for (const taskId of statusChanged) this.events.saved({ userId, taskId });
+    for (const { id, from } of statusChanged) {
+      this.record(userId, id, [statusChange(from, input.status)]);
+      this.events.saved({ userId, taskId: id });
+    }
     return { updated };
   }
 
@@ -121,10 +141,70 @@ export class TasksService {
    * Tasks actually written are announced like single saves.
    */
   async bulk(userId: string, input: BulkTaskInput): Promise<BulkTaskResult> {
-    if (input.op === 'move') await this.projects.get(userId, input.projectId);
-    const { succeeded, failed, changed } = await this.repo.bulkUpdate(userId, input);
-    for (const taskId of changed) this.events.saved({ userId, taskId });
+    const target = input.op === 'move' ? await this.projects.get(userId, input.projectId) : null;
+    const { succeeded, failed, changed, removedDependencies } = await this.repo.bulkUpdate(
+      userId,
+      input,
+    );
+    // Project names as they are now, for "Moved from A to B".
+    const projectNames = new Map<string, string | null>();
+    if (target) {
+      const from = new Set(changed.map((c) => c.before.projectId));
+      for (const projectId of from) {
+        const project = await this.projects.get(userId, projectId).catch(() => null);
+        projectNames.set(projectId, project?.name ?? null);
+      }
+    }
+    for (const { id, before, tags } of changed) {
+      let change: ActivityChange | null = null;
+      switch (input.op) {
+        case 'complete':
+          change = { kind: 'completed' };
+          break;
+        case 'reopen':
+          change = statusChange(before.status, 'todo');
+          break;
+        case 'set-priority':
+          change = priorityChange(before.priority, input.priority);
+          break;
+        case 'add-tags':
+          change = tagsChange(before.tags, tags ?? before.tags);
+          break;
+        case 'move':
+          if (target && before.projectId !== target.id) {
+            change = {
+              kind: 'project_changed',
+              payload: {
+                from: before.projectId,
+                to: target.id,
+                fromLabel: projectNames.get(before.projectId) ?? null,
+                toLabel: target.name,
+              },
+            };
+          }
+          break;
+        case 'delete':
+          break;
+      }
+      this.record(userId, id, [change]);
+      this.events.saved({ userId, taskId: id });
+    }
+    for (const dep of removedDependencies) {
+      this.record(userId, dep.taskId, [
+        {
+          kind: 'dependency_removed',
+          payload: { dependsOnTaskId: dep.dependsOnTaskId, dependsOnTitle: dep.dependsOnTitle },
+        },
+      ]);
+    }
     return { op: input.op, succeeded, failed, total: input.ids.length };
+  }
+
+  /** Adds what changed to the task's timeline (fire and forget). */
+  private record(userId: string, taskId: string, changes: (ActivityChange | null)[]): void {
+    for (const c of changes) {
+      if (c) this.activity.record({ userId, taskId, kind: c.kind, payload: c.payload });
+    }
   }
 
   /** Tells mirrors (Google Tasks) about a change; unchanged no-ops don't count. */

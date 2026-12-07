@@ -20,6 +20,8 @@ import { ProjectHealthModule } from './project-health';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
 import { SavedViewsModule } from './saved-views';
+import { TaskActivityModule } from './task-activity';
+import { TaskCommentsModule } from './task-comments';
 import { TasksModule } from './tasks';
 import { TimeEntriesModule } from './time-entries';
 import { TimeZoneModule } from './time-zone';
@@ -41,6 +43,8 @@ import { WeeklyDigestModule } from './weekly-digest';
     AuthModule,
     ProjectsModule,
     TasksModule,
+    TaskActivityModule,
+    TaskCommentsModule,
     TimeEntriesModule,
     AuditLogModule,
     GoogleModule,

@@ -20,6 +20,7 @@ import { env } from '../env';
 import { GoogleApiService } from '../google';
 import { googleErrorMessage, googleStatus } from '../google/google-errors';
 import { ProjectsService } from '../projects';
+import { TaskActivityService } from '../task-activity';
 import { TasksService } from '../tasks';
 import { TIME_BLOCK_MARK, TIME_BLOCK_TASK, toRow, upsertEvents } from './calendar-sync.service';
 import { GoogleCalendarClient, type GoogleEvent } from './google-calendar.client';
@@ -53,6 +54,7 @@ export class TimeBlocksService {
     private readonly client: GoogleCalendarClient,
     private readonly tasks: TasksService,
     private readonly projects: ProjectsService,
+    private readonly activity: TaskActivityService,
   ) {}
 
   async block(userId: string, taskId: string, input: BlockTimeInput): Promise<BlockTimeResult> {
@@ -79,6 +81,7 @@ export class TimeBlocksService {
     }
 
     await this.mirror(userId, created);
+    this.recordBlock(userId, task.id, startAt, endAt, false);
     return result(task.id, eventId, startAt, endAt, created);
   }
 
@@ -143,7 +146,22 @@ export class TimeBlocksService {
 
     if (eventId !== oldId) await this.forget(userId, oldId);
     await this.mirror(userId, event);
+    this.recordBlock(userId, task.id, startAt, endAt, true);
     return result(task.id, eventId, startAt, endAt, event);
+  }
+
+  private recordBlock(userId: string, taskId: string, startAt: Date, endAt: Date, moved: boolean) {
+    this.activity.record({
+      userId,
+      taskId,
+      kind: 'blocked_time',
+      payload: {
+        startAt: startAt.toISOString(),
+        endAt: endAt.toISOString(),
+        durationMinutes: Math.round((endAt.getTime() - startAt.getTime()) / 60_000),
+        ...(moved ? { moved: true } : {}),
+      },
+    });
   }
 
   /**
@@ -175,6 +193,7 @@ export class TimeBlocksService {
       .set({ googleCalendarEventId: null, timeBlockStartsAt: null, timeBlockEndsAt: null })
       .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)));
     await this.forget(userId, eventId);
+    this.activity.record({ userId, taskId: task.id, kind: 'unblocked_time' });
   }
 
   /** Creates the block's event on the primary calendar. */
