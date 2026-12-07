@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { DriveFilesCard } from '@/components/drive/drive-files-card';
 import { TaskGoogleTasksStatus } from '@/components/google-tasks/google-tasks-indicators';
 import { formatBudget } from '@/components/projects/project-dot';
+import { TaskTimeline } from '@/components/task-timeline/task-timeline';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -165,6 +166,7 @@ function TaskView({ task }: { task: Task }) {
             <Checklist task={task} />
           )}
           <DriveFilesCard parent="task" id={task.id} />
+          <TaskTimeline taskId={task.id} />
         </div>
         <DetailsPanel task={task} project={project.data} />
       </div>
