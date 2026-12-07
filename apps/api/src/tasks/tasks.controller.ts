@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type BulkTaskInput,
+  type BulkTaskResult,
   type CreateTaskInput,
   type ReorderTasksInput,
   type ReorderTasksResult,
@@ -8,6 +10,8 @@ import {
   type TaskList,
   type TaskTree,
   type UpdateTaskInput,
+  zBulkTaskInput,
+  zBulkTaskResult,
   zCreateTaskInput,
   zId,
   zPaginationQuery,
@@ -131,6 +135,26 @@ export class TasksController {
     @Body(zodBody(zReorderTasksInput)) input: ReorderTasksInput,
   ): Promise<ReorderTasksResult> {
     return this.service.reorder(userId, input);
+  }
+
+  /**
+   * One operation on up to 100 tasks, with a result per task. Declared
+   * before the `:id` routes so /tasks/bulk is not read as a task id.
+   */
+  @Post('bulk')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'bulkUpdateTasks',
+    summary: 'Bulk task operation (complete/reopen/delete/move/set-priority/add-tags)',
+  })
+  @ApiZodBody(zBulkTaskInput)
+  @ApiZodResponse({ status: 200, description: 'Per-task result', schema: zBulkTaskResult })
+  @ApiErrorResponses(400, 404)
+  bulk(
+    @CurrentUser('id') userId: string,
+    @Body(zodBody(zBulkTaskInput)) input: BulkTaskInput,
+  ): Promise<BulkTaskResult> {
+    return this.service.bulk(userId, input);
   }
 
   @Patch(':id')

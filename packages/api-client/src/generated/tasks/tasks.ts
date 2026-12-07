@@ -26,6 +26,8 @@ import type {
   ApiError,
   BlockTimeInput,
   BlockTimeResult,
+  BulkTaskInput,
+  BulkTaskResult,
   CreateTaskInput,
   GetTasksTreeParams,
   ListTasksParams,
@@ -774,6 +776,87 @@ export const useReorderTasks = <TError = ApiError, TContext = unknown>(
   TContext
 > => {
   return useMutation(getReorderTasksMutationOptions(options), queryClient);
+};
+export const getBulkUpdateTasksUrl = () => {
+  return `/tasks/bulk`;
+};
+
+/**
+ * @summary Bulk task operation (complete/reopen/delete/move/set-priority/add-tags)
+ */
+export const bulkUpdateTasks = async (
+  bulkTaskInput: BulkTaskInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BulkTaskResult> => {
+  return customFetch<BulkTaskResult>(getBulkUpdateTasksUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bulkTaskInput),
+  });
+};
+
+export const getBulkUpdateTasksMutationKey = () => ['bulkUpdateTasks'] as const;
+
+export const getBulkUpdateTasksMutationOptions = <TError = ApiError, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkUpdateTasks>>,
+    TError,
+    BulkUpdateTasksMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkUpdateTasks>>,
+  TError,
+  BulkUpdateTasksMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkUpdateTasksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkUpdateTasks>>,
+    BulkUpdateTasksMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkUpdateTasks(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkUpdateTasksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkUpdateTasks>>
+>;
+export type BulkUpdateTasksMutationBody = BulkTaskInput;
+export type BulkUpdateTasksMutationError = ApiError;
+export type BulkUpdateTasksMutationVariables = { data: BulkTaskInput };
+
+/** @summary Bulk task operation (complete/reopen/delete/move/set-priority/add-tags) */
+export const useBulkUpdateTasks = <TError = ApiError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkUpdateTasks>>,
+      TError,
+      BulkUpdateTasksMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkUpdateTasks>>,
+  TError,
+  BulkUpdateTasksMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkUpdateTasksMutationOptions(options), queryClient);
 };
 export const getCompleteTaskUrl = (id: string) => {
   return `/tasks/${id}/complete`;

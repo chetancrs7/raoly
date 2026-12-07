@@ -14,11 +14,21 @@ import {
   lt,
   ne,
   notInArray,
+  or,
   type SQL,
   sql,
+  taskDependencies,
   tasks,
+  timeEntries,
 } from '@pm/db';
-import type { CreateTaskInput, Task, TaskFilter, TaskStatus, UpdateTaskInput } from '@pm/shared';
+import type {
+  BulkTaskInput,
+  CreateTaskInput,
+  Task,
+  TaskFilter,
+  TaskStatus,
+  UpdateTaskInput,
+} from '@pm/shared';
 
 import { escapeLike } from '../common/db/escape-like';
 import { TaskDependenciesRepository } from './task-dependencies.repository';
@@ -346,6 +356,221 @@ export class TasksRepository {
       return { updated: ordered.length, statusChanged };
     });
   }
+
+  /**
+   * One bulk operation, in one transaction with the selected rows locked.
+   * Ids that aren't the caller's fail (as if missing); the rest succeed,
+   * including ones already in the asked-for state, which aren't written:
+   * completing a done task keeps its original `completedAt`. `changed` lists
+   * the tasks actually written, for the Google Tasks mirror.
+   */
+  async bulkUpdate(userId: string, input: BulkTaskInput): Promise<BulkOutcome> {
+    return db.transaction(async (tx) => {
+      const owned = await tx
+        .select({
+          id: tasks.id,
+          projectId: tasks.projectId,
+          parentTaskId: tasks.parentTaskId,
+          status: tasks.status,
+          priority: tasks.priority,
+          tags: tasks.tags,
+        })
+        .from(tasks)
+        .where(and(eq(tasks.userId, userId), inArray(tasks.id, input.ids)))
+        .for('update');
+      const byId = new Map(owned.map((t) => [t.id, t]));
+      const outcome: BulkOutcome = {
+        succeeded: [],
+        failed: input.ids
+          .filter((id) => !byId.has(id))
+          .map((id) => ({ id, message: 'Task not found or not yours' })),
+        changed: [],
+      };
+      // In the order they were sent.
+      const mine = input.ids.flatMap((id) => byId.get(id) ?? []);
+      if (mine.length === 0) return outcome;
+      const now = new Date();
+
+      switch (input.op) {
+        case 'complete':
+        case 'reopen': {
+          const status: TaskStatus = input.op === 'complete' ? 'done' : 'todo';
+          for (const t of mine) {
+            outcome.succeeded.push(t.id);
+            const write = input.op === 'complete' ? t.status !== 'done' : isClosedStatus(t.status);
+            if (!write) continue;
+            // One row at a time, so each lands at the end of its new column in turn.
+            await tx
+              .update(tasks)
+              .set({
+                status,
+                completedAt: input.op === 'complete' ? now : null,
+                position: movedPosition(status),
+                updatedAt: now,
+              })
+              .where(eq(tasks.id, t.id));
+            outcome.changed.push(t.id);
+          }
+          return outcome;
+        }
+
+        case 'delete': {
+          // Subtasks cascade; time entries keep their time with taskId null;
+          // dependencies on these tasks go too (FK cascade).
+          await tx.delete(tasks).where(
+            and(
+              eq(tasks.userId, userId),
+              inArray(
+                tasks.id,
+                mine.map((t) => t.id),
+              ),
+            ),
+          );
+          outcome.succeeded.push(...mine.map((t) => t.id));
+          return outcome;
+        }
+
+        case 'set-priority': {
+          const ids = mine.map((t) => t.id);
+          const written = await tx
+            .update(tasks)
+            .set({ priority: input.priority, updatedAt: now })
+            .where(and(inArray(tasks.id, ids), ne(tasks.priority, input.priority)))
+            .returning({ id: tasks.id });
+          outcome.succeeded.push(...ids);
+          outcome.changed.push(...written.map((r) => r.id));
+          return outcome;
+        }
+
+        case 'add-tags': {
+          for (const t of mine) {
+            const before = t.tags ?? [];
+            const merged = [...new Set([...before, ...input.tags])];
+            if (merged.length > TASK_TAGS_MAX) {
+              outcome.failed.push({
+                id: t.id,
+                message: `A task can have at most ${String(TASK_TAGS_MAX)} tags`,
+              });
+              continue;
+            }
+            outcome.succeeded.push(t.id);
+            if (merged.length === before.length) continue; // had them all already
+            await tx.update(tasks).set({ tags: merged, updatedAt: now }).where(eq(tasks.id, t.id));
+            outcome.changed.push(t.id);
+          }
+          return outcome;
+        }
+
+        case 'move':
+          return this.bulkMove(tx, userId, input.projectId, mine, outcome, now);
+      }
+    });
+  }
+
+  /**
+   * Moves tasks to `projectId` (already checked to be the caller's). A task
+   * takes its subtasks along; a subtask on its own can't leave its parent's
+   * project. Linked time entries follow, each task goes to the end of its
+   * column there, and its Google Tasks link is dropped so the next push
+   * creates it in the new project's list. Dependencies that now join two
+   * projects are removed (they must stay within one); ones between tasks
+   * that ended up together are kept.
+   */
+  private async bulkMove(
+    tx: Tx,
+    userId: string,
+    projectId: string,
+    mine: BulkRow[],
+    outcome: BulkOutcome,
+    now: Date,
+  ): Promise<BulkOutcome> {
+    const selected = new Set(mine.map((t) => t.id));
+    const roots: BulkRow[] = [];
+    for (const t of mine) {
+      if (t.projectId === projectId) {
+        outcome.succeeded.push(t.id); // already there
+      } else if (t.parentTaskId && !selected.has(t.parentTaskId)) {
+        outcome.failed.push({
+          id: t.id,
+          message: 'A subtask moves with its parent: move the parent task instead',
+        });
+      } else {
+        outcome.succeeded.push(t.id);
+        if (!t.parentTaskId) roots.push(t);
+      }
+    }
+    if (roots.length === 0) return outcome;
+
+    // The roots and all their subtasks, selected or not.
+    const moving = await tx
+      .select({ id: tasks.id, status: tasks.status })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.userId, userId),
+          or(
+            inArray(
+              tasks.id,
+              roots.map((t) => t.id),
+            ),
+            inArray(
+              tasks.parentTaskId,
+              roots.map((t) => t.id),
+            ),
+          ),
+        ),
+      )
+      .for('update');
+    const ids = moving.map((t) => t.id);
+
+    for (const t of moving) {
+      await tx
+        .update(tasks)
+        .set({
+          projectId,
+          position: appendPosition(sql`${projectId}`, t.status),
+          googleTaskId: null,
+          updatedAt: now,
+        })
+        .where(eq(tasks.id, t.id));
+    }
+    await tx
+      .update(timeEntries)
+      .set({ projectId, updatedAt: now })
+      .where(and(eq(timeEntries.userId, userId), inArray(timeEntries.taskId, ids)));
+    await tx.delete(taskDependencies).where(
+      and(
+        or(inArray(taskDependencies.taskId, ids), inArray(taskDependencies.dependsOnTaskId, ids)),
+        sql`(select t.project_id from tasks t where t.id = ${taskDependencies.taskId})
+            <> (select t.project_id from tasks t where t.id = ${taskDependencies.dependsOnTaskId})`,
+      ),
+    );
+    outcome.changed.push(...ids);
+    return outcome;
+  }
+}
+
+/** A task cannot have more tags than this (zCreateTaskInput's limit). */
+const TASK_TAGS_MAX = 20;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+interface BulkRow {
+  id: string;
+  projectId: string;
+  parentTaskId: string | null;
+  status: TaskStatus;
+}
+
+export interface BulkOutcome {
+  succeeded: string[];
+  failed: { id: string; message: string }[];
+  /** Tasks written (moved ones include subtasks that came along). */
+  changed: string[];
+}
+
+function isClosedStatus(status: TaskStatus): boolean {
+  return CLOSED_STATUSES.includes(status);
 }
 
 /**
