@@ -1214,6 +1214,31 @@ blocks when a task is deleted or completed, a day view, dragging a block to anot
 (go to that week first), moving or resizing with the keyboard, undo, optimistic updates, and
 touch long-press (pointer events work with touch, without a special gesture).
 
+### Week view improvements
+
+- **All-day events are bars across their days.** Monday to Wednesday is one bar over three
+  columns, not three chips. Bars that share a day stack in lanes, longer ones on top. An event
+  running past the visible week is cut at that edge with a square end and a chevron (it doesn't
+  navigate). A bar opens the same details as any event. Google's all-day end date is exclusive,
+  so an event "ending" Thursday covers Wednesday last.
+- **Timed events past midnight are a block on each day, cut at midnight.** Mon 22:00 → Tue 02:00
+  shows as 22:00–24:00 on Monday and 00:00–02:00 on Tuesday. The cut ends are square, and a
+  piece that began the day before shows a ↳ mark; its details give the event's real times. A
+  time block that crosses midnight moves by its first piece and stretches by its last (only the
+  last has the resize edge). The grid still shows the whole day, scrolling, as in Views.html.
+- **Mini calendar** to the left of the week (week view, wide screens from `lg` up):
+  - its own ‹ › change only the month it shows, never the week;
+  - clicking a day shows that day's week (a day of the next or previous month also turns its
+    page);
+  - today is a filled circle and the viewed week a band across its seven days;
+  - **Today** at the bottom brings both back: this month there and this week in the view.
+  - The tray of unscheduled tasks stays below the week, as in the design.
+- The date logic is in `apps/web/lib/calendar-week-utils.ts`.
+
+**Not included:** dragging or resizing all-day events, creating events from the all-day row,
+week numbers or year navigation in the mini calendar, a mini calendar on narrow screens or in
+month and list views, and any API change.
+
 ## Meeting prep (v1)
 
 Your notes per meeting, and open tasks that look related (`apps/api/src/meeting-prep`). No AI,

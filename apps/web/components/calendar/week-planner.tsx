@@ -15,6 +15,7 @@ import { addMinutes, parseISO, startOfDay } from 'date-fns';
 import { useState } from 'react';
 
 import { BlockTimeDialog } from './block-time-dialog';
+import { MiniCalendar } from './mini-calendar';
 import { SlotTaskPicker } from './slot-task-picker';
 import { TASK_DRAG_PREFIX, UnscheduledTray, useUnscheduledTasks } from './unscheduled-tray';
 import { useBlockAccess, useMoveBlock } from './use-time-blocks';
@@ -24,14 +25,30 @@ import { BLOCK_DRAG_PREFIX, HOUR_PX, SLOT_DROP_PREFIX, WeekView } from './week-v
 const MOVE_SNAP_MINUTES = 15;
 
 /**
- * Views.html's week with the tray below it, in one DndContext:
+ * Views.html's week with the tray below it, in one DndContext, and a mini
+ * calendar to its left on wide screens (lg and up) for jumping to a week:
  * - drag a task from the tray onto a slot (or press its button) to open the
  *   block dialog, prefilled;
  * - drag a time block to move it, keeping its length;
  * - stretch a block by its bottom edge to change its length;
  * - click an empty slot to pick a task for it.
  */
-export function WeekPlanner({ days, events }: { days: Date[]; events: CalendarEvent[] }) {
+export function WeekPlanner({
+  days,
+  events,
+  today,
+  miniMonth,
+  onMiniMonthChange,
+  onPickDay,
+}: {
+  days: Date[];
+  events: CalendarEvent[];
+  today: Date;
+  miniMonth: Date;
+  onMiniMonthChange: (month: Date) => void;
+  /** Show the week containing this day. */
+  onPickDay: (day: Date) => void;
+}) {
   const { tasks } = useUnscheduledTasks();
   const access = useBlockAccess();
   const move = useMoveBlock();
@@ -92,18 +109,33 @@ export function WeekPlanner({ days, events }: { days: Date[]; events: CalendarEv
         setDragging(null);
       }}
     >
-      <WeekView
-        days={days}
-        events={events}
-        planning={{
-          canEdit: access === 'ready',
-          onSlotClick: setPickFor,
-          onResize: (event, minutes) =>
-            event.taskId
-              ? move.run(event.taskId, parseISO(event.startsAt), minutes, 'resized')
-              : Promise.resolve(false),
-        }}
-      />
+      <div className="flex items-start gap-5">
+        {days[0] && (
+          <div className="hidden shrink-0 border-r border-divider pr-5 lg:block">
+            <MiniCalendar
+              weekStart={days[0]}
+              today={today}
+              month={miniMonth}
+              onMonthChange={onMiniMonthChange}
+              onPickDay={onPickDay}
+            />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <WeekView
+            days={days}
+            events={events}
+            planning={{
+              canEdit: access === 'ready',
+              onSlotClick: setPickFor,
+              onResize: (event, minutes) =>
+                event.taskId
+                  ? move.run(event.taskId, parseISO(event.startsAt), minutes, 'resized')
+                  : Promise.resolve(false),
+            }}
+          />
+        </div>
+      </div>
       <UnscheduledTray
         onSchedule={(task) => {
           setTarget({ task });
