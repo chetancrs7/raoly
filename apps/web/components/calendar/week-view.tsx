@@ -3,11 +3,14 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { CalendarEvent } from '@pm/shared';
 import { addMinutes, format, isToday, parseISO, startOfDay } from 'date-fns';
+import { CornerLeftDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { eventsOn, layoutDay, type PlacedEvent, timeLabel } from '@/lib/calendar';
+import { layoutDay, type PlacedEvent, timeLabel } from '@/lib/calendar';
+import { timedSegment } from '@/lib/calendar-week-utils';
 import { cn } from '@/lib/utils';
 
+import { AllDayRow } from './all-day-row';
 import { EventBlock } from './event-block';
 import { EventResizeHandle } from './event-resize-handle';
 
@@ -33,8 +36,9 @@ export interface WeekPlanning {
 
 /**
  * Views.html week: a column per day with hour rows, Google events as blue
- * blocks (overlapping ones side by side), all-day events in a row above, and
- * a line at the current time. Opens scrolled to 08:00, or to now if later.
+ * blocks (overlapping ones side by side), all-day events as bars across their
+ * days in a row above, and a line at the current time. A timed event past
+ * midnight is a block on each day it touches, cut at midnight. Opens scrolled to 08:00, or to now if later.
  * With `planning`: 30-minute drop targets for the tray, time blocks you can
  * drag to move and stretch by their bottom edge, and empty slots to click.
  */
@@ -54,9 +58,6 @@ export function WeekView({
     const hour = Math.max(8, Math.min(new Date().getHours() - 1, 24 - VISIBLE_HOURS));
     scroller.current?.scrollTo({ top: hour * HOUR_PX });
   }, []);
-
-  const allDay = days.map((d) => eventsOn(events, d).filter((e) => e.isAllDay));
-  const hasAllDay = allDay.some((list) => list.length > 0);
 
   return (
     <div className="overflow-x-auto">
@@ -81,24 +82,7 @@ export function WeekView({
           ))}
         </div>
 
-        {/* All-day row */}
-        {hasAllDay && (
-          <div className="flex border-b border-divider">
-            <div className="w-12 shrink-0 py-1.5 text-[11px] text-ink-faint">All day</div>
-            {allDay.map((list, i) => (
-              <div
-                key={i}
-                className="flex min-w-0 flex-1 flex-col gap-1 border-l border-divider p-1"
-              >
-                {list.map((e) => (
-                  <EventBlock key={e.id} event={e} className="px-2 py-1">
-                    <div className="truncate text-xs font-medium">{e.summary}</div>
-                  </EventBlock>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        <AllDayRow days={days} events={events} />
 
         {/* Hours */}
         <div ref={scroller} className="overflow-y-auto" style={{ height: VISIBLE_HOURS * HOUR_PX }}>
@@ -194,10 +178,15 @@ function TimedEvent({
   planning: WeekPlanning | undefined;
 }) {
   const editable = Boolean(planning?.canEdit && p.event.taskId);
+  const segment = timedSegment(p.event, day);
+  // A block past midnight moves by its first piece and stretches by its last.
+  const movable = editable && !segment.continuesBefore;
+  const resizable = editable && !segment.continuesAfter;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: `${BLOCK_DRAG_PREFIX}${p.event.id}`,
+    // One draggable per event: the other pieces get ids of their own and never drag.
+    id: movable ? `${BLOCK_DRAG_PREFIX}${p.event.id}` : `piece:${p.event.id}:${day.toISOString()}`,
     data: { event: p.event },
-    disabled: !editable,
+    disabled: !movable,
   });
   const [preview, setPreview] = useState<number | null>(null);
   // Where the pointer went down, so a drag's trailing click doesn't open the popover.
@@ -205,7 +194,9 @@ function TimedEvent({
 
   const start = parseISO(p.event.startsAt);
   const duration = (parseISO(p.event.endsAt).getTime() - start.getTime()) / 60_000;
-  const heightPx = Math.max(18, (preview ?? p.height) * PX_PER_MINUTE - 4);
+  // While stretching, the preview is the whole length; this piece shows what falls on its day.
+  const shown = preview === null ? p.height : preview - segment.minutesBefore;
+  const heightPx = Math.max(18, shown * PX_PER_MINUTE - 4);
   // Two lines (title, then time or place) need about 36px.
   const short = heightPx < 36;
   const detail =
@@ -216,9 +207,9 @@ function TimedEvent({
   return (
     <EventBlock
       event={p.event}
-      triggerRef={editable ? setNodeRef : undefined}
+      triggerRef={movable ? setNodeRef : undefined}
       triggerProps={
-        editable
+        movable
           ? {
               ...attributes,
               ...listeners,
@@ -237,7 +228,10 @@ function TimedEvent({
       className={cn(
         'absolute px-2',
         short ? 'py-0.5' : 'py-1.5',
-        editable && 'cursor-grab touch-none active:cursor-grabbing',
+        movable && 'cursor-grab touch-none active:cursor-grabbing',
+        // Cut at midnight: square where it goes on, as in Google Calendar.
+        segment.continuesBefore && 'rounded-t-[3px]',
+        segment.continuesAfter && 'rounded-b-[3px]',
         isDragging && 'z-20 opacity-80 shadow-lg',
         preview !== null && 'z-10',
       )}
@@ -251,9 +245,18 @@ function TimedEvent({
           : undefined,
       }}
     >
-      <div className="truncate text-xs leading-tight font-medium">{p.event.summary}</div>
+      <div className="flex min-w-0 items-center gap-1 text-xs leading-tight font-medium">
+        {segment.continuesBefore && (
+          <CornerLeftDown
+            aria-label="Continued from the day before"
+            strokeWidth={1.8}
+            className="size-3 shrink-0 text-ink-muted"
+          />
+        )}
+        <span className="truncate">{p.event.summary}</span>
+      </div>
       {!short && <div className="truncate text-[11px] text-ink-muted">{detail}</div>}
-      {editable && planning && !isDragging && (
+      {resizable && planning && !isDragging && (
         <EventResizeHandle
           durationMinutes={duration}
           pxPerMinute={PX_PER_MINUTE}
