@@ -2,7 +2,7 @@
 
 import { useListCalendarEvents } from '@pm/api-client';
 import type { UserCalendar } from '@pm/shared';
-import { addMonths, addWeeks, format, formatDistanceToNow, parseISO } from 'date-fns';
+import { addMonths, addWeeks, format, formatDistanceToNow, parseISO, startOfWeek } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -24,10 +24,12 @@ import {
   parseDayParam,
   queryRange,
   visibleDays,
+  WEEK_STARTS_ON,
 } from '@/lib/calendar';
 import { useNow } from '@/lib/use-now';
 
 import { ListView } from './list-view';
+import { useMiniCalendarMonth } from './mini-calendar';
 import { MonthView } from './month-view';
 import {
   type CalendarAccess,
@@ -61,6 +63,10 @@ function CalendarScreen({ today }: { today: Date }) {
   const anchor = parseDayParam(sp.get('date'), today);
   const days = visibleDays(view, anchor);
   const range = queryRange(days);
+  // Kept here, not in the mini calendar: the week is replaced by a skeleton while it loads.
+  const [miniMonth, setMiniMonth] = useMiniCalendarMonth(
+    startOfWeek(anchor, { weekStartsOn: WEEK_STARTS_ON }),
+  );
 
   const access = useCalendarAccess();
   const { status, firstSync } = useCalendarStatus(access);
@@ -214,7 +220,16 @@ function CalendarScreen({ today }: { today: Date }) {
         {access === 'ready' && events.isPending ? (
           <Skeleton className="h-[480px] w-full rounded-[14px]" />
         ) : view === 'week' ? (
-          <WeekPlanner days={days} events={events.data ?? []} />
+          <WeekPlanner
+            days={days}
+            events={events.data ?? []}
+            today={today}
+            miniMonth={miniMonth}
+            onMiniMonthChange={setMiniMonth}
+            onPickDay={(day) => {
+              go({ date: day });
+            }}
+          />
         ) : view === 'month' ? (
           <MonthView days={days} month={anchor} events={events.data ?? []} />
         ) : (
