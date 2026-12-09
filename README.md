@@ -1786,6 +1786,38 @@ requests, browsing files, commit diffs and line counts, webhooks (polling only),
 several GitHub accounts, Actions status, GitHub Enterprise, the dashboard's 12-month heatmap
 (Branch 39), and OAuth.
 
+### Pull request details
+
+On a project's GitHub tab, a pull request's title opens its details in a dialog; the small
+arrow beside it still goes straight to GitHub. The dialog shows:
+
+- **Header:** title and number, Open / Draft / Merged / Closed, author, `head → base`,
+  labels in their GitHub colours, and **Open on GitHub**.
+- **Meta:** commits, files changed with `+additions −deletions`, when it was opened and
+  merged or closed.
+- **Reviews:** a summary (change requests first, then approvals, else "No reviews yet"), then
+  one row per reviewer. Each reviewer counts once, by their latest approval, change request or
+  dismissal; a comment afterwards doesn't undo an approval (as on GitHub).
+- **Description:** the PR body as plain text.
+- **Commits:** short sha, first line, author, date. Up to 100; past that it says how many of
+  how many and links to GitHub.
+- **Files changed:** a letter per file as in `git status` (A, M, D, R, C), renames as
+  `old → new`, `+/−` per file. The first 10, then **Show N more**. Up to 300; past that
+  it says so and links to GitHub.
+- **Linked tasks:** your tasks in any project whose title or description says `#<number>` or
+  `<owner>/<repo>#<number>`, open ones first (20 at most), with project, priority and status.
+  `#12` doesn't match `#123` or another repo's `other/repo#12`. Click one to go to it.
+
+**API:** `GET /projects/:id/github/repos/:linkId/pulls/:number` (`linkId` is the repo link,
+now on each pull request in `GET /projects/:id/github` as `repoId`). Fetched from GitHub
+when asked, four calls in parallel (the PR, its commits, its files in pages of 100, its
+reviews) and never stored; the client keeps it for 30 seconds. `404` if the project isn't
+yours, the repo isn't linked to it, or GitHub has no such PR (or your token can't see it);
+`403` without GitHub; `429` / `502` as above.
+
+**Not included:** commenting, approving, merging or closing; diffs and file contents; CI checks;
+review comment threads; caching; auto-refresh; opening pull requests from `/github`.
+
 ## Project health score
 
 Every project gets a 0–100 health score from six components, each scored 0–1
