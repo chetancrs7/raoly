@@ -31,6 +31,7 @@ import type {
   LinkedRepo,
   LinkedRepoList,
   ProjectGithubView,
+  PullRequestDetail,
 } from '../model';
 
 import { customFetch } from '../../http-client';
@@ -1019,6 +1020,160 @@ export function useGetProjectGithub<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetProjectGithubQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetProjectPullRequestUrl = (id: string, linkId: string, number: number) => {
+  return `/projects/${id}/github/repos/${linkId}/pulls/${number}`;
+};
+
+/**
+ * @summary A pull request in full (from GitHub, now) and your tasks that mention it
+ */
+export const getProjectPullRequest = async (
+  id: string,
+  linkId: string,
+  number: number,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<PullRequestDetail> => {
+  return customFetch<PullRequestDetail>(getGetProjectPullRequestUrl(id, linkId, number), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetProjectPullRequestQueryKey = (id: string, linkId: string, number: number) => {
+  return [`/projects/${id}/github/repos/${linkId}/pulls/${number}`] as const;
+};
+
+export const getGetProjectPullRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProjectPullRequest>>,
+  TError = ApiError,
+>(
+  id: string,
+  linkId: string,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetProjectPullRequestQueryKey(id, linkId, number);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectPullRequest>>> = ({ signal }) =>
+    getProjectPullRequest(id, linkId, number, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      id !== null &&
+      id !== undefined &&
+      linkId !== null &&
+      linkId !== undefined &&
+      number !== null &&
+      number !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetProjectPullRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProjectPullRequest>>
+>;
+export type GetProjectPullRequestQueryError = ApiError;
+
+/** @summary A pull request in full (from GitHub, now) and your tasks that mention it */
+export function useGetProjectPullRequest<
+  TData = Awaited<ReturnType<typeof getProjectPullRequest>>,
+  TError = ApiError,
+>(
+  id: string,
+  linkId: string,
+  number: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectPullRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectPullRequest>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A pull request in full (from GitHub, now) and your tasks that mention it */
+export function useGetProjectPullRequest<
+  TData = Awaited<ReturnType<typeof getProjectPullRequest>>,
+  TError = ApiError,
+>(
+  id: string,
+  linkId: string,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProjectPullRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProjectPullRequest>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A pull request in full (from GitHub, now) and your tasks that mention it */
+export function useGetProjectPullRequest<
+  TData = Awaited<ReturnType<typeof getProjectPullRequest>>,
+  TError = ApiError,
+>(
+  id: string,
+  linkId: string,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary A pull request in full (from GitHub, now) and your tasks that mention it */
+export function useGetProjectPullRequest<
+  TData = Awaited<ReturnType<typeof getProjectPullRequest>>,
+  TError = ApiError,
+>(
+  id: string,
+  linkId: string,
+  number: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProjectPullRequest>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetProjectPullRequestQueryOptions(id, linkId, number, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

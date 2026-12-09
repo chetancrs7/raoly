@@ -23,4 +23,5 @@ export interface GithubPullRequest {
   /** @nullable */
   mergedAt: string | null;
   repoFullName: string;
+  repoId: string;
 }

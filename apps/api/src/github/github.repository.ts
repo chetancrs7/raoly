@@ -75,6 +75,7 @@ const toPull = (p: PullRow): GithubPullRequest => ({
   updatedAt: p.updatedAt.toISOString(),
   mergedAt: p.mergedAt?.toISOString() ?? null,
   repoFullName: p.repoFullName,
+  repoId: p.repoId,
 });
 
 /** project_repos, github_commits and github_pull_requests. Callers check the project is the user's. */

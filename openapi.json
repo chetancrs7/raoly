@@ -5307,6 +5307,116 @@
         ]
       }
     },
+    "/projects/{id}/github/repos/{linkId}/pulls/{number}": {
+      "get": {
+        "operationId": "getProjectPullRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pull request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullRequestDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (e.g. Google not connected, or a scope missing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service (Google, Gemini) failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A pull request in full (from GitHub, now) and your tasks that mention it",
+        "tags": [
+          "github"
+        ]
+      }
+    },
     "/projects/{id}/github/sync": {
       "post": {
         "operationId": "syncProjectGithub",
@@ -8077,6 +8187,10 @@
           },
           "repoFullName": {
             "type": "string"
+          },
+          "repoId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -8090,7 +8204,8 @@
           "createdAt",
           "updatedAt",
           "mergedAt",
-          "repoFullName"
+          "repoFullName",
+          "repoId"
         ],
         "additionalProperties": false
       },
@@ -8174,6 +8289,358 @@
           "pullRequests",
           "stats",
           "lastSyncedAt"
+        ],
+        "additionalProperties": false
+      },
+      "PullRequestDetail": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ]
+          },
+          "isDraft": {
+            "type": "boolean"
+          },
+          "authorLogin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "authorAvatarUrl": {
+            "nullable": true,
+            "type": "string",
+            "format": "uri"
+          },
+          "htmlUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "repoFullName": {
+            "type": "string"
+          },
+          "baseRef": {
+            "type": "string"
+          },
+          "headRef": {
+            "type": "string"
+          },
+          "additions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deletions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changedFiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commitCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "color"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mergedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sha": {
+                  "type": "string"
+                },
+                "shortSha": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "authorLogin": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "authorName": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "authorAvatarUrl": {
+                  "nullable": true,
+                  "type": "string",
+                  "format": "uri"
+                },
+                "committedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "sha",
+                "shortSha",
+                "message",
+                "authorLogin",
+                "authorName",
+                "authorAvatarUrl",
+                "committedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "commitsTruncated": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "filename": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "removed",
+                    "modified",
+                    "renamed",
+                    "copied",
+                    "changed",
+                    "unchanged"
+                  ]
+                },
+                "additions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deletions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "previousFilename": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "filename",
+                "status",
+                "additions",
+                "deletions",
+                "previousFilename"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "filesTruncated": {
+            "type": "boolean"
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "authorLogin": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "authorAvatarUrl": {
+                  "nullable": true,
+                  "type": "string",
+                  "format": "uri"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "APPROVED",
+                    "CHANGES_REQUESTED",
+                    "COMMENTED",
+                    "PENDING",
+                    "DISMISSED"
+                  ]
+                },
+                "body": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "submittedAt": {
+                  "nullable": true,
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "authorLogin",
+                "authorAvatarUrl",
+                "state",
+                "body",
+                "submittedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reviewSummary": {
+            "type": "object",
+            "properties": {
+              "approvals": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "changesRequested": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "comments": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "approvals",
+              "changesRequested",
+              "comments",
+              "pending"
+            ],
+            "additionalProperties": false
+          },
+          "linkedTasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "todo",
+                    "in_progress",
+                    "blocked",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                "priority": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "urgent"
+                  ]
+                },
+                "projectId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "projectName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "status",
+                "priority",
+                "projectId",
+                "projectName"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "body",
+          "state",
+          "isDraft",
+          "authorLogin",
+          "authorAvatarUrl",
+          "htmlUrl",
+          "repoFullName",
+          "baseRef",
+          "headRef",
+          "additions",
+          "deletions",
+          "changedFiles",
+          "commitCount",
+          "labels",
+          "createdAt",
+          "updatedAt",
+          "mergedAt",
+          "closedAt",
+          "commits",
+          "commitsTruncated",
+          "files",
+          "filesTruncated",
+          "reviews",
+          "reviewSummary",
+          "linkedTasks"
         ],
         "additionalProperties": false
       },

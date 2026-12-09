@@ -15,6 +15,7 @@ import {
   ne,
   notInArray,
   or,
+  projects,
   type SQL,
   sql,
   taskDependencies,
@@ -24,6 +25,7 @@ import {
 import type {
   BulkTaskInput,
   CreateTaskInput,
+  LinkedTask,
   Task,
   TaskFilter,
   TaskPriority,
@@ -192,6 +194,39 @@ export class TasksRepository {
         and(eq(tasks.userId, userId), or(inArray(tasks.id, ids), inArray(tasks.parentTaskId, ids))),
       );
     return this.withCounts(rows);
+  }
+
+  /**
+   * Your tasks, in any project, whose title or description mentions pull
+   * request `#number` on its own (not #1234 for #123, not other/repo#123) or
+   * as `owner/repo#number`. Open ones first, then the latest; 20 at most.
+   */
+  async mentioningPullRequest(
+    userId: string,
+    fullName: string,
+    number: number,
+  ): Promise<LinkedTask[]> {
+    const n = String(number);
+    // Postgres regexes (ARE), case-insensitive: a bare "#123" not glued to a
+    // word or a repo name, or "owner/repo#123"; neither followed by a digit.
+    const bare = `(^|[^[:alnum:]_/.-])#${n}([^0-9]|$)`;
+    const full = `(^|[^[:alnum:]_.-])${escapeRegex(fullName)}#${n}([^0-9]|$)`;
+    const mentions = (col: typeof tasks.title | typeof tasks.description) =>
+      or(sql`${col} ~* ${bare}`, sql`${col} ~* ${full}`);
+    return db
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        status: tasks.status,
+        priority: tasks.priority,
+        projectId: tasks.projectId,
+        projectName: projects.name,
+      })
+      .from(tasks)
+      .innerJoin(projects, eq(projects.id, tasks.projectId))
+      .where(and(eq(tasks.userId, userId), or(mentions(tasks.title), mentions(tasks.description))))
+      .orderBy(sql`${tasks.status} in ('done', 'cancelled')`, desc(tasks.updatedAt))
+      .limit(20);
   }
 
   /** Every task in a project (roots and subtasks), in list order. */
@@ -672,4 +707,9 @@ function toTask(row: TaskRow, blockedByCount: number): Task {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+/** Text matched literally inside a Postgres regex. */
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`);
 }

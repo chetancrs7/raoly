@@ -1,6 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Octokit } from '@octokit/rest';
-import type { GithubPullRequestState, GithubRepoSummary } from '@pm/shared';
+import {
+  type GithubPullRequestState,
+  type GithubRepoSummary,
+  PR_DETAIL_MAX_COMMITS,
+  PR_DETAIL_MAX_FILES,
+  PR_FILE_STATUSES,
+  PR_REVIEW_STATES,
+  type PrFile,
+  type PrReview,
+  type PullRequestDetail,
+} from '@pm/shared';
 
 import { GithubAccountsRepository, type GithubIdentity } from './github-accounts.repository';
 import { apiError, githubStatus, notConnected, toHttp } from './github-errors';
@@ -14,6 +24,8 @@ const REPO_PAGES = 3;
 const COMMIT_PAGES = 3;
 /** Pull requests per sync: the 50 most recently updated. */
 const PULL_LIMIT = 50;
+/** GitHub's page size limit for a pull request's commits, files and reviews. */
+const PAGE = 100;
 
 export interface RepoRef {
   id: string;
@@ -226,4 +238,130 @@ export class GithubApiService {
       },
     }));
   }
+
+  /**
+   * One pull request in full, fetched now (nothing is cached): the PR, its
+   * commits, files and reviews, in parallel. Commits stop at
+   * PR_DETAIL_MAX_COMMITS (one page) and files at PR_DETAIL_MAX_FILES (three
+   * pages, GitHub's page size being 100); whether there were more comes from
+   * the PR's own counts. Reviews: the first 100. GitHub's errors pass
+   * through unchanged (404 for a PR that isn't there).
+   */
+  async pullRequestDetail(
+    client: Octokit,
+    owner: string,
+    name: string,
+    number: number,
+  ): Promise<Omit<PullRequestDetail, 'linkedTasks'>> {
+    const ref = { owner, repo: name, pull_number: number };
+    const [{ data: pr }, { data: commits }, files, { data: reviews }] = await Promise.all([
+      client.rest.pulls.get(ref),
+      client.rest.pulls.listCommits({ ...ref, per_page: PR_DETAIL_MAX_COMMITS }),
+      this.pullFiles(client, ref),
+      client.rest.pulls.listReviews({ ...ref, per_page: PAGE }),
+    ]);
+
+    const latest = latestReviews(
+      reviews.map((r) => ({
+        id: String(r.id),
+        authorLogin: r.user?.login ?? null,
+        authorAvatarUrl: r.user?.avatar_url || null,
+        state: reviewState(r.state),
+        body: r.body || null,
+        submittedAt: r.submitted_at ?? null,
+      })),
+    );
+    const count = (state: PrReview['state']) => latest.filter((r) => r.state === state).length;
+
+    return {
+      number: pr.number,
+      title: pr.title,
+      body: pr.body || null,
+      state: pr.merged_at ? 'merged' : pr.state === 'open' ? 'open' : 'closed',
+      isDraft: pr.draft ?? false,
+      authorLogin: pr.user.login,
+      authorAvatarUrl: pr.user.avatar_url || null,
+      htmlUrl: pr.html_url,
+      repoFullName: pr.base.repo.full_name,
+      baseRef: pr.base.ref,
+      headRef: pr.head.ref,
+      additions: pr.additions,
+      deletions: pr.deletions,
+      changedFiles: pr.changed_files,
+      commitCount: pr.commits,
+      labels: pr.labels.map((l) => ({ name: l.name, color: l.color || 'ededed' })),
+      createdAt: pr.created_at,
+      updatedAt: pr.updated_at,
+      mergedAt: pr.merged_at ?? null,
+      closedAt: pr.closed_at ?? null,
+      commits: commits.map((c) => ({
+        sha: c.sha,
+        shortSha: c.sha.slice(0, 7),
+        message: c.commit.message.split('\n')[0] ?? '',
+        authorLogin: c.author?.login ?? null,
+        authorName: c.commit.author?.name ?? null,
+        authorAvatarUrl: c.author?.avatar_url || null,
+        committedAt: c.commit.author?.date ?? c.commit.committer?.date ?? new Date(0).toISOString(),
+      })),
+      commitsTruncated: pr.commits > commits.length,
+      files: files.map((f) => ({
+        filename: f.filename,
+        status: fileStatus(f.status),
+        additions: f.additions,
+        deletions: f.deletions,
+        previousFilename: f.previous_filename ?? null,
+      })),
+      filesTruncated: pr.changed_files > files.length,
+      reviews: latest,
+      reviewSummary: {
+        approvals: count('APPROVED'),
+        changesRequested: count('CHANGES_REQUESTED'),
+        comments: count('COMMENTED'),
+        pending: count('PENDING'),
+      },
+    };
+  }
+
+  /** A pull request's files, up to PR_DETAIL_MAX_FILES. */
+  private async pullFiles(
+    client: Octokit,
+    ref: { owner: string; repo: string; pull_number: number },
+  ) {
+    const out: Awaited<ReturnType<Octokit['rest']['pulls']['listFiles']>>['data'] = [];
+    for (let page = 1; out.length < PR_DETAIL_MAX_FILES; page++) {
+      const { data } = await client.rest.pulls.listFiles({ ...ref, per_page: PAGE, page });
+      out.push(...data);
+      if (data.length < PAGE) break;
+    }
+    return out.slice(0, PR_DETAIL_MAX_FILES);
+  }
+}
+
+/**
+ * One review per reviewer, as GitHub counts them: their latest approval,
+ * change request or dismissal decides, so a comment afterwards doesn't undo
+ * an approval; someone who only commented shows their latest comment.
+ * Oldest first.
+ */
+export function latestReviews(all: PrReview[]): PrReview[] {
+  const time = (r: PrReview) => (r.submittedAt ? Date.parse(r.submittedAt) : Number.MAX_VALUE);
+  const decisive = (r: PrReview) => r.state !== 'COMMENTED' && r.state !== 'PENDING';
+  const byReviewer = new Map<string, PrReview>();
+  for (const r of [...all].sort((a, b) => time(a) - time(b))) {
+    const key = r.authorLogin ?? `review:${r.id}`;
+    const kept = byReviewer.get(key);
+    // A later decisive review replaces anything; a later comment only replaces a comment.
+    if (!kept || decisive(r) || !decisive(kept)) byReviewer.set(key, r);
+  }
+  return [...byReviewer.values()].sort((a, b) => time(a) - time(b));
+}
+
+function reviewState(s: string): PrReview['state'] {
+  return (PR_REVIEW_STATES as readonly string[]).includes(s)
+    ? (s as PrReview['state'])
+    : 'COMMENTED';
+}
+
+function fileStatus(s: string): PrFile['status'] {
+  return (PR_FILE_STATUSES as readonly string[]).includes(s) ? (s as PrFile['status']) : 'changed';
 }

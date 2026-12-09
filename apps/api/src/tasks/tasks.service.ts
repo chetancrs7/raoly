@@ -4,6 +4,7 @@ import type {
   BulkTaskInput,
   BulkTaskResult,
   CreateTaskInput,
+  LinkedTask,
   ReorderTasksInput,
   ReorderTasksResult,
   Task,
@@ -308,6 +309,11 @@ export class TasksService {
     if (!latest) return;
     const project = await this.projects.get(userId, latest.projectId).catch(() => null);
     this.auditTask(userId, action, before, after, project?.name);
+  }
+
+  /** Your tasks (any project) mentioning a pull request: `#n` or `owner/repo#n`. */
+  mentioningPullRequest(userId: string, fullName: string, number: number): Promise<LinkedTask[]> {
+    return this.repo.mentioningPullRequest(userId, fullName, number);
   }
 
   /** Adds what changed to the task's timeline (fire and forget). */

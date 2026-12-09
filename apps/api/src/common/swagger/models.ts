@@ -70,6 +70,7 @@ import {
   zProjectHealthSummaryItem,
   zProjectHealthWithHistory,
   zProjectList,
+  zPullRequestDetail,
   zPutDashboardLayoutInput,
   zRagFailedFile,
   zRagReindexInput,
@@ -182,6 +183,7 @@ responseModels.add(zGithubCommit, { id: 'GithubCommit' });
 responseModels.add(zGithubPullRequest, { id: 'GithubPullRequest' });
 responseModels.add(zGithubHeatmapDay, { id: 'GithubHeatmapDay' });
 responseModels.add(zProjectGithubView, { id: 'ProjectGithubView' });
+responseModels.add(zPullRequestDetail, { id: 'PullRequestDetail' });
 responseModels.add(zGithubOverviewRepo, { id: 'GithubOverviewRepo' });
 responseModels.add(zGithubActivityItem, { id: 'GithubActivityItem' });
 responseModels.add(zGithubOverview, { id: 'GithubOverview' });
