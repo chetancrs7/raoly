@@ -179,6 +179,21 @@ export class TasksRepository {
     return this.oneWithCount(row);
   }
 
+  /**
+   * These tasks of the user's and their subtasks (which a move takes
+   * along), for the audit log's before and after snapshots.
+   */
+  async findManyWithSubtasks(userId: string, ids: string[]): Promise<Task[]> {
+    if (ids.length === 0) return [];
+    const rows = await db
+      .select()
+      .from(tasks)
+      .where(
+        and(eq(tasks.userId, userId), or(inArray(tasks.id, ids), inArray(tasks.parentTaskId, ids))),
+      );
+    return this.withCounts(rows);
+  }
+
   /** Every task in a project (roots and subtasks), in list order. */
   async findAllByProject(userId: string, projectId: string): Promise<Task[]> {
     const rows = await db

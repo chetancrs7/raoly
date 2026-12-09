@@ -10,4 +10,7 @@ export type ListAuditLogEntity = (typeof ListAuditLogEntity)[keyof typeof ListAu
 
 export const ListAuditLogEntity = {
   time_entry: 'time_entry',
+  task: 'task',
+  task_dependency: 'task_dependency',
+  project: 'project',
 } as const;

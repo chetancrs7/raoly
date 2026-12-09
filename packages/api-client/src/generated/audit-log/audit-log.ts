@@ -18,7 +18,7 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { ApiError, AuditLogPage, ListAuditLogParams } from '../model';
+import type { ApiError, AuditLogPage, ExportAuditLogCsvParams, ListAuditLogParams } from '../model';
 
 import { customFetch } from '../../http-client';
 
@@ -162,6 +162,141 @@ export function useListAuditLog<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListAuditLogQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getExportAuditLogCsvUrl = (params?: ExportAuditLogCsvParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/audit-log/export.csv?${stringifiedParams}`
+    : `/audit-log/export.csv`;
+};
+
+/**
+ * @summary Export the audit log as CSV (same filters, newest first, up to 10000 rows)
+ */
+export const exportAuditLogCsv = async (
+  params?: ExportAuditLogCsvParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<unknown> => {
+  return customFetch<unknown>(getExportAuditLogCsvUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getExportAuditLogCsvQueryKey = (params?: ExportAuditLogCsvParams) => {
+  return [`/audit-log/export.csv`, ...(params ? [params] : [])] as const;
+};
+
+export const getExportAuditLogCsvQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportAuditLogCsv>>,
+  TError = ApiError,
+>(
+  params?: ExportAuditLogCsvParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogCsv>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportAuditLogCsvQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportAuditLogCsv>>> = ({ signal }) =>
+    exportAuditLogCsv(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportAuditLogCsv>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ExportAuditLogCsvQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportAuditLogCsv>>
+>;
+export type ExportAuditLogCsvQueryError = ApiError;
+
+/** @summary Export the audit log as CSV (same filters, newest first, up to 10000 rows) */
+export function useExportAuditLogCsv<
+  TData = Awaited<ReturnType<typeof exportAuditLogCsv>>,
+  TError = ApiError,
+>(
+  params: undefined | ExportAuditLogCsvParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogCsv>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportAuditLogCsv>>,
+          TError,
+          Awaited<ReturnType<typeof exportAuditLogCsv>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Export the audit log as CSV (same filters, newest first, up to 10000 rows) */
+export function useExportAuditLogCsv<
+  TData = Awaited<ReturnType<typeof exportAuditLogCsv>>,
+  TError = ApiError,
+>(
+  params?: ExportAuditLogCsvParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogCsv>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportAuditLogCsv>>,
+          TError,
+          Awaited<ReturnType<typeof exportAuditLogCsv>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Export the audit log as CSV (same filters, newest first, up to 10000 rows) */
+export function useExportAuditLogCsv<
+  TData = Awaited<ReturnType<typeof exportAuditLogCsv>>,
+  TError = ApiError,
+>(
+  params?: ExportAuditLogCsvParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogCsv>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Export the audit log as CSV (same filters, newest first, up to 10000 rows) */
+export function useExportAuditLogCsv<
+  TData = Awaited<ReturnType<typeof exportAuditLogCsv>>,
+  TError = ApiError,
+>(
+  params?: ExportAuditLogCsvParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportAuditLogCsv>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getExportAuditLogCsvQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

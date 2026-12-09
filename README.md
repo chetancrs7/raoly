@@ -257,8 +257,7 @@ an entry count; the response also has overall totals. `from` must not be after
 - `after`: the entry after the change, `null` on delete
 
 Writes are best-effort: a failed audit insert is logged, and the change still succeeds.
-`AuditService` lives in `apps/api/src/audit` for other modules to reuse. Reading the log is
-`GET /audit-log` (see [Audit log](#audit-log)).
+Tasks, projects, dependencies and time blocks are audited too; see [Audit log](#audit-log).
 
 ## API docs and client generation
 
@@ -897,38 +896,64 @@ per cell, export.
 
 ## Audit log
 
-Every create, edit and delete of a time entry, as written by `AuditService` (see
-[Time entries and timers](#time-entries-and-timers)). Rows are never pruned.
+Every change to your data, kept for good (rows are never pruned). Written by the global
+`AuditService` (`apps/api/src/audit`): `record()` is fire-and-forget, so a failed insert is
+logged and the change itself still succeeds. Each row has `entity`, `entityId`, `action`,
+`before` / `after` snapshots and a stored `context` label.
 
-**API:** `GET /audit-log?entity=&entityId=&action=&from=&to=&page=&pageSize=`
-(`apps/api/src/audit-log`), newest first, scoped to you.
+**What's recorded**
 
-- Returns `{ items, page, pageSize, total, totalPages }`. `from`/`to` bound `createdAt`,
-  inclusive. An unknown `action` or `entity` is a `400`.
-- Each item has the `before`/`after` snapshots and a `context` (project id and name,
-  description) for labels.
-- The context comes from the row's own snapshot, with the project name joined from
-  `projects`. So a deleted entry's rows still name its project; `projectName` is null only
-  when the project itself was deleted.
+| Entity            | Actions                | Written by                                                                 |
+| ----------------- | ---------------------- | -------------------------------------------------------------------------- |
+| `time_entry`      | create, update, delete | `TimeEntriesService` (manual entries, timers, pomodoros)                   |
+| `task`            | create, update, delete | `TasksService`: edits, complete / reopen, board drags across columns       |
+|                   | block, unblock         | `TimeBlocksService`: a time block set, moved (before and after) or removed |
+| `task_dependency` | create, delete         | `TaskDependenciesService`; `entityId` is `<taskId>:<dependsOnTaskId>`      |
+| `project`         | create, update         | `ProjectsService`; archive and restore are `update`s of `status`           |
+
+Bulk task actions write one row per task changed, never one per batch, each with that task's
+real before and after (a move includes its subtasks). A board drag within a column only
+changes order, so it isn't audited.
+
+**Context.** `context: { primaryLabel, secondaryLabel }` is stored when the row is written,
+so a row reads the same after its task is renamed or deleted: a task's title and project, a
+project's name, an entry's description and project, a dependency's task and "blocked by X".
+Rows from before migration `0018` (time entries only) have no stored context; the read side
+builds one from the row's own snapshot, with the project name joined from `projects`.
+
+**API** (`apps/api/src/audit-log`), scoped to you, newest first:
+
+- `GET /audit-log?entity=&entityId=&action=&from=&to=&page=&pageSize=` returns
+  `{ items, page, pageSize, total, totalPages }`. `from`/`to` bound `createdAt`, inclusive.
+  An unknown `entity` or `action` is a `400`.
+- `GET /audit-log/export.csv?entity=&action=&from=&to=` downloads the same rows as CSV
+  (`audit-YYYY-MM-DD.csv`). Columns: `created_at, entity, entity_id, action, primary_label,
+secondary_label, before, after`, with the snapshots as JSON. RFC 4180 quoting, CRLF line
+  ends, and a leading `'` on cells starting with `= + - @` so spreadsheets don't run them as
+  formulas. At most 10,000 rows; `X-Total-Count` says how many matched.
 
 **UI:**
 
 - `/time` has the design's Audit log card: the latest five changes as one line each
-  ("Reproduce bug: marked Billable", "Client portal: moved 14:00 → 13:30") and **View all**.
+  ("Reproduce bug: marked Billable", "Fix mobile nav: marked Done") and **View all**.
 - `/settings/audit` (linked from Settings) has the whole log, grouped by local day, 50 per
   page.
-  - Filter by action (created, edited, deleted) and by a day range with presets. Filters
-    are in the URL: `?action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=`.
-  - Click a row to expand it. **Edits** show a Field / Before / After table of the changed
-    fields only. `updatedAt` is left out, since it changes on every edit. A changed duration
-    also moves the end, so both show. **Creates** show every field of the new entry, and
-    **deletes** show the entry as it last was.
-  - Values are readable: local times, `1h 30m`, Billable / Non-billable, and project and
+  - Filter by entity (time entries, tasks, dependencies, projects), by action (created,
+    edited, deleted, blocked, unblocked) and by a day range with presets. Filters are in the
+    URL: `?entity=&action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=`.
+  - **Export CSV** downloads the log with the filters on screen.
+  - Each row reads from its context: "Fix mobile nav: marked Done", "Personal Website:
+    archived", "Fix mobile nav: blocked by Draft docs", "Write tests: time blocked Mon 7 Dec,
+    14:00–15:00".
+  - Click a row to expand it. **Edits** (and moved time blocks) show a Field / Before / After
+    table of the changed fields only; `updatedAt` and board position are left out.
+    **Creates** show every field of the new thing, **deletes** show it as it last was. Sync
+    ids (Google task, list and event ids) are hidden.
+  - Values are readable: local times, `1h 30m`, status and priority labels, and project and
     task names instead of ids.
 
-**Not audited yet:** projects and tasks. Only `TimeEntriesService` calls `AuditService`
-today. Adding them is a change in each service plus adding the entity to `AUDIT_ENTITIES`
-in `@pm/shared`, with no schema change. The UI has no entity filter until then.
+**Not audited:** AI chats, saved views, comments and Google sync writes. There is no undo
+from the log.
 
 ## Google API integration
 

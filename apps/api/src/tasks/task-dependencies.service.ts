@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { ApiError, TaskDependenciesResponse } from '@pm/shared';
 
+import { AuditService, dependencyAuditId } from '../audit';
 import { TaskActivityService } from '../task-activity';
 import { TaskDependenciesRepository } from './task-dependencies.repository';
 import { TasksService } from './tasks.service';
@@ -21,6 +22,7 @@ export class TaskDependenciesService {
     private readonly repo: TaskDependenciesRepository,
     private readonly tasks: TasksService,
     private readonly activity: TaskActivityService,
+    private readonly audit: AuditService,
   ) {}
 
   /** 404 unless the task is the caller's. */
@@ -77,11 +79,20 @@ export class TaskDependenciesService {
       kind: 'dependency_added',
       payload: { dependsOnTaskId, dependsOnTitle: blocker.title },
     });
+    this.audit.record({
+      userId,
+      entity: 'task_dependency',
+      entityId: dependencyAuditId(taskId, dependsOnTaskId),
+      action: 'create',
+      before: null,
+      after: { taskId, taskTitle: task.title, dependsOnTaskId, dependsOnTitle: blocker.title },
+      context: { primaryLabel: task.title, secondaryLabel: `blocked by ${blocker.title}` },
+    });
   }
 
   /** 404 if the task isn't the caller's, or the link doesn't exist. */
   async removeDependency(userId: string, taskId: string, dependsOnTaskId: string): Promise<void> {
-    await this.tasks.get(userId, taskId);
+    const task = await this.tasks.get(userId, taskId);
     // The blocker's title now, before the link goes (it may be gone itself).
     const blocker = await this.tasks.get(userId, dependsOnTaskId).catch(() => null);
     if (!(await this.repo.remove(taskId, dependsOnTaskId))) {
@@ -94,6 +105,24 @@ export class TaskDependenciesService {
       taskId,
       kind: 'dependency_removed',
       payload: { dependsOnTaskId, dependsOnTitle: blocker?.title ?? null },
+    });
+    const link = {
+      taskId,
+      taskTitle: task.title,
+      dependsOnTaskId,
+      dependsOnTitle: blocker?.title ?? null,
+    };
+    this.audit.record({
+      userId,
+      entity: 'task_dependency',
+      entityId: dependencyAuditId(taskId, dependsOnTaskId),
+      action: 'delete',
+      before: link,
+      after: null,
+      context: {
+        primaryLabel: task.title,
+        secondaryLabel: `no longer blocked by ${blocker?.title ?? 'a deleted task'}`,
+      },
     });
   }
 }

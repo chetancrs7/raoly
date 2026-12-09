@@ -12,4 +12,6 @@ export const ListAuditLogAction = {
   create: 'create',
   update: 'update',
   delete: 'delete',
+  block: 'block',
+  unblock: 'unblock',
 } as const;

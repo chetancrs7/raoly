@@ -1,6 +1,6 @@
 'use client';
 
-import { AUDIT_ACTIONS, type AuditAction } from '@pm/shared';
+import { AUDIT_ACTIONS, AUDIT_ENTITIES, type AuditAction, type AuditEntity } from '@pm/shared';
 import { endOfMonth, format, isValid, parseISO, startOfMonth, subDays } from 'date-fns';
 import { CalendarDays, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { AUDIT_ACTION_LABEL } from '@/lib/audit';
+import { AUDIT_ACTION_LABEL, AUDIT_ENTITY_LABEL } from '@/lib/audit';
+
+import { AuditExportButton } from './audit-export-button';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,25 +28,31 @@ function isAction(v: string | null): v is AuditAction {
   return (AUDIT_ACTIONS as readonly (string | null)[]).includes(v);
 }
 
+function isEntity(v: string | null): v is AuditEntity {
+  return (AUDIT_ENTITIES as readonly (string | null)[]).includes(v);
+}
+
 /**
- * The filters, from the URL: ?action=create|update|delete&from=YYYY-MM-DD&to=YYYY-MM-DD&page=
+ * The filters, from the URL: ?entity=task|…&action=create|update|delete|block|unblock&from=YYYY-MM-DD&to=YYYY-MM-DD&page=
  * Days are local calendar days. Without from/to the log covers all time.
  */
 export function useAuditFilters() {
   const sp = useSearchParams();
   const action = sp.get('action');
+  const entity = sp.get('entity');
   const from = parseDay(sp.get('from'));
   const to = parseDay(sp.get('to'));
   const range = from !== null && to !== null && from <= to ? { from, to } : null;
   const page = Number(sp.get('page'));
   return {
+    entity: isEntity(entity) ? entity : null,
     action: isAction(action) ? action : null,
     range,
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
 
-/** Action select, day range and Clear; every change goes to the URL. */
+/** Entity and action selects, day range, Clear and Export CSV; every change goes to the URL. */
 export function AuditLogFilters() {
   const router = useRouter();
   const pathname = usePathname();
@@ -75,10 +83,26 @@ export function AuditLogFilters() {
     { label: 'This month', from: startOfMonth(now), to: endOfMonth(now) },
     { label: 'Last 30 days', from: subDays(now, 29), to: now },
   ];
-  const hasFilters = f.action !== null || f.range !== null;
+  const hasFilters = f.entity !== null || f.action !== null || f.range !== null;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
+      <NativeSelect
+        aria-label="Entity"
+        value={f.entity ?? ''}
+        onChange={(e) => {
+          setParams({ entity: e.target.value || null });
+        }}
+        className="w-44"
+      >
+        <option value="">Everything</option>
+        {AUDIT_ENTITIES.map((en) => (
+          <option key={en} value={en}>
+            {AUDIT_ENTITY_LABEL[en]}
+          </option>
+        ))}
+      </NativeSelect>
+
       <NativeSelect
         aria-label="Action"
         value={f.action ?? ''}
@@ -150,6 +174,8 @@ export function AuditLogFilters() {
           <X strokeWidth={1.6} aria-hidden /> Clear
         </Button>
       )}
+
+      <AuditExportButton className="ml-auto" />
     </div>
   );
 }

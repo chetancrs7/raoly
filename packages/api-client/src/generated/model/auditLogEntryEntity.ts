@@ -10,4 +10,7 @@ export type AuditLogEntryEntity = (typeof AuditLogEntryEntity)[keyof typeof Audi
 
 export const AuditLogEntryEntity = {
   time_entry: 'time_entry',
+  task: 'task',
+  task_dependency: 'task_dependency',
+  project: 'project',
 } as const;

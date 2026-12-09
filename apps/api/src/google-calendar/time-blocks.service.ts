@@ -16,6 +16,7 @@ import {
   type UpdateBlockTimeInput,
 } from '@pm/shared';
 
+import { AuditService } from '../audit';
 import { env } from '../env';
 import { GoogleApiService } from '../google';
 import { googleErrorMessage, googleStatus } from '../google/google-errors';
@@ -55,6 +56,7 @@ export class TimeBlocksService {
     private readonly tasks: TasksService,
     private readonly projects: ProjectsService,
     private readonly activity: TaskActivityService,
+    private readonly audit: AuditService,
   ) {}
 
   async block(userId: string, taskId: string, input: BlockTimeInput): Promise<BlockTimeResult> {
@@ -82,6 +84,15 @@ export class TimeBlocksService {
 
     await this.mirror(userId, created);
     this.recordBlock(userId, task.id, startAt, endAt, false);
+    this.audit.record({
+      userId,
+      entity: 'task',
+      entityId: task.id,
+      action: 'block',
+      before: null,
+      after: blockSnapshot(eventId, startAt, endAt),
+      context: { primaryLabel: task.title, secondaryLabel: null },
+    });
     return result(task.id, eventId, startAt, endAt, created);
   }
 
@@ -147,6 +158,19 @@ export class TimeBlocksService {
     if (eventId !== oldId) await this.forget(userId, oldId);
     await this.mirror(userId, event);
     this.recordBlock(userId, task.id, startAt, endAt, true);
+    // A move or resize: the block before and after.
+    this.audit.record({
+      userId,
+      entity: 'task',
+      entityId: task.id,
+      action: 'block',
+      before:
+        task.timeBlockStartsAt && task.timeBlockEndsAt
+          ? blockSnapshot(oldId, new Date(task.timeBlockStartsAt), new Date(task.timeBlockEndsAt))
+          : { googleCalendarEventId: oldId },
+      after: blockSnapshot(eventId, startAt, endAt),
+      context: { primaryLabel: task.title, secondaryLabel: null },
+    });
     return result(task.id, eventId, startAt, endAt, event);
   }
 
@@ -194,6 +218,18 @@ export class TimeBlocksService {
       .where(and(eq(tasks.id, task.id), eq(tasks.userId, userId)));
     await this.forget(userId, eventId);
     this.activity.record({ userId, taskId: task.id, kind: 'unblocked_time' });
+    this.audit.record({
+      userId,
+      entity: 'task',
+      entityId: task.id,
+      action: 'unblock',
+      before:
+        task.timeBlockStartsAt && task.timeBlockEndsAt
+          ? blockSnapshot(eventId, new Date(task.timeBlockStartsAt), new Date(task.timeBlockEndsAt))
+          : { googleCalendarEventId: eventId },
+      after: null,
+      context: { primaryLabel: task.title, secondaryLabel: null },
+    });
   }
 
   /** Creates the block's event on the primary calendar. */
@@ -327,4 +363,14 @@ async function primaryCalendarId(userId: string): Promise<string | null> {
 function viaGoogle(err: unknown): HttpException {
   if (err instanceof HttpException) return err;
   return new HttpException(apiError('INTERNAL', googleErrorMessage(err)), 502);
+}
+
+/** A time block as the audit log keeps it. */
+function blockSnapshot(googleCalendarEventId: string, startAt: Date, endAt: Date) {
+  return {
+    googleCalendarEventId,
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+    durationMinutes: Math.round((endAt.getTime() - startAt.getTime()) / 60_000),
+  };
 }

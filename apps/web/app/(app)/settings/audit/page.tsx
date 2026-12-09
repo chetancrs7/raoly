@@ -10,8 +10,9 @@ import { PageHeader } from '@/components/page-header';
 export const metadata: Metadata = { title: 'Audit log' };
 
 /**
- * Every create, edit and delete of a time entry, newest first. Filters live
- * in the URL (?action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=).
+ * Every change to your tasks, projects, dependencies, time blocks and time
+ * entries, newest first. Filters live in the URL
+ * (?entity=&action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=).
  */
 export default function AuditLogPage() {
   return (
@@ -26,7 +27,7 @@ export default function AuditLogPage() {
         </Link>
         <PageHeader
           title="Audit log"
-          description="Every change to your time entries, kept for good. Nothing is silent."
+          description="Every change to your tasks, projects and time, kept for good. Nothing is silent."
         />
       </div>
       <Suspense fallback={<AuditLogSkeleton />}>

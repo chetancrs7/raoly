@@ -26,6 +26,7 @@ export function AuditLog() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const log = useListAuditLog({
+    entity: f.entity ?? undefined,
     action: f.action ?? undefined,
     from: f.range ? startOfDay(f.range.from).toISOString() : undefined,
     to: f.range ? endOfDay(f.range.to).toISOString() : undefined,
@@ -51,7 +52,7 @@ export function AuditLog() {
     return [...byDay.entries()]; // the API returns newest first, so days are in order
   }, [log.data]);
 
-  const hasFilters = f.action !== null || f.range !== null;
+  const hasFilters = f.entity !== null || f.action !== null || f.range !== null;
   const firstPageHref = (() => {
     const params = new URLSearchParams(sp.toString());
     params.delete('page');
@@ -126,7 +127,7 @@ function EmptyState({ hasFilters }: { hasFilters: boolean }) {
       <History className="size-8 text-ink-faint" strokeWidth={1.4} aria-hidden />
       <h3 className="font-display text-lg font-medium">Nothing yet</h3>
       <p className="max-w-xs text-[13px] text-ink-muted">
-        Every time entry you create, edit or delete will show up here.
+        Every task, project, dependency and time entry you change will show up here.
       </p>
     </div>
   );

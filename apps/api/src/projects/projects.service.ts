@@ -8,11 +8,15 @@ import type {
   UpdateProjectInput,
 } from '@pm/shared';
 
+import { AuditService } from '../audit';
 import { ProjectsRepository } from './projects.repository';
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly repo: ProjectsRepository) {}
+  constructor(
+    private readonly repo: ProjectsRepository,
+    private readonly audit: AuditService,
+  ) {}
 
   async list(
     userId: string,
@@ -29,20 +33,50 @@ export class ProjectsService {
     return orNotFound(await this.repo.findById(userId, projectId));
   }
 
-  create(userId: string, input: CreateProjectInput): Promise<Project> {
-    return this.repo.create(userId, input);
+  async create(userId: string, input: CreateProjectInput): Promise<Project> {
+    const project = await this.repo.create(userId, input);
+    this.record(userId, 'create', null, project);
+    return project;
   }
 
   async update(userId: string, projectId: string, input: UpdateProjectInput): Promise<Project> {
-    return orNotFound(await this.repo.update(userId, projectId, input));
+    const before = await this.repo.findById(userId, projectId);
+    const after = orNotFound(before && (await this.repo.update(userId, projectId, input)));
+    this.record(userId, 'update', before, after);
+    return after;
   }
 
+  /** An `update` in the audit log: status active → archived. */
   async archive(userId: string, projectId: string): Promise<Project> {
-    return orNotFound(await this.repo.archive(userId, projectId));
+    const before = await this.repo.findById(userId, projectId);
+    const after = orNotFound(before && (await this.repo.archive(userId, projectId)));
+    this.record(userId, 'update', before, after);
+    return after;
   }
 
+  /** An `update` in the audit log: status archived → active. */
   async restore(userId: string, projectId: string): Promise<Project> {
-    return orNotFound(await this.repo.restore(userId, projectId));
+    const before = await this.repo.findById(userId, projectId);
+    const after = orNotFound(before && (await this.repo.restore(userId, projectId)));
+    this.record(userId, 'update', before, after);
+    return after;
+  }
+
+  private record(
+    userId: string,
+    action: 'create' | 'update',
+    before: Project | null,
+    after: Project,
+  ): void {
+    this.audit.record({
+      userId,
+      entity: 'project',
+      entityId: after.id,
+      action,
+      before,
+      after,
+      context: { primaryLabel: after.name, secondaryLabel: null },
+    });
   }
 }
 

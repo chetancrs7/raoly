@@ -7,10 +7,7 @@
  */
 
 export type AuditLogEntryContext = {
+  primaryLabel: string;
   /** @nullable */
-  projectId: string | null;
-  /** @nullable */
-  projectName: string | null;
-  /** @nullable */
-  description: string | null;
+  secondaryLabel: string | null;
 };
