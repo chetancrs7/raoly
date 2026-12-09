@@ -9,11 +9,17 @@ export const auditLog = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    entity: text('entity').notNull(), // 'time_entry' | 'task' | 'project'
-    entityId: uuid('entity_id').notNull(),
-    action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
+    entity: text('entity').notNull(), // 'time_entry' | 'task' | 'task_dependency' | 'project'
+    // A uuid, or `<taskId>:<dependsOnTaskId>` for a dependency (text since 0018).
+    entityId: text('entity_id').notNull(),
+    action: text('action', {
+      enum: ['create', 'update', 'delete', 'block', 'unblock'],
+    }).notNull(),
     before: jsonb('before').$type<Record<string, unknown>>(), // null on create
     after: jsonb('after').$type<Record<string, unknown>>(), // null on delete
+    // How the row reads ({ primaryLabel, secondaryLabel }), stored at write
+    // time; null on rows written before 0018.
+    context: jsonb('context').$type<{ primaryLabel: string; secondaryLabel: string | null }>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
