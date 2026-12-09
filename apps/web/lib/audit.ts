@@ -1,19 +1,42 @@
 import type { AuditLogEntry } from '@pm/shared';
 import { format, isToday, isValid, isYesterday, parseISO } from 'date-fns';
 
+import { PRIORITY_LABEL, STATUS_LABEL } from './tasks';
 import { formatDuration } from './time-format';
 
 type Snapshot = Record<string, unknown> | null;
 
 /**
- * Time-entry fields in the order the audit UI lists them, with their labels.
- * `userId` is left out (it is always you); fields not listed here still show,
+ * Fields of every audited entity (time entry, task, project, dependency,
+ * time block) in the order the audit UI lists them, with their labels.
+ * `userId` and sync ids are left out; fields not listed here still show,
  * after these, under their raw key.
  */
 const FIELDS: readonly (readonly [key: string, label: string])[] = [
+  ['title', 'Title'],
+  ['name', 'Name'],
   ['description', 'Description'],
+  ['status', 'Status'],
+  ['priority', 'Priority'],
   ['projectId', 'Project'],
   ['taskId', 'Task'],
+  ['taskTitle', 'Task'],
+  ['parentTaskId', 'Parent task'],
+  ['dependsOnTaskId', 'Blocked by'],
+  ['dependsOnTitle', 'Blocked by'],
+  ['dueDate', 'Due'],
+  ['estimateMinutes', 'Estimate'],
+  ['tags', 'Tags'],
+  ['color', 'Colour'],
+  ['budgetMinutes', 'Budget'],
+  ['startAt', 'Start'],
+  ['timeBlockStartsAt', 'Time block start'],
+  ['timeBlockEndsAt', 'Time block end'],
+  ['endAt', 'End'],
+  ['completedAt', 'Completed'],
+  ['archivedAt', 'Archived'],
+  ['isRecurring', 'Recurring'],
+  ['recurrenceRule', 'Repeats'],
   ['startedAt', 'Start'],
   ['endedAt', 'End'],
   ['durationMinutes', 'Duration'],
@@ -26,17 +49,53 @@ const FIELDS: readonly (readonly [key: string, label: string])[] = [
 ];
 const LABEL = new Map(FIELDS);
 const ORDER = new Map(FIELDS.map(([key], i) => [key, i]));
-const HIDDEN = new Set(['userId']);
-/** Changes on every update, so it never says anything about what was edited. */
-const BOOKKEEPING = new Set(['updatedAt']);
-const DATE_FIELDS = new Set(['startedAt', 'endedAt', 'createdAt', 'updatedAt']);
+const HIDDEN = new Set([
+  'userId',
+  'googleTaskId',
+  'googleTaskListId',
+  'googleCalendarEventId',
+  'blockedByCount',
+]);
+/** Change on every update or on any reorder, so they say nothing about what was edited. */
+const BOOKKEEPING = new Set(['updatedAt', 'position']);
+const DATE_FIELDS = new Set([
+  'startedAt',
+  'endedAt',
+  'startAt',
+  'endAt',
+  'timeBlockStartsAt',
+  'timeBlockEndsAt',
+  'completedAt',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+]);
+const MINUTE_FIELDS = new Set(['durationMinutes', 'estimateMinutes', 'budgetMinutes']);
 const SOURCES: Record<string, string> = { manual: 'Manual', timer: 'Timer', pomodoro: 'Pomodoro' };
 
 export const AUDIT_ACTION_LABEL = {
   create: 'Created',
   update: 'Edited',
   delete: 'Deleted',
+  block: 'Blocked',
+  unblock: 'Unblocked',
 } as const satisfies Record<AuditLogEntry['action'], string>;
+
+/** The entity filter's options. */
+export const AUDIT_ENTITY_LABEL = {
+  time_entry: 'Time entries',
+  task: 'Tasks',
+  task_dependency: 'Dependencies',
+  project: 'Projects',
+} as const satisfies Record<AuditLogEntry['entity'], string>;
+
+/** "an entry" / "a task": what the expanded row calls the thing. */
+export const AUDIT_ENTITY_NOUN = {
+  time_entry: 'entry',
+  task: 'task',
+  task_dependency: 'dependency',
+  project: 'project',
+} as const satisfies Record<AuditLogEntry['entity'], string>;
 
 export function fieldLabel(key: string): string {
   return LABEL.get(key) ?? key;
@@ -55,13 +114,21 @@ export function formatFieldValue(key: string, value: unknown, names: AuditNames 
     const d = parseISO(value);
     return isValid(d) ? format(d, 'EEE d MMM yyyy, HH:mm') : value;
   }
-  if (key === 'durationMinutes' && typeof value === 'number') return formatDuration(value);
+  if (MINUTE_FIELDS.has(key) && typeof value === 'number') return formatDuration(value);
+  if (key === 'status' && typeof value === 'string') return statusLabel(value);
+  if (key === 'priority' && typeof value === 'string') return priorityLabel(value);
+  if (key === 'tags' && Array.isArray(value)) return value.length > 0 ? value.join(', ') : '—';
   if (key === 'isBillable' && typeof value === 'boolean') {
     return value ? 'Billable' : 'Non-billable';
   }
   if (key === 'source' && typeof value === 'string') return SOURCES[value] ?? value;
   if (key === 'projectId' && typeof value === 'string') return names.project?.(value) ?? value;
-  if (key === 'taskId' && typeof value === 'string') return names.task?.(value) ?? value;
+  if (
+    (key === 'taskId' || key === 'parentTaskId' || key === 'dependsOnTaskId') &&
+    typeof value === 'string'
+  ) {
+    return names.task?.(value) ?? value;
+  }
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   return JSON.stringify(value);
@@ -109,23 +176,118 @@ function durationOf(snapshot: Snapshot): string | null {
   return typeof d === 'number' ? formatDuration(d) : null;
 }
 
+function statusLabel(v: string): string {
+  return (STATUS_LABEL as Record<string, string | undefined>)[v] ?? v;
+}
+function priorityLabel(v: string): string {
+  return (PRIORITY_LABEL as Record<string, string | undefined>)[v] ?? v;
+}
+
 /**
  * One line for a row, as in Time.html's audit card:
- * "Reproduce bug: marked Billable", "Client portal: start changed 14:00 → 13:30".
- * The subject is the entry's description, else its project.
+ * "Reproduce bug: marked Billable", "Fix mobile nav: marked Done",
+ * "Fix mobile nav: blocked by Draft docs". The subject is the row's
+ * stored label (a task's title, a project's name, an entry's description).
  */
 export function describeAuditEntry(entry: AuditLogEntry): string {
-  const subject = entry.context.description ?? entry.context.projectName ?? 'Time entry';
+  const subject = entry.context.primaryLabel;
+  switch (entry.entity) {
+    case 'time_entry':
+      return `${subject}: ${describeTimeEntry(entry)}`;
+    case 'task':
+      return `${subject}: ${describeTask(entry)}`;
+    case 'project':
+      return `${subject}: ${describeProject(entry)}`;
+    case 'task_dependency':
+      return `${subject}: ${entry.context.secondaryLabel ?? (entry.action === 'delete' ? 'dependency removed' : 'dependency added')}`;
+  }
+}
+
+/** The changes no entity-specific wording covers: "colour changed". */
+function otherChanges(changed: Set<string>, handled: readonly string[]): string[] {
+  return [...changed]
+    .filter((k) => !handled.includes(k))
+    .map((k) => `${fieldLabel(k).toLowerCase()} changed`);
+}
+
+function joinChanges(parts: string[]): string {
+  return parts.length > 0 ? parts.join(', ') : 'saved with no changes';
+}
+
+/** "Mon 7 Dec, 14:00–15:00". */
+function blockRange(snapshot: Snapshot): string {
+  const s = typeof snapshot?.startAt === 'string' ? parseISO(snapshot.startAt) : null;
+  const e = typeof snapshot?.endAt === 'string' ? parseISO(snapshot.endAt) : null;
+  if (!s || !e || !isValid(s) || !isValid(e)) return '';
+  return `${format(s, 'EEE d MMM, HH:mm')}–${format(e, 'HH:mm')}`;
+}
+
+function describeTask(entry: AuditLogEntry): string {
+  const { before, after } = entry;
+  switch (entry.action) {
+    case 'create':
+      return 'created';
+    case 'delete':
+      return 'deleted';
+    case 'block': {
+      const range = blockRange(after);
+      if (before?.startAt) return `time block moved${range ? ` to ${range}` : ''}`;
+      return `time blocked${range ? ` ${range}` : ''}`;
+    }
+    case 'unblock':
+      return 'time block removed';
+    case 'update':
+      break;
+  }
+  const changed = new Set(changedFields(before, after));
+  const parts: string[] = [];
+  if (changed.has('status') && typeof after?.status === 'string') {
+    parts.push(`marked ${statusLabel(after.status)}`);
+  }
+  if (changed.has('title')) parts.push('renamed');
+  if (changed.has('priority') && typeof after?.priority === 'string') {
+    parts.push(`priority ${priorityLabel(after.priority)}`);
+  }
+  if (changed.has('projectId')) {
+    // The row's label is the project the task is in after the change.
+    parts.push(`moved to ${entry.context.secondaryLabel ?? 'another project'}`);
+  }
+  // completedAt follows the status.
+  const handled = ['status', 'title', 'priority', 'projectId', 'completedAt'];
+  parts.push(...otherChanges(changed, handled));
+  return joinChanges(parts);
+}
+
+function describeProject(entry: AuditLogEntry): string {
+  const { before, after } = entry;
+  if (entry.action === 'create') return 'created';
+  if (entry.action === 'delete') return 'deleted';
+  const changed = new Set(changedFields(before, after));
+  const parts: string[] = [];
+  if (changed.has('status')) {
+    if (after?.status === 'archived') parts.push('archived');
+    else if (before?.status === 'archived') parts.push('restored');
+    else if (typeof after?.status === 'string') parts.push(`status ${after.status}`);
+  }
+  if (changed.has('name') && typeof before?.name === 'string') {
+    parts.push(`renamed from ${before.name}`);
+  }
+  // archivedAt follows the status.
+  parts.push(...otherChanges(changed, ['status', 'name', 'archivedAt']));
+  return joinChanges(parts);
+}
+
+function describeTimeEntry(entry: AuditLogEntry): string {
   const { before, after } = entry;
 
   if (entry.action === 'create') {
     const d = durationOf(after);
     const pomodoro = after?.source === 'pomodoro' ? ' (pomodoro)' : '';
-    return `${subject}: logged ${d ?? 'an entry'}${pomodoro}`;
+    return `logged ${d ?? 'an entry'}${pomodoro}`;
   }
   if (entry.action === 'delete') {
     const d = durationOf(before);
-    return `${subject}: deleted${d ? ` (${d})` : ''}`;
+    return `deleted${d ? ` (${d})` : ''}`;
   }
 
   const changed = new Set(changedFields(before, after));
@@ -152,11 +314,16 @@ export function describeAuditEntry(entry: AuditLogEntry): string {
       had && has ? 'description edited' : has ? 'description added' : 'description removed',
     );
   }
-  const handled = ['startedAt', 'endedAt', 'durationMinutes', 'isBillable', 'description'];
-  const rest = [...changed].filter((k) => !handled.includes(k));
-  for (const k of rest) parts.push(`${fieldLabel(k).toLowerCase()} changed`);
-
-  return `${subject}: ${parts.length > 0 ? parts.join(', ') : 'saved with no changes'}`;
+  parts.push(
+    ...otherChanges(changed, [
+      'startedAt',
+      'endedAt',
+      'durationMinutes',
+      'isBillable',
+      'description',
+    ]),
+  );
+  return joinChanges(parts);
 }
 
 /** "Today, 16:20", "Yesterday, 19:02", "Mon 23 Nov, 18:44". */

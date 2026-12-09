@@ -26,14 +26,14 @@ export function AuditLogCard({
     <WidgetShell
       title={title}
       href="/settings/audit"
-      description="Every change to an entry is recorded and can’t be deleted."
+      description="Every change is recorded and can’t be deleted."
       isLoading={log.isPending}
       isError={log.isError && !log.data}
       error={log.error}
       onRetry={() => void log.refetch()}
       retrying={log.isRefetching}
       isEmpty={items.length === 0}
-      emptyState="No changes yet. Creating, editing or deleting an entry shows up here."
+      emptyState="No changes yet. Creating, editing or deleting anything shows up here."
       skeleton={
         <div className="flex flex-col gap-2">
           {[0, 1, 2].map((i) => (

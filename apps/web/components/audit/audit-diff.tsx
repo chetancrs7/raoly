@@ -1,6 +1,7 @@
 import type { AuditLogEntry } from '@pm/shared';
 
 import {
+  AUDIT_ENTITY_NOUN,
   type AuditNames,
   changedFields,
   fieldLabel,
@@ -15,7 +16,8 @@ import {
  * - delete: every field of the entry as it last was.
  */
 export function AuditDiff({ entry, names }: { entry: AuditLogEntry; names: AuditNames }) {
-  if (entry.action === 'update') {
+  // A moved time block has both sides, so it reads like an edit.
+  if (entry.action === 'update' || (entry.action === 'block' && entry.before)) {
     const keys = changedFields(entry.before, entry.after);
     if (keys.length === 0) {
       return <p className="text-xs text-ink-muted">Saved with no field changes.</p>;
@@ -56,13 +58,12 @@ export function AuditDiff({ entry, names }: { entry: AuditLogEntry; names: Audit
     );
   }
 
-  const snapshot = entry.action === 'create' ? entry.after : entry.before;
+  // create and block show the new state; delete and unblock the last one.
+  const snapshot = entry.after ?? entry.before;
   const keys = snapshotFields(snapshot);
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-ink-muted">
-        {entry.action === 'create' ? 'The entry as it was created' : 'The entry as it last was'}
-      </p>
+      <p className="text-xs text-ink-muted">{captionFor(entry)}</p>
       {keys.length === 0 ? (
         <p className="text-xs text-ink-muted">No snapshot was recorded.</p>
       ) : (
@@ -79,4 +80,18 @@ export function AuditDiff({ entry, names }: { entry: AuditLogEntry; names: Audit
       )}
     </div>
   );
+}
+
+function captionFor(entry: AuditLogEntry): string {
+  const noun = AUDIT_ENTITY_NOUN[entry.entity];
+  switch (entry.action) {
+    case 'create':
+      return `The ${noun} as it was created`;
+    case 'block':
+      return 'The time block';
+    case 'unblock':
+      return 'The time block that was removed';
+    default:
+      return `The ${noun} as it last was`;
+  }
 }

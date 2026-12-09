@@ -16,6 +16,8 @@ const ACTION_VARIANT = {
   create: 'mint',
   update: 'butter',
   delete: 'coral',
+  block: 'sky',
+  unblock: 'lilac',
 } as const satisfies Record<AuditLogEntry['action'], string>;
 
 /** One change: action chip, summary and time; click to see the fields. */
@@ -42,7 +44,7 @@ export function AuditLogRow({ entry, names }: { entry: AuditLogEntry; names: Aud
           strokeWidth={1.6}
           aria-hidden
         />
-        <Badge variant={ACTION_VARIANT[entry.action]} className="w-[70px]">
+        <Badge variant={ACTION_VARIANT[entry.action]} className="w-[78px]">
           {AUDIT_ACTION_LABEL[entry.action]}
         </Badge>
         <span className="min-w-0 flex-1 truncate text-[13px]">{describeAuditEntry(entry)}</span>
