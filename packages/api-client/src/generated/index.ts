@@ -2,6 +2,7 @@ export * from './ai/ai';
 export * from './analytics/analytics';
 export * from './audit-log/audit-log';
 export * from './calendar/calendar';
+export * from './dashboard/dashboard';
 export * from './drive/drive';
 export * from './email/email';
 export * from './github/github';

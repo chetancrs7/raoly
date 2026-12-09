@@ -1,7 +1,7 @@
 'use client';
 
 import { format } from 'date-fns';
-import { Clock, Plus } from 'lucide-react';
+import { Clock, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 import { TaskDialog } from '@/components/tasks/task-dialog';
@@ -20,7 +20,14 @@ function greeting(hour: number): string {
  * Main.html header: today's date, a greeting by the browser's clock, then
  * the quick actions. Starting a timer lives on the timer card below.
  */
-export function DashboardHeader({ name }: { name: string }) {
+export function DashboardHeader({
+  name,
+  onCustomize,
+}: {
+  name: string;
+  /** Shows Customize (the layout editor); left out while editing. */
+  onCustomize?: () => void;
+}) {
   const now = useNow();
   const firstName = name.trim().split(/\s+/)[0] || 'there';
   const [taskOpen, setTaskOpen] = useState(false);
@@ -37,6 +44,11 @@ export function DashboardHeader({ name }: { name: string }) {
         </h1>
       </div>
       <div className="flex flex-wrap gap-3">
+        {onCustomize && (
+          <Button variant="ghost" onClick={onCustomize}>
+            <SlidersHorizontal strokeWidth={1.6} aria-hidden /> Customize
+          </Button>
+        )}
         <Button
           variant="secondary"
           onClick={() => {

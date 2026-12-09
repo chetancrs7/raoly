@@ -859,6 +859,50 @@ cards render after mount to avoid server/browser time zone mismatches.
 
 **Not here yet:** Search / ⌘K (Branch 49), GitHub contributions (Branch 39).
 
+### Custom layout
+
+**Customize** in the dashboard header turns on edit mode. A bar stays at the top with
+**Reset**, **Cancel** and **Save**, and every widget gets a dashed outline and a strip with
+its name and an eye:
+
+- **Move:** drag a widget from anywhere on it. With the keyboard, Tab to its name, Space to
+  pick it up, the arrow keys to move it, Space to drop it.
+- **Hide or show:** the eye. Hidden widgets stay in edit mode, faded and marked _Hidden_, so
+  they can come back; outside edit mode they're gone.
+- **Save** stores the layout (it's enabled only when something changed). **Cancel** drops the
+  changes. **Reset** asks first, then deletes your saved layout, so every widget is back in
+  its original place and shown.
+
+While editing, the widgets themselves can't be clicked. With every widget hidden, the
+dashboard says so and offers Customize.
+
+**Widgets** (11), in their default order, the one above: Timer, Today, Due today, Calendar,
+Prepare for, Project health, Coming up, Recent activity, Tracked time (12 months), Commit
+activity, When you work.
+
+**What you can change:** order and visibility. **What you can't:** a widget's width (each
+keeps the width Main.html gives it, and the row wraps: Timer two parts to Today's one, Due
+today three to a right-hand card's two, Tracked time a whole row, the two pattern cards half
+each), what a widget shows, the header, or adding widgets of your own. One layout per user,
+not per device.
+
+**API** (`apps/api/src/dashboard`):
+
+- `GET /dashboard/layout` returns `{ widgets: [{ id, visible }] }`: your saved layout, or
+  the default if you never saved one.
+- `PUT /dashboard/layout` replaces it. Every widget exactly once: a duplicate or a missing
+  widget is a `400` (`details.duplicate` / `details.missing`), an unknown id fails
+  validation.
+- `POST /dashboard/layout/reset` deletes the saved layout and returns the default.
+
+**Storage:** `dashboard_layouts`, one row per user (`user_id` is the primary key), the layout
+as `jsonb`. No row means the default, which is why Reset deletes instead of saving it.
+
+**Adding or removing a widget** is an id in `DASHBOARD_WIDGET_IDS` (`@pm/shared`, whose order
+is the default) plus an entry in `components/dashboard/widget-registry.tsx`. Every read is
+reconciled against that list: saved layouts get a new widget appended, shown, and silently
+drop ids that no longer exist. No data migration either way.
+
 ### Analytics widgets
 
 Two read-only aggregates of existing data at the bottom of the dashboard, in the design's
