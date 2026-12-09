@@ -23,6 +23,7 @@ import { getErrorMessage } from '@/lib/api-error';
 import { ContributionHeatmap } from './contribution-heatmap';
 import { ActivityFeed, RepoCard, SyncNow, useSyncWatch } from './github-ui';
 import { LinkRepoDialog } from './link-repo-dialog';
+import { type OpenPullRequest, PullRequestDetailDialog } from './pull-request-detail-dialog';
 
 /**
  * Project.html's GitHub tab, in GitHub.html's style for one project: its
@@ -143,7 +144,7 @@ export function ProjectGithubTab({ projectId }: { projectId: string }) {
             </div>
             <ContributionHeatmap days={v.stats.heatmap} />
           </section>
-          <ProjectActivity view={v} />
+          <ProjectActivity projectId={projectId} view={v} />
         </>
       ) : (
         connected && (
@@ -161,7 +162,8 @@ export function ProjectGithubTab({ projectId }: { projectId: string }) {
   );
 }
 
-function ProjectActivity({ view }: { view: ProjectGithubView }) {
+function ProjectActivity({ projectId, view }: { projectId: string; view: ProjectGithubView }) {
+  const [pull, setPull] = useState<OpenPullRequest | null>(null);
   const items = useMemo<GithubActivityItem[]>(
     () =>
       [
@@ -178,5 +180,23 @@ function ProjectActivity({ view }: { view: ProjectGithubView }) {
       ].sort((a, b) => b.at.localeCompare(a.at)),
     [view],
   );
-  return <ActivityFeed items={items} showRepo={view.linkedRepos.length > 1} limit={15} />;
+  return (
+    <>
+      <ActivityFeed
+        items={items}
+        showRepo={view.linkedRepos.length > 1}
+        limit={15}
+        onOpenPullRequest={(pr) => {
+          setPull({ linkId: pr.repoId, number: pr.number });
+        }}
+      />
+      <PullRequestDetailDialog
+        projectId={projectId}
+        pull={pull}
+        onClose={() => {
+          setPull(null);
+        }}
+      />
+    </>
+  );
 }

@@ -1,9 +1,9 @@
 'use client';
 
-import type { GithubActivityItem, LinkedRepo } from '@pm/shared';
+import type { GithubActivityItem, GithubPullRequest, LinkedRepo } from '@pm/shared';
 import { GITHUB_SYNC_LABEL } from '@pm/shared';
 import { differenceInMinutes, formatDistanceToNowStrict, parseISO } from 'date-fns';
-import { CodeXml, Loader2, RefreshCw, Unlink } from 'lucide-react';
+import { CodeXml, ExternalLink, Loader2, RefreshCw, Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -188,10 +188,13 @@ export function ActivityFeed({
   items,
   showRepo = true,
   limit,
+  onOpenPullRequest,
 }: {
   items: GithubActivityItem[];
   showRepo?: boolean;
   limit?: number;
+  /** Given: a pull request's title opens its detail, and a small icon links to GitHub. */
+  onOpenPullRequest?: (pullRequest: GithubPullRequest) => void;
 }) {
   const [tab, setTab] = useState<FeedTab>('all');
   const shown = items
@@ -250,7 +253,29 @@ export function ActivityFeed({
                   {isCommit ? 'Commit' : 'PR'}
                 </span>
                 <span className="min-w-0 flex-[1_1_240px] text-sm">
-                  {href ? (
+                  {!isCommit && onOpenPullRequest ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenPullRequest(a.pullRequest);
+                        }}
+                        className="rounded-[6px] text-left underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {title}
+                      </button>
+                      <a
+                        href={a.pullRequest.htmlUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open #${String(a.pullRequest.number)} on GitHub`}
+                        title="Open on GitHub"
+                        className="ml-1.5 inline-flex size-5 items-center justify-center rounded-[6px] align-middle text-ink-faint outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <ExternalLink className="size-3" strokeWidth={1.6} aria-hidden />
+                      </a>
+                    </>
+                  ) : href ? (
                     <a
                       href={href}
                       target="_blank"
