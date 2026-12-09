@@ -1,8 +1,13 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 
 import { AuditService } from './audit.service';
 
-/** Import where a module records changes; time entries today, tasks/projects later. */
+/**
+ * The audit ledger's writer, global like RedisModule: time entries, tasks,
+ * projects, dependencies and time blocks all record their changes, so every
+ * module can inject AuditService without importing this one.
+ */
+@Global()
 @Module({
   providers: [AuditService],
   exports: [AuditService],

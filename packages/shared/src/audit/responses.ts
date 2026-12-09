@@ -1,30 +1,36 @@
 import { z } from 'zod';
 
 import { zId, zIsoDateTime, zPaginated } from '../common';
-import { zAuditAction, zAuditEntity } from './schemas';
+import { zAuditAction, zAuditEntity, zAuditEntityId } from './schemas';
+
+/**
+ * How a row reads, whatever the entity: the thing changed ("Fix mobile
+ * nav", "Personal Website", a time entry's description) and, where it
+ * helps, more ("Client portal" for a task's project, "blocked by Draft
+ * docs" for a dependency). Stored when the row is written, so it reads the
+ * same after the thing is renamed or deleted.
+ */
+export const zAuditLogContext = z.object({
+  primaryLabel: z.string(),
+  secondaryLabel: z.string().nullable(),
+});
+export type AuditLogContext = z.infer<typeof zAuditLogContext>;
 
 /**
  * An audit row as the client sees it. `before`/`after` are the entity as it
  * was before and after the change (null on create and on delete
- * respectively); the client diffs them key by key.
- *
- * `context` is added by the API so the UI can label a row without more
- * requests. It comes from the row's own snapshot, so it survives the entry
- * being deleted: `projectName` is null only when the project itself is gone.
+ * respectively); the client diffs them key by key. Rows from before labels
+ * were stored get theirs from their own snapshot.
  */
 export const zAuditLogEntry = z.object({
   id: zId,
   entity: zAuditEntity,
-  entityId: zId,
+  entityId: zAuditEntityId,
   action: zAuditAction,
   before: z.record(z.string(), z.unknown()).nullable(),
   after: z.record(z.string(), z.unknown()).nullable(),
   createdAt: zIsoDateTime,
-  context: z.object({
-    projectId: zId.nullable(),
-    projectName: z.string().nullable(),
-    description: z.string().nullable(),
-  }),
+  context: zAuditLogContext,
 });
 export type AuditLogEntry = z.infer<typeof zAuditLogEntry>;
 

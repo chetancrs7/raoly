@@ -74,14 +74,7 @@ export class TimeEntriesService {
       source: input.mode,
     });
 
-    void this.audit.record({
-      userId,
-      entity: 'time_entry',
-      entityId: entry.id,
-      action: 'create',
-      before: null,
-      after: entry,
-    });
+    void this.recordAudit(userId, entry.id, 'create', null, entry);
     return entry;
   }
 
@@ -119,14 +112,7 @@ export class TimeEntriesService {
     const after = await this.repo.update(userId, id, patch);
     if (!after) throw notFound();
 
-    void this.audit.record({
-      userId,
-      entity: 'time_entry',
-      entityId: id,
-      action: 'update',
-      before,
-      after,
-    });
+    void this.recordAudit(userId, id, 'update', before, after);
     return after;
   }
 
@@ -134,13 +120,35 @@ export class TimeEntriesService {
     const deleted = await this.repo.delete(userId, id);
     if (!deleted) throw notFound();
 
-    void this.audit.record({
+    void this.recordAudit(userId, id, 'delete', deleted, null);
+  }
+
+  /**
+   * An audit row labelled with the entry's description (else its project)
+   * and its project's name, looked up after the change. Never throws.
+   */
+  private async recordAudit(
+    userId: string,
+    id: string,
+    action: 'create' | 'update' | 'delete',
+    before: TimeEntry | null,
+    after: TimeEntry | null,
+  ): Promise<void> {
+    const latest = after ?? before;
+    const project = latest
+      ? await this.projects.get(userId, latest.projectId).catch(() => null)
+      : null;
+    this.audit.record({
       userId,
       entity: 'time_entry',
       entityId: id,
-      action: 'delete',
-      before: deleted,
-      after: null,
+      action,
+      before,
+      after,
+      context: {
+        primaryLabel: latest?.description || project?.name || 'Time entry',
+        secondaryLabel: project?.name ?? null,
+      },
     });
   }
 

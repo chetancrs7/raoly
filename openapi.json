@@ -2306,7 +2306,10 @@
             "schema": {
               "type": "string",
               "enum": [
-                "time_entry"
+                "time_entry",
+                "task",
+                "task_dependency",
+                "project"
               ]
             }
           },
@@ -2316,7 +2319,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
             }
           },
           {
@@ -2328,7 +2331,9 @@
               "enum": [
                 "create",
                 "update",
-                "delete"
+                "delete",
+                "block",
+                "unblock"
               ]
             }
           },
@@ -2384,6 +2389,86 @@
           }
         },
         "summary": "List audit log entries, newest first (paginated, filtered)",
+        "tags": [
+          "audit-log"
+        ]
+      }
+    },
+    "/audit-log/export.csv": {
+      "get": {
+        "operationId": "exportAuditLogCsv",
+        "parameters": [
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "time_entry",
+                "task",
+                "task_dependency",
+                "project"
+              ]
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "create",
+                "update",
+                "delete",
+                "block",
+                "unblock"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Export the audit log as CSV (same filters, newest first, up to 10000 rows)",
         "tags": [
           "audit-log"
         ]
@@ -6559,19 +6644,24 @@
           "entity": {
             "type": "string",
             "enum": [
-              "time_entry"
+              "time_entry",
+              "task",
+              "task_dependency",
+              "project"
             ]
           },
           "entityId": {
             "type": "string",
-            "format": "uuid"
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
           },
           "action": {
             "type": "string",
             "enum": [
               "create",
               "update",
-              "delete"
+              "delete",
+              "block",
+              "unblock"
             ]
           },
           "before": {
@@ -6591,24 +6681,17 @@
           "context": {
             "type": "object",
             "properties": {
-              "projectId": {
-                "nullable": true,
-                "type": "string",
-                "format": "uuid"
-              },
-              "projectName": {
-                "nullable": true,
+              "primaryLabel": {
                 "type": "string"
               },
-              "description": {
+              "secondaryLabel": {
                 "nullable": true,
                 "type": "string"
               }
             },
             "required": [
-              "projectId",
-              "projectName",
-              "description"
+              "primaryLabel",
+              "secondaryLabel"
             ],
             "additionalProperties": false
           }

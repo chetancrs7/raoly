@@ -1,16 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { and, auditLog, count, db, desc, eq, gte, lte, projects, sql } from '@pm/db';
-import type { AuditEntity, AuditLogEntry, AuditLogFilter } from '@pm/shared';
+import type { AuditEntity, AuditLogContext, AuditLogEntry, AuditLogFilter } from '@pm/shared';
 
 type Snapshot = Record<string, unknown> | null;
 
 /**
  * Reads the audit ledger. Every query is scoped to `userId`.
  *
- * Labels (`context`) come from the row's own snapshot, not from the live time
- * entry: a deleted entry no longer exists, but its audit rows still know its
- * project and description. The project name is the one live lookup (a left
- * join, so rows whose project was deleted still come back, with a null name).
+ * Labels (`context`) are stored on each row when it's written. Rows from
+ * before that (time entries only) get theirs from their own snapshot, not
+ * the live entry, which may be gone: the description, and the project's
+ * name through a left join on the snapshot's projectId (null if the project
+ * was deleted too).
  */
 @Injectable()
 export class AuditLogRepository {
@@ -29,7 +30,7 @@ export class AuditLogRepository {
       filter.from ? gte(auditLog.createdAt, new Date(filter.from)) : undefined,
       filter.to ? lte(auditLog.createdAt, new Date(filter.to)) : undefined,
     );
-    // An entry's project never changes, so either snapshot has it. Compared as
+    // Only rows without a stored context need the project's name. Compared as
     // text: a snapshot is JSON, and a malformed id must not fail the query.
     const snapshotProjectId = sql`coalesce(${auditLog.after} ->> 'projectId', ${auditLog.before} ->> 'projectId')`;
 
@@ -42,14 +43,18 @@ export class AuditLogRepository {
           action: auditLog.action,
           before: auditLog.before,
           after: auditLog.after,
+          context: auditLog.context,
           createdAt: auditLog.createdAt,
-          projectId: projects.id,
           projectName: projects.name,
         })
         .from(auditLog)
         .leftJoin(
           projects,
-          and(eq(projects.userId, userId), sql`${projects.id}::text = ${snapshotProjectId}`),
+          and(
+            sql`${auditLog.context} is null`,
+            eq(projects.userId, userId),
+            sql`${projects.id}::text = ${snapshotProjectId}`,
+          ),
         )
         .where(where)
         .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
@@ -62,21 +67,16 @@ export class AuditLogRepository {
       items: rows.map((r) => {
         const before = r.before ?? null;
         const after = r.after ?? null;
-        // The latest state the row knows: after a create/update, before a delete.
-        const latest: Snapshot = after ?? before;
+        const entity = r.entity as AuditEntity;
         return {
           id: r.id,
-          entity: r.entity as AuditEntity,
+          entity,
           entityId: r.entityId,
           action: r.action,
           before,
           after,
           createdAt: r.createdAt.toISOString(),
-          context: {
-            projectId: r.projectId ?? stringOrNull(latest?.projectId),
-            projectName: r.projectName ?? null,
-            description: stringOrNull(latest?.description),
-          },
+          context: r.context ?? legacyContext(entity, r.entityId, before, after, r.projectName),
         };
       }),
       total: totals.at(0)?.total ?? 0,
@@ -84,6 +84,32 @@ export class AuditLogRepository {
   }
 }
 
-function stringOrNull(v: unknown): string | null {
+/**
+ * Labels for a row written before they were stored: from its snapshot (the
+ * latest state it knows: after a create/update, before a delete), never
+ * empty.
+ */
+function legacyContext(
+  entity: AuditEntity,
+  entityId: string,
+  before: Snapshot,
+  after: Snapshot,
+  projectName: string | null,
+): AuditLogContext {
+  const latest = after ?? before;
+  if (entity === 'time_entry') {
+    return {
+      primaryLabel: text(latest?.description) ?? projectName ?? 'Time entry',
+      secondaryLabel: projectName,
+    };
+  }
+  return {
+    primaryLabel:
+      text(latest?.title) ?? text(latest?.name) ?? text(latest?.taskTitle) ?? entityId.slice(0, 8),
+    secondaryLabel: null,
+  };
+}
+
+function text(v: unknown): string | null {
   return typeof v === 'string' && v !== '' ? v : null;
 }

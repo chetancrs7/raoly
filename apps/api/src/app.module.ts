@@ -5,6 +5,7 @@ import { AiModule } from './ai';
 import { AnalyticsModule } from './analytics';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuditModule } from './audit';
 import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
 import { EmailModule } from './email';
@@ -46,6 +47,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     TaskActivityModule,
     TaskCommentsModule,
     TimeEntriesModule,
+    AuditModule,
     AuditLogModule,
     GoogleModule,
     GoogleTasksModule,

@@ -14,6 +14,7 @@ import type {
   UpdateTaskInput,
 } from '@pm/shared';
 
+import { AuditService } from '../audit';
 import { ProjectsService } from '../projects';
 import {
   type ActivityChange,
@@ -33,6 +34,7 @@ export class TasksService {
     private readonly projects: ProjectsService,
     private readonly events: TaskEvents,
     private readonly activity: TaskActivityService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(
@@ -82,6 +84,7 @@ export class TasksService {
 
     const task = await this.repo.create(userId, input);
     this.record(userId, task.id, [{ kind: 'created' }]);
+    this.auditTask(userId, 'create', null, task, project.name);
     return this.saved(userId, task);
   }
 
@@ -91,22 +94,27 @@ export class TasksService {
     const completedAt = await this.resolveCompletedAt(userId, taskId, input.status, requested);
     const task = orNotFound(await this.repo.update(userId, taskId, { ...fields, completedAt }));
     this.record(userId, taskId, diffTask(before, task));
+    void this.auditTaskLookup(userId, 'update', before, task);
     return this.saved(userId, task);
   }
 
   /** Idempotent: completing a done task returns it unchanged. */
   async complete(userId: string, taskId: string): Promise<Task> {
+    const before = await this.get(userId, taskId);
     const task = await this.repo.complete(userId, taskId);
-    if (!task) return this.get(userId, taskId);
+    if (!task) return before;
     this.record(userId, taskId, [{ kind: 'completed' }]);
+    void this.auditTaskLookup(userId, 'update', before, task);
     return this.saved(userId, task);
   }
 
   /** Idempotent: reopening an open task returns it unchanged. */
   async reopen(userId: string, taskId: string): Promise<Task> {
+    const before = await this.get(userId, taskId);
     const task = await this.repo.reopen(userId, taskId);
-    if (!task) return this.get(userId, taskId);
+    if (!task) return before;
     this.record(userId, taskId, [{ kind: 'reopened' }]);
+    void this.auditTaskLookup(userId, 'update', before, task);
     return this.saved(userId, task);
   }
 
@@ -116,7 +124,10 @@ export class TasksService {
    * (Google Tasks mirrors status).
    */
   async reorder(userId: string, input: ReorderTasksInput): Promise<ReorderTasksResult> {
-    await this.projects.get(userId, input.projectId);
+    const project = await this.projects.get(userId, input.projectId);
+    const beforeById = new Map(
+      (await this.repo.findManyWithSubtasks(userId, input.orderedIds)).map((t) => [t.id, t]),
+    );
     const { updated, statusChanged } = await this.repo.reorder(
       userId,
       input.projectId,
@@ -127,11 +138,24 @@ export class TasksService {
       this.record(userId, id, [statusChange(from, input.status)]);
       this.events.saved({ userId, taskId: id });
     }
+    // The audit log has the column changes; a new position alone is just order.
+    const afterRows = await this.repo.findManyWithSubtasks(
+      userId,
+      statusChanged.map((c) => c.id),
+    );
+    for (const after of afterRows) {
+      const before = beforeById.get(after.id);
+      if (before && statusChanged.some((c) => c.id === after.id)) {
+        this.auditTask(userId, 'update', before, after, project.name);
+      }
+    }
     return { updated };
   }
 
   async delete(userId: string, taskId: string): Promise<void> {
-    if (!(await this.repo.delete(userId, taskId))) throw notFound();
+    const before = await this.repo.findById(userId, taskId);
+    if (!before || !(await this.repo.delete(userId, taskId))) throw notFound();
+    void this.auditTaskLookup(userId, 'delete', before, null);
   }
 
   /**
@@ -142,6 +166,8 @@ export class TasksService {
    */
   async bulk(userId: string, input: BulkTaskInput): Promise<BulkTaskResult> {
     const target = input.op === 'move' ? await this.projects.get(userId, input.projectId) : null;
+    // Full snapshots for the audit log: one row per task written, never one per batch.
+    const beforeRows = await this.repo.findManyWithSubtasks(userId, input.ids);
     const { succeeded, failed, changed, removedDependencies } = await this.repo.bulkUpdate(
       userId,
       input,
@@ -197,7 +223,91 @@ export class TasksService {
         },
       ]);
     }
+    void this.auditBulk(
+      userId,
+      input,
+      beforeRows,
+      succeeded,
+      changed.map((c) => c.id),
+    );
     return { op: input.op, succeeded, failed, total: input.ids.length };
+  }
+
+  /**
+   * Audit rows for a bulk op: each deleted task, or each task written with
+   * its real before and after. Never throws.
+   */
+  private async auditBulk(
+    userId: string,
+    input: BulkTaskInput,
+    beforeRows: Task[],
+    succeeded: string[],
+    changedIds: string[],
+  ): Promise<void> {
+    try {
+      const beforeById = new Map(beforeRows.map((t) => [t.id, t]));
+      const names = await this.projectNames(userId, [
+        ...beforeRows.map((t) => t.projectId),
+        ...(input.op === 'move' ? [input.projectId] : []),
+      ]);
+      if (input.op === 'delete') {
+        for (const id of succeeded) {
+          const before = beforeById.get(id);
+          if (before) this.auditTask(userId, 'delete', before, null, names.get(before.projectId));
+        }
+        return;
+      }
+      for (const after of await this.repo.findManyWithSubtasks(userId, changedIds)) {
+        const before = beforeById.get(after.id);
+        if (!changedIds.includes(after.id) || !before) continue;
+        this.auditTask(userId, 'update', before, after, names.get(after.projectId));
+      }
+    } catch {
+      // The audit log is best-effort; the bulk op already succeeded.
+    }
+  }
+
+  private async projectNames(userId: string, ids: string[]): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    for (const id of new Set(ids)) {
+      const project = await this.projects.get(userId, id).catch(() => null);
+      if (project) names.set(id, project.name);
+    }
+    return names;
+  }
+
+  /** An audit row for a task, labelled with its title and project. */
+  private auditTask(
+    userId: string,
+    action: 'create' | 'update' | 'delete',
+    before: Task | null,
+    after: Task | null,
+    projectName: string | null | undefined,
+  ): void {
+    const latest = after ?? before;
+    if (!latest) return;
+    this.audit.record({
+      userId,
+      entity: 'task',
+      entityId: latest.id,
+      action,
+      before,
+      after,
+      context: { primaryLabel: latest.title, secondaryLabel: projectName ?? null },
+    });
+  }
+
+  /** auditTask, looking the project's name up first. Never throws. */
+  private async auditTaskLookup(
+    userId: string,
+    action: 'create' | 'update' | 'delete',
+    before: Task | null,
+    after: Task | null,
+  ): Promise<void> {
+    const latest = after ?? before;
+    if (!latest) return;
+    const project = await this.projects.get(userId, latest.projectId).catch(() => null);
+    this.auditTask(userId, action, before, after, project?.name);
   }
 
   /** Adds what changed to the task's timeline (fire and forget). */
