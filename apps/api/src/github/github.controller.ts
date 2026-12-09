@@ -9,6 +9,7 @@ import {
   type LinkedRepo,
   type LinkedRepoList,
   type ProjectGithubView,
+  type PullRequestDetail,
   zGithubConnectInput,
   zGithubConnectionStatus,
   zGithubLinkRepoInput,
@@ -17,7 +18,9 @@ import {
   zId,
   zLinkedRepo,
   zLinkedRepoList,
+  zPrNumber,
   zProjectGithubView,
+  zPullRequestDetail,
 } from '@pm/shared';
 
 import { CurrentUser } from '../auth';
@@ -177,6 +180,30 @@ export class ProjectGithubController {
     @Param('id', zodParam(zId)) id: string,
   ): Promise<ProjectGithubView> {
     return this.github.projectView(userId, id);
+  }
+
+  /**
+   * Fetched from GitHub when asked, never cached. 404 if the project isn't
+   * yours, the repo isn't linked to it, or the PR isn't on GitHub; 403
+   * without GitHub.
+   */
+  @Get(':id/github/repos/:linkId/pulls/:number')
+  @ApiOperation({
+    operationId: 'getProjectPullRequest',
+    summary: 'A pull request in full (from GitHub, now) and your tasks that mention it',
+  })
+  @ApiUuidParam()
+  @LinkIdParam()
+  @ApiParam({ name: 'number', required: true, schema: { type: 'integer', minimum: 1 } })
+  @ApiZodResponse({ status: 200, description: 'Pull request', schema: zPullRequestDetail })
+  @ApiErrorResponses(400, 403, 404, 429, 502)
+  pullRequest(
+    @CurrentUser('id') userId: string,
+    @Param('id', zodParam(zId)) id: string,
+    @Param('linkId', zodParam(zId)) linkId: string,
+    @Param('number', zodParam(zPrNumber)) number: number,
+  ): Promise<PullRequestDetail> {
+    return this.github.pullRequest(userId, id, linkId, number);
   }
 
   /** 403 without GitHub. */

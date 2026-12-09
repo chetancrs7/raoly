@@ -5,14 +5,16 @@ import type {
   GithubRepoSummary,
   LinkedRepo,
   ProjectGithubView,
+  PullRequestDetail,
 } from '@pm/shared';
 
 import { ProjectsService } from '../projects';
+import { TasksService } from '../tasks';
 import { UserTimeZoneService } from '../time-zone';
 import { GithubRepository, toLinkedRepo } from './github.repository';
 import { GithubAccountsRepository, toStatus } from './github-accounts.repository';
 import { GithubApiService } from './github-api.service';
-import { apiError, notConnected, toHttp } from './github-errors';
+import { apiError, githubStatus, notConnected, toHttp } from './github-errors';
 import { GithubSyncQueue } from './github-sync.queue';
 
 /**
@@ -30,6 +32,7 @@ export class GithubService {
     private readonly queue: GithubSyncQueue,
     private readonly projects: ProjectsService,
     private readonly zones: UserTimeZoneService,
+    private readonly tasks: TasksService,
   ) {}
 
   async status(userId: string): Promise<GithubConnectionStatus> {
@@ -102,6 +105,47 @@ export class GithubService {
   async projectView(userId: string, projectId: string): Promise<ProjectGithubView> {
     await this.projects.get(userId, projectId);
     return this.repo.projectView(projectId, await this.zones.get(userId));
+  }
+
+  /**
+   * One pull request of a repo linked to this project, fetched from GitHub
+   * now, with your tasks (any project) that mention it. 404 if the project
+   * isn't yours, the repo isn't linked to it, or GitHub has no such PR; 403
+   * without GitHub (or with a token GitHub refuses); 429 / 502 as for sync.
+   */
+  async pullRequest(
+    userId: string,
+    projectId: string,
+    linkId: string,
+    number: number,
+  ): Promise<PullRequestDetail> {
+    await this.projects.get(userId, projectId);
+    const link = (await this.repo.links(projectId)).find((l) => l.id === linkId);
+    if (!link) {
+      throw new NotFoundException(apiError('NOT_FOUND', 'That repository isn’t linked here'));
+    }
+    const [owner, name] = link.fullName.split('/');
+    if (!owner || !name) {
+      throw new NotFoundException(apiError('NOT_FOUND', 'That repository isn’t linked here'));
+    }
+    const client = await this.api.client(userId);
+    let detail;
+    try {
+      detail = await this.api.pullRequestDetail(client, owner, name, number);
+    } catch (err) {
+      if (githubStatus(err) === 404) {
+        throw new NotFoundException(
+          apiError(
+            'NOT_FOUND',
+            `Pull request #${String(number)} isn’t on GitHub, or your token can’t see it`,
+          ),
+        );
+      }
+      throw toHttp(err);
+    }
+    // Search by the name GitHub has now, which follows renames.
+    const linkedTasks = await this.tasks.mentioningPullRequest(userId, detail.repoFullName, number);
+    return { ...detail, linkedTasks };
   }
 
   /** Queues every repo linked to the project. 403 without GitHub. */

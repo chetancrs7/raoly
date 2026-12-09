@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 
 import { OPENAPI_ONLY } from '../openapi/mode';
 import { ProjectsModule } from '../projects';
+import { TasksModule } from '../tasks';
 import { GithubController, ProjectGithubController } from './github.controller';
 import { GithubRepository } from './github.repository';
 import { GithubService } from './github.service';
@@ -22,6 +23,7 @@ import { GithubSyncService } from './github-sync.service';
 @Module({
   imports: [
     ProjectsModule,
+    TasksModule,
     ...(OPENAPI_ONLY ? [] : [BullModule.registerQueue({ name: GITHUB_SYNC_QUEUE })]),
   ],
   controllers: [GithubController, ProjectGithubController],

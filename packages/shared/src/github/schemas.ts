@@ -99,6 +99,8 @@ export const zGithubPullRequest = z.object({
   updatedAt: zIsoDateTime,
   mergedAt: zIsoDateTime.nullable(),
   repoFullName: z.string(),
+  /** The repo link it came from (project_repos.id), for its detail. */
+  repoId: zId,
 });
 export type GithubPullRequest = z.infer<typeof zGithubPullRequest>;
 
