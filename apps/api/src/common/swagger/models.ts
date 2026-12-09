@@ -27,6 +27,7 @@ import {
   zCreateTaskCommentInput,
   zCreateTaskInput,
   zCreateTimeEntryInput,
+  zDashboardLayout,
   zDigestPreviewResponse,
   zDigestSettings,
   zDigestWeek,
@@ -69,6 +70,7 @@ import {
   zProjectHealthSummaryItem,
   zProjectHealthWithHistory,
   zProjectList,
+  zPutDashboardLayoutInput,
   zRagFailedFile,
   zRagReindexInput,
   zRagSearchChunk,
@@ -200,6 +202,7 @@ responseModels.add(zTaskDependenciesResponse, { id: 'TaskDependenciesResponse' }
 responseModels.add(zCommitActivityResponse, { id: 'CommitActivityResponse' });
 responseModels.add(zTimeHeatmapResponse, { id: 'TimeHeatmapResponse' });
 responseModels.add(zSavedView, { id: 'SavedView' });
+responseModels.add(zDashboardLayout, { id: 'DashboardLayout' });
 responseModels.add(zSavedViewList, { id: 'SavedViewList' });
 responseModels.add(zAiStatus, { id: 'AiStatus' });
 responseModels.add(zChatCitation, { id: 'ChatCitation' });
@@ -246,6 +249,7 @@ inputModels.add(zSendChatMessageInput, { id: 'SendChatMessageInput' });
 inputModels.add(zParseTaskInput, { id: 'ParseTaskInput' });
 inputModels.add(zGenerateMeetingBriefInput, { id: 'GenerateMeetingBriefInput' });
 inputModels.add(zUpdateSavedViewInput, { id: 'UpdateSavedViewInput' });
+inputModels.add(zPutDashboardLayoutInput, { id: 'PutDashboardLayoutInput' });
 
 type Io = 'input' | 'output';
 

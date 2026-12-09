@@ -2474,6 +2474,120 @@
         ]
       }
     },
+    "/dashboard/layout": {
+      "get": {
+        "operationId": "getDashboardLayout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dashboard layout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLayout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your dashboard layout (the default if you never saved one)",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "put": {
+        "operationId": "putDashboardLayout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutDashboardLayoutInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved layout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLayout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save the dashboard layout: every widget once, in order (replaces it)",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/dashboard/layout/reset": {
+      "post": {
+        "operationId": "postDashboardLayoutReset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Default layout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardLayout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Back to the default layout (deletes the saved one)",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/google/status": {
       "get": {
         "operationId": "getGoogleStatus",
@@ -8939,6 +9053,47 @@
         ],
         "additionalProperties": false
       },
+      "DashboardLayout": {
+        "type": "object",
+        "properties": {
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "timer-banner",
+                    "summary",
+                    "overdue",
+                    "events",
+                    "prepare-for",
+                    "health",
+                    "upcoming",
+                    "recent-activity",
+                    "time-by-day",
+                    "commit-activity",
+                    "time-heatmap"
+                  ]
+                },
+                "visible": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "visible"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "widgets"
+        ],
+        "additionalProperties": false
+      },
       "SavedViewList": {
         "type": "object",
         "properties": {
@@ -10411,6 +10566,46 @@
           }
         },
         "additionalProperties": false
+      },
+      "PutDashboardLayoutInput": {
+        "type": "object",
+        "properties": {
+          "widgets": {
+            "maxItems": 22,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "timer-banner",
+                    "summary",
+                    "overdue",
+                    "events",
+                    "prepare-for",
+                    "health",
+                    "upcoming",
+                    "recent-activity",
+                    "time-by-day",
+                    "commit-activity",
+                    "time-heatmap"
+                  ]
+                },
+                "visible": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "visible"
+              ]
+            }
+          }
+        },
+        "required": [
+          "widgets"
+        ]
       }
     }
   },

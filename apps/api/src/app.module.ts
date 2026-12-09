@@ -8,6 +8,7 @@ import { AppService } from './app.service';
 import { AuditModule } from './audit';
 import { AuditLogModule } from './audit-log';
 import { AuthModule } from './auth';
+import { DashboardModule } from './dashboard';
 import { EmailModule } from './email';
 import { env } from './env';
 import { GithubModule } from './github';
@@ -49,6 +50,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     TimeEntriesModule,
     AuditModule,
     AuditLogModule,
+    DashboardModule,
     GoogleModule,
     GoogleTasksModule,
     GoogleCalendarModule,
