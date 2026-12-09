@@ -2,6 +2,7 @@ export * from './ai-chat';
 export * from './audit';
 export * from './auth';
 export * from './calendar';
+export * from './dashboard-layouts';
 export * from './drive-attachments';
 export * from './drive-rag';
 export * from './email-log';
