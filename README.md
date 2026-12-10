@@ -1871,6 +1871,39 @@ snapshot at least 7 days old). `404` for a project that isn't yours.
 **Not included:** configurable weights, AI scoring, alerts when a score drops, health in the
 weekly digest, a separate health page, predictions, and a cross-project average.
 
+## Command palette
+
+`⌘K` on macOS, `Ctrl+K` elsewhere, opens the command palette (`docs/design/screens/Palette.html`)
+from any signed-in page, even while you're typing in a field; press it again to close it. The
+dashboard's **Search ⌘K** button opens it too.
+
+**What it lists:**
+
+- **Actions:** Start timer (or "Go to the running timer" when one is running), New task, Log
+  time, New project, Start a focus session, New AI chat. The first four open their usual dialogs;
+  the palette closes first so the two dialogs never fight over focus.
+- **Go to:** the rail's pages plus Focus.
+- **Recent** (nothing typed): the last 8 tasks, projects and chats you opened from the palette,
+  kept for 7 days in this browser's localStorage (per device, on purpose).
+- **Search results**, from 2 characters, 200 ms after you stop typing, 5 per group:
+  - **Tasks:** title or description contains the text; with the project's name.
+  - **Projects:** name contains the text, archived ones included.
+  - **Documents:** attached Drive files by meaning (score ≥ 0.5); opens the file in Drive. Empty
+    when semantic search is off (no `GEMINI_API_KEY`) or Gemini fails.
+  - **AI chats:** title contains the text.
+  - **Search everything:** the same text on `/tasks` and `/search`, for more than five.
+
+Actions and Go to filter instantly as you type; matching is a case-insensitive substring
+(`%` and `_` are literal), not fuzzy.
+
+**Keys:** `↑` `↓` move (wrapping), `↵` runs, `Esc` closes and clears the query.
+
+**API:** `GET /search?q=&limit=5` (`q` 2–200 characters, `limit` 1–20 per group) runs the
+four searches in parallel and returns `{ q, tasks, projects, documents, chatSessions }`.
+
+**Not included:** single-key shortcuts like `N` or `G D`, dictation, fuzzy matching, ranking
+across groups, saved searches, recent items synced across devices, and custom commands.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.

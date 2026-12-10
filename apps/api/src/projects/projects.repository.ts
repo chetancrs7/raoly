@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { and, count, db, desc, eq, ilike, ne, projects, type SQL, sql } from '@pm/db';
-import type { CreateProjectInput, Project, ProjectFilter, UpdateProjectInput } from '@pm/shared';
+import type {
+  CreateProjectInput,
+  Project,
+  ProjectFilter,
+  SearchProjectResult,
+  UpdateProjectInput,
+} from '@pm/shared';
 
 import { escapeLike } from '../common/db/escape-like';
 
@@ -17,6 +23,24 @@ type ProjectPatch = {
  */
 @Injectable()
 export class ProjectsRepository {
+  /**
+   * Your projects, archived ones included, whose name contains `query` (any
+   * case, wildcards taken literally), most recently updated first.
+   */
+  async search(userId: string, query: string, limit: number): Promise<SearchProjectResult[]> {
+    return db
+      .select({
+        id: projects.id,
+        name: projects.name,
+        color: projects.color,
+        status: projects.status,
+      })
+      .from(projects)
+      .where(and(eq(projects.userId, userId), ilike(projects.name, `%${escapeLike(query)}%`)))
+      .orderBy(desc(projects.updatedAt), desc(projects.id))
+      .limit(limit);
+  }
+
   /**
    * Newest first. `status` filters exactly; without it archived projects are
    * hidden. `search` is a case-insensitive substring match on the name.

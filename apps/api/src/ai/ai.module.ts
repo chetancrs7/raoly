@@ -32,6 +32,7 @@ import { RetroSummaryService } from './retro-summary.service';
     RetroSummaryService,
   ],
   // Meeting briefs use the model; the weekly digest adds the reflection.
-  exports: [AiProviderService, RetroSummaryService],
+  // ChatRepository: the command palette searches chat titles.
+  exports: [AiProviderService, ChatRepository, RetroSummaryService],
 })
 export class AiModule {}

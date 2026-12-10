@@ -35,9 +35,27 @@ const EMPTY: ProjectFormInput = {
   budgetHours: '',
 };
 
-/** "New project" dialog. Pass a custom trigger as children, or get the default button. */
-export function CreateProjectDialog({ children }: { children?: ReactNode }) {
-  const [open, setOpen] = useState(false);
+/**
+ * "New project" dialog. Pass a custom trigger as children, or get the
+ * default button; or pass `open` / `onOpenChange` to open it yourself (no
+ * trigger then, as from the command palette).
+ */
+export function CreateProjectDialog({
+  children,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  children?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const router = useRouter();
   const create = useCreateProject();
   const invalidate = useInvalidateProjects();
@@ -77,13 +95,15 @@ export function CreateProjectDialog({ children }: { children?: ReactNode }) {
         if (!next) form.reset(EMPTY);
       }}
     >
-      <DialogTrigger asChild>
-        {children ?? (
-          <Button>
-            <Plus strokeWidth={1.8} aria-hidden /> New project
-          </Button>
-        )}
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          {children ?? (
+            <Button>
+              <Plus strokeWidth={1.8} aria-hidden /> New project
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>

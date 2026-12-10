@@ -83,6 +83,7 @@ import {
   zReorderTasksResult,
   zSavedView,
   zSavedViewList,
+  zSearchResponse,
   zSendChatMessageInput,
   zSendTestEmailInput,
   zStartTimerInput,
@@ -184,6 +185,7 @@ responseModels.add(zGithubPullRequest, { id: 'GithubPullRequest' });
 responseModels.add(zGithubHeatmapDay, { id: 'GithubHeatmapDay' });
 responseModels.add(zProjectGithubView, { id: 'ProjectGithubView' });
 responseModels.add(zPullRequestDetail, { id: 'PullRequestDetail' });
+responseModels.add(zSearchResponse, { id: 'SearchResponse' });
 responseModels.add(zGithubOverviewRepo, { id: 'GithubOverviewRepo' });
 responseModels.add(zGithubActivityItem, { id: 'GithubActivityItem' });
 responseModels.add(zGithubOverview, { id: 'GithubOverview' });
