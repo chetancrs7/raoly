@@ -7,6 +7,7 @@ import type {
   LinkedTask,
   ReorderTasksInput,
   ReorderTasksResult,
+  SearchTaskResult,
   Task,
   TaskFilter,
   TaskList,
@@ -309,6 +310,11 @@ export class TasksService {
     if (!latest) return;
     const project = await this.projects.get(userId, latest.projectId).catch(() => null);
     this.auditTask(userId, action, before, after, project?.name);
+  }
+
+  /** Your tasks whose title or description contains `query`, for the command palette. */
+  search(userId: string, query: string, limit: number): Promise<SearchTaskResult[]> {
+    return this.repo.search(userId, query, limit);
   }
 
   /** Your tasks (any project) mentioning a pull request: `#n` or `owner/repo#n`. */

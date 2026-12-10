@@ -14,5 +14,6 @@ export * from './github';
 export * from './google';
 export * from './project';
 export * from './saved-views';
+export * from './search';
 export * from './task';
 export * from './time-entry';

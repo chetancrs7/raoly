@@ -21,6 +21,11 @@ export class RagSearchService {
     private readonly repo: RagRepository,
   ) {}
 
+  /** Whether semantic search is on (GEMINI_API_KEY set). */
+  enabled(): boolean {
+    return this.embedder.isEnabled();
+  }
+
   /** 503 when RAG is off; 502 if Gemini fails (429 if it's rate limiting). */
   async search(userId: string, q: RagSearchQuery): Promise<RagSearchResult> {
     if (!this.embedder.isEnabled()) throw ragDisabled();

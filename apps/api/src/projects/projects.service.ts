@@ -5,6 +5,7 @@ import type {
   Project,
   ProjectFilter,
   ProjectList,
+  SearchProjectResult,
   UpdateProjectInput,
 } from '@pm/shared';
 
@@ -17,6 +18,11 @@ export class ProjectsService {
     private readonly repo: ProjectsRepository,
     private readonly audit: AuditService,
   ) {}
+
+  /** Your projects whose name contains `query`, for the command palette. */
+  search(userId: string, query: string, limit: number): Promise<SearchProjectResult[]> {
+    return this.repo.search(userId, query, limit);
+  }
 
   async list(
     userId: string,

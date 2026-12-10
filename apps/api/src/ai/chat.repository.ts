@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { aiChatMessages, aiChatSessions, and, asc, db, desc, eq, sql } from '@pm/db';
+import { aiChatMessages, aiChatSessions, and, asc, db, desc, eq, ilike, sql } from '@pm/db';
 import type { ChatCitation, ChatMessage, ChatSession, ChatSessionDetail } from '@pm/shared';
+
+import { escapeLike } from '../common/db/escape-like';
 
 type SessionRow = typeof aiChatSessions.$inferSelect;
 type MessageRow = typeof aiChatMessages.$inferSelect;
@@ -16,6 +18,22 @@ export class ChatRepository {
       .select()
       .from(aiChatSessions)
       .where(eq(aiChatSessions.userId, userId))
+      .orderBy(desc(aiChatSessions.lastMessageAt), desc(aiChatSessions.createdAt))
+      .limit(limit);
+    return rows.map(toSession);
+  }
+
+  /** Your chats whose title contains `query` (any case), latest conversation first. */
+  async searchSessions(userId: string, query: string, limit: number): Promise<ChatSession[]> {
+    const rows = await db
+      .select()
+      .from(aiChatSessions)
+      .where(
+        and(
+          eq(aiChatSessions.userId, userId),
+          ilike(aiChatSessions.title, `%${escapeLike(query)}%`),
+        ),
+      )
       .orderBy(desc(aiChatSessions.lastMessageAt), desc(aiChatSessions.createdAt))
       .limit(limit);
     return rows.map(toSession);

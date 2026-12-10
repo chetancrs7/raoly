@@ -26,6 +26,7 @@ import type {
   BulkTaskInput,
   CreateTaskInput,
   LinkedTask,
+  SearchTaskResult,
   Task,
   TaskFilter,
   TaskPriority,
@@ -227,6 +228,34 @@ export class TasksRepository {
       .where(and(eq(tasks.userId, userId), or(mentions(tasks.title), mentions(tasks.description))))
       .orderBy(sql`${tasks.status} in ('done', 'cancelled')`, desc(tasks.updatedAt))
       .limit(20);
+  }
+
+  /**
+   * Your tasks whose title or description contains `query` (any case,
+   * wildcards taken literally), most recently updated first, with their
+   * project's name. For the command palette.
+   */
+  async search(userId: string, query: string, limit: number): Promise<SearchTaskResult[]> {
+    const pattern = `%${escapeLike(query)}%`;
+    return db
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        status: tasks.status,
+        priority: tasks.priority,
+        projectId: tasks.projectId,
+        projectName: projects.name,
+      })
+      .from(tasks)
+      .innerJoin(projects, eq(projects.id, tasks.projectId))
+      .where(
+        and(
+          eq(tasks.userId, userId),
+          or(ilike(tasks.title, pattern), ilike(tasks.description, pattern)),
+        ),
+      )
+      .orderBy(desc(tasks.updatedAt), desc(tasks.id))
+      .limit(limit);
   }
 
   /** Every task in a project (roots and subtasks), in list order. */

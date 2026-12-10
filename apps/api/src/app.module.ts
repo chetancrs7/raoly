@@ -22,6 +22,7 @@ import { ProjectHealthModule } from './project-health';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
 import { SavedViewsModule } from './saved-views';
+import { SearchModule } from './search';
 import { TaskActivityModule } from './task-activity';
 import { TaskCommentsModule } from './task-comments';
 import { TasksModule } from './tasks';
@@ -64,6 +65,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     AnalyticsModule,
     SavedViewsModule,
     AiModule,
+    SearchModule,
   ],
   controllers: [AppController],
   providers: [AppService],
