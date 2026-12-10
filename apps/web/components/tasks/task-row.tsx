@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { DUR_FAST, EASE_OUT, enterTransition } from '@/components/motion/stagger';
 import { isClosed } from '@/lib/tasks';
 import type { TasksDensity } from '@/lib/tasks-density';
 import { cn } from '@/lib/utils';
@@ -24,16 +25,23 @@ import { TaskSelectCheckbox, useIsTaskSelected } from './task-selection';
  * Density (the /tasks list's setting): compact is one line per task for
  * scanning (title, status, priority, due; notes and tags hidden, subtasks
  * folded); spacious gives notes two lines and more room.
+ *
+ * `enterIndex`: its place in a list being shown for the first time, so the
+ * rows stagger in (capped); left out, the row enters at once.
  */
 export function TaskRow({
   task,
   subtasks = [],
   density = 'comfortable',
+  enterIndex,
 }: {
   task: Task;
   subtasks?: Task[];
   density?: TasksDensity;
+  enterIndex?: number;
 }) {
+  // Read once: the delay only matters for the entrance.
+  const [enter] = useState(() => enterTransition(enterIndex ?? 0));
   const [expanded, setExpanded] = useState(density !== 'compact');
   const hasSubtasks = subtasks.length > 0;
   const subtasksId = `subtasks-${task.id}`;
@@ -41,10 +49,10 @@ export function TaskRow({
   return (
     <motion.li
       layout="position"
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0, transition: enter }}
       exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ duration: DUR_FAST, ease: EASE_OUT }}
       className="border-t border-[#1F1F1F] first:border-t-0"
     >
       <RowBody task={task} density={density}>

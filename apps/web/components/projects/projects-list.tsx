@@ -2,10 +2,11 @@
 
 import { useListProjects } from '@pm/api-client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion, stagger } from 'motion/react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
+import { itemVariants, listVariants } from '@/components/motion/stagger';
 import { Button } from '@/components/ui/button';
 
 import { ProjectCard } from './project-card';
@@ -57,15 +58,11 @@ export function ProjectsList({
         key={`${status}|${search}|${String(page)}`}
         initial="hidden"
         animate="visible"
-        variants={{ hidden: {}, visible: { transition: { delayChildren: stagger(0.03) } } }}
+        variants={listVariants}
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
-        {data.items.map((project) => (
-          <motion.li
-            key={project.id}
-            variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}
-            transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
-          >
+        {data.items.map((project, i) => (
+          <motion.li key={project.id} custom={i} variants={itemVariants}>
             <ProjectCard project={project} />
           </motion.li>
         ))}

@@ -10,13 +10,14 @@ import type { RagFailedFile, RagSearchChunk, RagStatus } from '@pm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ArrowUpRight, Loader2, RotateCw, Search } from 'lucide-react';
-import { motion, stagger } from 'motion/react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { FileTile } from '@/components/drive/file-tile';
+import { itemVariants, listVariants } from '@/components/motion/stagger';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -199,14 +200,14 @@ function Results({
         key={query}
         initial="hidden"
         animate="visible"
-        variants={{ hidden: {}, visible: { transition: { delayChildren: stagger(0.03) } } }}
+        variants={listVariants}
         className="flex flex-col gap-2"
       >
-        {chunks.map((c) => (
+        {chunks.map((c, i) => (
           <motion.li
             key={c.chunkId}
-            variants={{ hidden: { opacity: 0, y: 4 }, visible: { opacity: 1, y: 0 } }}
-            transition={{ duration: 0.16 }}
+            custom={i}
+            variants={itemVariants}
             className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4"
           >
             <div className="flex items-center gap-3">

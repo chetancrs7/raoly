@@ -4,6 +4,7 @@ import type { Project, Task } from '@pm/shared';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 
+import { useFirstPaint } from '@/components/motion/stagger';
 import { ProjectDot } from '@/components/projects/project-dot';
 import { nestTasks } from '@/lib/tasks';
 import type { TasksDensity } from '@/lib/tasks-density';
@@ -35,13 +36,33 @@ export function TaskGroups({
   const orphans = [...byProject.entries()]
     .filter(([id]) => !projects.some((p) => p.id === id))
     .flatMap(([, list]) => list);
+  const groups: { key: string; project: Project | null; tasks: Task[] }[] = [
+    ...known.map((p) => ({ key: p.id, project: p, tasks: byProject.get(p.id) ?? [] })),
+    ...(orphans.length > 0 ? [{ key: 'other', project: null, tasks: orphans }] : []),
+  ];
+
+  // One stagger down the whole page, not one per card: each group starts
+  // where the one above it ended.
+  const firstPaint = useFirstPaint(tasks.length > 0);
+  let offset = 0;
 
   return (
     <div className="flex flex-col gap-4">
-      {known.map((p) => (
-        <TaskGroup key={p.id} project={p} tasks={byProject.get(p.id) ?? []} density={density} />
-      ))}
-      {orphans.length > 0 && <TaskGroup project={null} tasks={orphans} density={density} />}
+      {groups.map((g) => {
+        const rows = nestTasks(g.tasks);
+        const start = offset;
+        offset += rows.length;
+        return (
+          <TaskGroup
+            key={g.key}
+            project={g.project}
+            tasks={g.tasks}
+            rows={rows}
+            density={density}
+            enterFrom={firstPaint ? start : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -49,13 +70,17 @@ export function TaskGroups({
 function TaskGroup({
   project,
   tasks,
+  rows,
   density,
+  enterFrom,
 }: {
   project: Project | null;
   tasks: Task[];
+  rows: ReturnType<typeof nestTasks>;
   density: TasksDensity;
+  /** Set while the page first shows: this card's first row's place in the stagger. */
+  enterFrom?: number;
 }) {
-  const rows = nestTasks(tasks);
   const count = tasks.length;
   const headingId = `group-${project?.id ?? 'other'}`;
 
@@ -82,9 +107,15 @@ function TaskGroup({
         )}
       </div>
       <ul>
-        <AnimatePresence initial={false}>
-          {rows.map(({ task, subtasks }) => (
-            <TaskRow key={task.id} task={task} subtasks={subtasks} density={density} />
+        <AnimatePresence>
+          {rows.map(({ task, subtasks }, i) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              subtasks={subtasks}
+              density={density}
+              enterIndex={enterFrom === undefined ? undefined : enterFrom + i}
+            />
           ))}
         </AnimatePresence>
       </ul>

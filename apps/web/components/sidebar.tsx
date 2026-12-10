@@ -81,7 +81,9 @@ function RailLink({
               layoutId="rail-active"
               aria-hidden
               className="absolute inset-0 rounded-control bg-ink"
-              transition={{ type: 'spring', duration: 0.24, bounce: 0.15 }}
+              // 240ms (docs/design), no bounce: it lands without wobbling,
+              // however fast you click through the rail.
+              transition={{ type: 'spring', duration: 0.24, bounce: 0 }}
             />
           )}
           <Icon className="relative size-5" strokeWidth={1.6} aria-hidden />
