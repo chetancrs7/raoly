@@ -1904,6 +1904,43 @@ four searches in parallel and returns `{ q, tasks, projects, documents, chatSess
 **Not included:** single-key shortcuts like `N` or `G D`, dictation, fuzzy matching, ranking
 across groups, saved searches, recent items synced across devices, and custom commands.
 
+## Motion principles
+
+Every animation follows these rules; the values are `docs/design`'s (`tokens.css`: `--raoly-ease-out`,
+`--raoly-dur-fast`, `--raoly-dur-base`). New animations should follow them, and a comment should say
+why when one doesn't.
+
+1. **Durations:** 160 ms for hover and press, 240 ms for entrances, cards and drawers. Nothing that
+   holds you up lasts more than 300 ms.
+2. **Easing:** `cubic-bezier(0.2, 0.8, 0.2, 1)` (`ease-raoly` in CSS, `EASE_OUT` in Motion) for
+   entrances and hover; springs (240 ms, no bounce) for things that move to a new place.
+3. **Transform and opacity only:** never width, height, top, left, margin or padding, which make the
+   browser lay the page out again every frame. (Folding a task's subtasks open is the one
+   exception: it animates height, as it has to.)
+4. **Capped stagger:** 30 ms between list items, 300 ms at most whatever the length:
+   `Math.min(index * 0.03, 0.3)`. Items added later (a new task) come in at once.
+5. **Reduced motion is respected:** `<MotionConfig reducedMotion="user">` in
+   `app/providers.tsx` turns every Motion movement into a plain fade when the OS asks for less
+   motion, and the button press uses `motion-safe:`, so it doesn't happen at all.
+6. **Entrances only, no exits on navigation:** the old page goes at once; an exit animation would hold
+   the new one back.
+
+**Where it lives:**
+
+- **Page change:** the page under the rail fades and rises 6 px in
+  (`components/motion/page-transition.tsx`). Only the pathname counts, so filters (`?when=…`)
+  don't replay it, and `/chat` → `/chat/:id` (a new chat being saved) keeps the screen.
+- **List entrances** (`components/motion/stagger.ts`): tasks on `/tasks` and a project's
+  page, project cards, dashboard widgets (not while customizing, where dnd-kit moves them), and
+  `/search` results.
+- **Buttons:** scale to 98% while pressed (`components/ui/button.tsx`).
+- **Rail:** the active square slides to the new page.
+- Already there and unchanged: completed tasks folding away, subtasks and audit rows opening, the
+  running-timer pill, the Pomodoro ring.
+
+**Where it doesn't:** the command palette (instant on purpose), dialogs, popovers and tooltips
+(Radix's own fade), toasts (Sonner's), refetched data, validation errors, skeletons, heatmaps.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
