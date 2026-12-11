@@ -1941,6 +1941,70 @@ why when one doesn't.
 **Where it doesn't:** the command palette (instant on purpose), dialogs, popovers and tooltips
 (Radix's own fade), toasts (Sonner's), refetched data, validation errors, skeletons, heatmaps.
 
+## PWA and offline
+
+Raoly installs as an app: to the home screen on phones (Safari: Share → Add to Home Screen), or as its
+own window from Chrome or Edge (the install icon in the address bar). Offline, pages you've opened
+still open, and three actions are queued and sent when the connection is back. API responses aren't
+cached (TanStack Query keeps them in memory), so the data on screen is what the app had already loaded:
+a page reloaded offline opens, but empty until you're back.
+
+**Install:** `public/manifest.webmanifest` (Raoly, standalone, `#0e0e0e`), icons in `public/icons/`
+(192, 512, a maskable 512 with the mark inside the safe zone, and an Apple touch icon), and
+`appleWebApp` metadata in `app/layout.tsx` for iOS. One theme colour: the app is dark only. Pinch-zoom
+stays on.
+
+**Service worker** (`public/sw.js`, registered by `components/pwa/service-worker-registrar.tsx` after
+the page loads, in production builds only: in `next dev` the static files aren't content-hashed, so
+it would serve stale code):
+
+| Request                                      | Strategy                                      |
+| -------------------------------------------- | --------------------------------------------- |
+| `/_next/static/*`                            | Cache first (content-hashed, never changes)   |
+| `/icons/*`, `/manifest.webmanifest`          | Cache first                                   |
+| Page navigations                             | Network first → cached copy → `/offline`      |
+| Other same-origin GETs (page data, fonts)    | Network first → cached copy                   |
+| The API (its own origin), `/api/*`, non-GETs | Not touched: always the network, never cached |
+
+It precaches four files (`/offline`, the manifest, two icons), takes over at once
+(`skipWaiting` + `clients.claim`) and never caches redirects (a signed-out visit's redirect to
+`/login`). Bump `CACHE_VERSION` when the strategy changes. Signing out clears the cached pages.
+
+**Offline actions** (`lib/offline-queue.ts`, IndexedDB via `idb`):
+
+| Action                         | Why it's safe to send later                    |
+| ------------------------------ | ---------------------------------------------- |
+| Log time (the Log time dialog) | Adds an entry; nothing needs its id meanwhile  |
+| Complete a task                | Sets a state, and the API makes it idempotent  |
+| Add a comment                  | Adds a comment; nothing needs its id meanwhile |
+
+Each is sent normally when it can be; only when the server can't be reached (the browser is offline,
+or the request gets no answer) is it queued, with a toast saying so. A completed task keeps its tick.
+Everything else needs the connection: creating, editing, reopening or deleting tasks, bulk actions,
+the timer, projects, calendar blocks.
+
+**Sync** (`lib/offline-queue-processor.ts`, `lib/offline-sync.ts`):
+
+- Oldest first, when the connection comes back, when the app opens, and every 10 s while something
+  waits. Reconnecting syncs _before_ queries refetch, so a task completed offline doesn't flicker
+  back.
+- **2xx:** removed. **4xx:** refused for good (the task was deleted, say): removed, with a toast
+  saying what. **5xx, 401, 408, 429, no answer:** kept and retried after 2 s, 4 s, then it stops
+  after 3 tries and says so; "Sync now" tries again, "Clear" gives up on them. Nothing is dropped
+  silently.
+- One sync at a time across tabs (a Web Lock), so two tabs never send the same action twice. Each
+  attempt's error is kept with the action in IndexedDB (`raoly-offline` → `actions`).
+- Signing out clears the queue: the next person must not send someone else's actions.
+
+**Banner** (`components/pwa/offline-banner.tsx`, Mobile.html's pill): at the top of every signed-in
+page while offline ("Offline · 2 actions queued, will sync") or while actions wait online, with
+**Sync now** and **Clear** (no confirmation: it's the way out). Gone when online with nothing queued.
+
+**Not included:** offline task creation (it needs the server's id), offline delete, move, bulk or
+timer, background sync while the app is closed, conflict resolution (one user, last write wins), an
+update prompt (the new worker takes over at once), cached API responses (TanStack Query keeps reads),
+an install button (the browser's own is enough), push notifications.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
