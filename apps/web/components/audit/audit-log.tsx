@@ -95,7 +95,7 @@ export function AuditLog() {
 
       {groups.map(([day, items]) => (
         <div key={day} className="flex flex-col">
-          <h3 className="py-2 text-xs text-ink-faint">{formatDayHeader(day)}</h3>
+          <h2 className="py-2 text-xs text-ink-faint">{formatDayHeader(day)}</h2>
           <ul className="flex flex-col gap-1.5">
             {items.map((item) => (
               <AuditLogRow key={item.id} entry={item} names={names} />
@@ -125,7 +125,7 @@ function EmptyState({ hasFilters }: { hasFilters: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center">
       <History className="size-8 text-ink-faint" strokeWidth={1.4} aria-hidden />
-      <h3 className="font-display text-lg font-medium">Nothing yet</h3>
+      <h2 className="font-display text-lg font-medium">Nothing yet</h2>
       <p className="max-w-xs text-[13px] text-ink-muted">
         Every task, project, dependency and time entry you change will show up here.
       </p>

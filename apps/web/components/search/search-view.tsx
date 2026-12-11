@@ -144,11 +144,17 @@ function IndexStatusLine({ status: s }: { status: RagStatus }) {
     return (
       <p className="text-sm text-ink-faint">
         Nothing to search yet. Attach Drive files to a{' '}
-        <Link href="/projects" className="text-ink-muted underline-offset-4 hover:underline">
+        <Link
+          href="/projects"
+          className="text-ink-muted underline decoration-current/40 underline-offset-4 hover:decoration-current"
+        >
           project
         </Link>{' '}
         or{' '}
-        <Link href="/tasks" className="text-ink-muted underline-offset-4 hover:underline">
+        <Link
+          href="/tasks"
+          className="text-ink-muted underline decoration-current/40 underline-offset-4 hover:decoration-current"
+        >
           task
         </Link>{' '}
         and they’re read for search in the background.

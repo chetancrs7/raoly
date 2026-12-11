@@ -1,3 +1,10 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Settings
+ *     h2 Notifications, Idle detection
+ */
+
 import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';

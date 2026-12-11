@@ -1,3 +1,9 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 You’re offline
+ */
+
 import { WifiOff } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -12,7 +18,11 @@ export const dynamic = 'force-static';
 
 export default function OfflinePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center outline-none"
+    >
       <div className="flex size-12 items-center justify-center rounded-control bg-sky-tint text-sky">
         <WifiOff className="size-5" strokeWidth={1.6} aria-hidden />
       </div>

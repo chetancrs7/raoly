@@ -57,6 +57,7 @@ export function TaskRow({
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: DUR_FAST, ease: EASE_OUT }}
       data-task-id={task.id}
+      data-active={active || undefined}
       className="border-t border-[#1F1F1F] first:border-t-0"
     >
       <RowBody task={task} density={density} active={active}>

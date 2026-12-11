@@ -108,7 +108,7 @@ export function DriveFilesCard({ parent, id }: { parent: FilesParent; id: string
                 : 'Drive not allowed · '}
               <Link
                 href="/settings/integrations"
-                className="text-ink-muted underline-offset-4 hover:underline"
+                className="text-ink-muted underline decoration-current/40 underline-offset-4 hover:decoration-current"
               >
                 {access === 'not_connected' ? 'Integrations' : 'Reconnect'}
               </Link>

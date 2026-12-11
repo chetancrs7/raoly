@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { MainContent } from '@/components/a11y/main-content';
 import { CommandPalette } from '@/components/command-palette/command-palette';
 import { KeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts';
 import { PageTransition } from '@/components/motion/page-transition';
@@ -33,12 +34,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
       {/* Only on /projects/* and /github (renders nothing elsewhere). */}
       <ProjectPanel />
-      <main className="min-w-0 flex-1 px-8 pt-6 pb-24">
+      {/* #main-content: the skip link's target; focused after each navigation. */}
+      <MainContent className="min-w-0 flex-1 px-8 pt-6 pb-24 outline-none">
         {/* Only the page re-enters on navigation; the chrome around it stays. */}
         {/* Above the page, so it stays put while pages change under it. */}
         <OfflineBanner />
         <PageTransition className="flex flex-col gap-5">{children}</PageTransition>
-      </main>
+      </MainContent>
       {/* A running timer stays in view on every page but / and /time. */}
       <RunningTimerPill />
       {/* Ends a pomodoro (and its break) on time, whichever page is open. */}

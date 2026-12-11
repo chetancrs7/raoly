@@ -85,7 +85,15 @@ export function WeekView({
         <AllDayRow days={days} events={events} />
 
         {/* Hours */}
-        <div ref={scroller} className="overflow-y-auto" style={{ height: VISIBLE_HOURS * HOUR_PX }}>
+        {/* Focusable so the hours can be scrolled from the keyboard too. */}
+        <div
+          ref={scroller}
+          role="region"
+          aria-label="Hours"
+          tabIndex={0}
+          className="overflow-y-auto rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          style={{ height: VISIBLE_HOURS * HOUR_PX }}
+        >
           <div className="flex">
             <div className="w-12 shrink-0">
               {HOURS.map((h) => (

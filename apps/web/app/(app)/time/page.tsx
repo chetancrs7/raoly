@@ -1,3 +1,10 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Time tracking
+ *     h2 This week, By project, Entries, Audit log
+ */
+
 import { Timer } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';

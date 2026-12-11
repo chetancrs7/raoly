@@ -76,7 +76,7 @@ function DensityMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Row density: ${density}`}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Change row density (now ${density})`}>
           <Rows3 strokeWidth={1.6} aria-hidden />
         </Button>
       </DropdownMenuTrigger>

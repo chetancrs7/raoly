@@ -1,3 +1,9 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Phone verification
+ */
+
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 

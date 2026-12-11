@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { returnFocusWhenSettled } from '@/lib/a11y/focus-return';
 import { getErrorMessage } from '@/lib/api-error';
 import { PRIORITY_LABEL } from '@/lib/tasks';
 
@@ -70,13 +71,23 @@ export function BulkActionBar({
   const count = selectedIds.length;
   const busy = bulk.isPending;
 
+  // Leaving selection mode removes the bar, and the button that had focus
+  // with it: once it's gone, focus goes to the first task in the list.
+  function leave() {
+    onDone();
+    returnFocusWhenSettled(
+      () => document.querySelector('[data-bulk-bar]') === null,
+      ['[data-task-id] a', '#main-content'],
+    );
+  }
+
   async function run(input: BulkTaskInput) {
     try {
       const result = await bulk.mutateAsync({ data: input });
       setDialog(null);
       toastFor(result);
       if (result.failed.length > 0) onCleared();
-      else onDone();
+      else leave();
       await qc.invalidateQueries({ predicate: (q) => isAffected(q.queryKey) });
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -91,6 +102,7 @@ export function BulkActionBar({
       <AnimatePresence>
         {count > 0 && (
           <motion.div
+            data-bulk-bar
             role="toolbar"
             aria-label={`Actions for ${label(count)}`}
             initial={{ y: 24, opacity: 0 }}
@@ -171,7 +183,7 @@ export function BulkActionBar({
             <Button
               size="icon-sm"
               variant="ghost"
-              onClick={onDone}
+              onClick={leave}
               aria-label="Cancel selection"
               className="rounded-full max-sm:size-11"
             >

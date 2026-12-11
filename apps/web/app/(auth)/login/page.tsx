@@ -1,3 +1,9 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Sign in to Raoly
+ */
+
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -10,7 +16,11 @@ export default async function LoginPage() {
   if (session) redirect('/');
 
   return (
-    <main className="flex min-h-screen items-center justify-center">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-screen items-center justify-center outline-none"
+    >
       <div className="w-full max-w-sm space-y-6 rounded-lg border p-8">
         <h1 className="text-2xl font-semibold">Sign in to Raoly</h1>
         <p className="text-sm text-muted-foreground">
