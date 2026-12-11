@@ -1,3 +1,11 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   (project panel: h2 Projects, in its own <aside>)
+ *   h1 Projects
+ *     h2 one per project card
+ */
+
 import type { Metadata } from 'next';
 
 import { PageHeader } from '@/components/page-header';

@@ -1,3 +1,10 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Audit log
+ *     h2 one per day ("Mon, 7 Dec"), or "Nothing yet"
+ */
+
 import { ChevronLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';

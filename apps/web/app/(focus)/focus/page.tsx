@@ -1,3 +1,9 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Focus (visually hidden; the page shows no title)
+ */
+
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 

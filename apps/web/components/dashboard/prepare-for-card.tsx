@@ -40,7 +40,7 @@ export function PrepareForCard({ className }: { className?: string }) {
               : 'Allow Calendar access to see your meetings. '}
             <Link
               href="/settings/integrations"
-              className="text-ink underline-offset-4 hover:underline"
+              className="text-ink underline decoration-current/40 underline-offset-4 hover:decoration-current"
             >
               Integrations
             </Link>

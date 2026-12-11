@@ -12,6 +12,7 @@ import { type QueryClient, type QueryKey, useQueryClient } from '@tanstack/react
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 
+import { announce } from '@/lib/a11y/announce';
 import { getErrorMessage } from '@/lib/api-error';
 import { QUEUED_DESCRIPTION, sendOrQueue } from '@/lib/use-offline-mutation';
 
@@ -83,20 +84,21 @@ export function useToggleTaskDone() {
         } else {
           await reopen.mutateAsync({ id: task.id });
         }
-        if (queued) {
-          if (!silent) toast.success('Task completed', { description: QUEUED_DESCRIPTION });
-        } else if (!silent) {
-          if (done) {
-            toast.success('Task completed', {
-              description: task.title,
-              action: {
-                label: 'Undo',
-                onClick: () => void run(task, false, { silent: true }),
-              },
-            });
-          } else {
-            toast.success('Task reopened', { description: task.title });
-          }
+        if (silent) {
+          // No toast (the Undo action): screen readers still hear it.
+          announce(done ? `Task completed: ${task.title}` : `Task reopened: ${task.title}`);
+        } else if (queued) {
+          toast.success('Task completed', { description: QUEUED_DESCRIPTION });
+        } else if (done) {
+          toast.success('Task completed', {
+            description: task.title,
+            action: {
+              label: 'Undo',
+              onClick: () => void run(task, false, { silent: true }),
+            },
+          });
+        } else {
+          toast.success('Task reopened', { description: task.title });
         }
       } catch (err) {
         rollback();

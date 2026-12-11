@@ -78,7 +78,14 @@ export function UnscheduledTray({ onSchedule }: { onSchedule: (task: Task) => vo
       ) : tasks.length === 0 ? (
         <p className="text-[13px] text-ink-muted">Every open task has a time block.</p>
       ) : (
-        <ul className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">
+        <ul
+          aria-label="Unscheduled tasks"
+          // When the chips' buttons are disabled nothing inside can take
+          // focus, so the list itself does: it scrolls once it's taller
+          // than 11rem.
+          tabIndex={canBlock ? undefined : 0}
+          className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {tasks.map((t) => (
             <TrayChip
               key={t.id}

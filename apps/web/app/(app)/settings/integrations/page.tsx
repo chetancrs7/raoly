@@ -1,3 +1,12 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Integrations
+ *     h2 Google account
+ *       h3 Google Calendar, Google Tasks, Gmail, Google Drive
+ *     h2 GitHub
+ */
+
 import { ChevronLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';

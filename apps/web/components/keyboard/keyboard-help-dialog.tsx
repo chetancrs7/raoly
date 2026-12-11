@@ -69,7 +69,13 @@ export function KeyboardHelpDialog({
             Press <Kbd>?</Kbd> anywhere to see this list. Shortcuts wait while you type in a field.
           </DialogDescription>
         </DialogHeader>
-        <div className="-mr-2 max-h-[65vh] overflow-y-auto pr-2">
+        {/* Focusable so arrow keys scroll it when it's taller than the screen. */}
+        <div
+          role="region"
+          aria-label="Shortcut list"
+          tabIndex={0}
+          className="-mr-2 max-h-[65vh] overflow-y-auto rounded-[10px] pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {SHORTCUT_GROUPS.map((group) => {
               const items = SHORTCUTS.filter((s) => s.group === group);

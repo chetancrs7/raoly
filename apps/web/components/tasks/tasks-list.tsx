@@ -3,8 +3,9 @@
 import type { Task } from '@pm/shared';
 import { useReducedMotion } from 'motion/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { announce } from '@/lib/a11y/announce';
 import { registerListNav } from '@/lib/keyboard/list-nav';
 import { isClosed } from '@/lib/tasks';
 import { useTasksDensity } from '@/lib/tasks-density';
@@ -117,6 +118,17 @@ function useListKeyboardNav(rows: Task[]): { activeId: string | null; editDialog
     lastIndex.current = -1;
   }, [filterKey]);
 
+  // The highlight moves without moving focus, so screen readers are told
+  // which task it's on.
+  const highlight = useCallback((r: Task[], i: number) => {
+    const t = r.at(i);
+    if (!t) return;
+    setActiveId(t.id);
+    announce(
+      `${t.title}${t.status === 'done' ? ', done' : ''}, ${String(i + 1)} of ${String(r.length)}`,
+    );
+  }, []);
+
   // Handlers read the latest state through a ref, so they register once.
   const state = useRef({ rows, current, activeId, selection });
   state.current = { rows, current, activeId, selection };
@@ -126,13 +138,11 @@ function useListKeyboardNav(rows: Task[]): { activeId: string | null; editDialog
       registerListNav({
         next: () => {
           const { rows: r, current: c } = state.current;
-          const t = r.at(Math.min(c + 1, r.length - 1));
-          if (t) setActiveId(t.id);
+          highlight(r, Math.min(c + 1, r.length - 1));
         },
         prev: () => {
           const { rows: r, current: c } = state.current;
-          const t = r.at(Math.max(c - 1, 0));
-          if (t) setActiveId(t.id);
+          highlight(r, Math.max(c - 1, 0));
         },
         open: () => {
           const t =
@@ -159,7 +169,7 @@ function useListKeyboardNav(rows: Task[]): { activeId: string | null; editDialog
           else if (sel?.active) sel.exit();
         },
       }),
-    [router, toggleDone],
+    [router, toggleDone, highlight],
   );
 
   const shownId = current < 0 ? null : (rows.at(current)?.id ?? null);

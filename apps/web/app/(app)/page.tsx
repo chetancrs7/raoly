@@ -1,3 +1,12 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Good morning/afternoon/evening, {name}
+ *     h2 one per widget: Timer, Today, Due today, Calendar, Prepare for,
+ *        Project health, Coming up, Recent activity, Tracked time, Commit
+ *        activity, When you work
+ */
+
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 

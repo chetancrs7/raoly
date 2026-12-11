@@ -4,6 +4,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
+import { LiveRegion } from '@/components/a11y/live-region';
+import { SkipLink } from '@/components/a11y/skip-link';
 import { ServiceWorkerRegistrar } from '@/components/pwa/service-worker-registrar';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +53,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // script and nothing to flash.
     <html lang="en" className={cn('dark', inter.variable, outfit.variable)}>
       <body className="min-h-screen antialiased">
+        {/* First in the Tab order on every page, signed in or not. */}
+        <SkipLink />
+        {/* announce() writes here (lib/a11y/announce.ts). */}
+        <LiveRegion />
         <Providers>{children}</Providers>
         <ServiceWorkerRegistrar />
       </body>

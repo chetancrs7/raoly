@@ -138,7 +138,14 @@ export function FocusView() {
         <ExitButton />
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-7">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex flex-1 flex-col items-center justify-center gap-7 outline-none"
+      >
+        {/* The page has no visible title (docs/design Focus.html); screen
+            readers still get one. */}
+        <h1 className="sr-only">Focus</h1>
         <PhaseTabs
           view={view}
           disabled={focusing || otherTimer}

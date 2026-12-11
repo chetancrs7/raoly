@@ -1,3 +1,10 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Tasks
+ *     h2 one per project group (list view) or status column (board)
+ */
+
 import type { Metadata } from 'next';
 
 import { ViewsMenu } from '@/components/saved-views/views-menu';

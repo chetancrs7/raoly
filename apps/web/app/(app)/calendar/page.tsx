@@ -1,3 +1,11 @@
+/*
+ * Heading outline (one h1, no skipped levels; keep it this way when adding
+ * sections):
+ *   h1 Calendar
+ *     h2 Calendar view · {week}
+ *       h3 Unscheduled
+ */
+
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 

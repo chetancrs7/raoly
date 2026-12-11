@@ -76,9 +76,10 @@ export function GithubIntegrationCard() {
           GH
         </span>
         <div className="min-w-0 flex-1">
-          <h3 id="service-github" className="font-display text-base font-medium">
+          {/* h2: a sibling of the Google account card, not one of its services. */}
+          <h2 id="service-github" className="font-display text-base font-medium">
             GitHub
-          </h3>
+          </h2>
           <p className="text-xs text-ink-muted">Read-only · personal access token</p>
         </div>
       </div>

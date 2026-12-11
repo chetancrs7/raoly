@@ -117,7 +117,7 @@ export function MiniCalendar({
                   isToday
                     ? 'bg-ink font-semibold text-canvas'
                     : cn(
-                        inMonth ? 'text-ink-soft' : 'text-ink-faint/60',
+                        inMonth ? 'text-ink-soft' : 'text-ink-faint',
                         'group-hover:bg-white/[0.06]',
                       ),
                 )}

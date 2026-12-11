@@ -3,6 +3,7 @@
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { announce } from './a11y/announce';
 import { clearAll, getQueueSnapshot } from './offline-queue';
 import { processQueue, type SyncResult } from './offline-queue-processor';
 
@@ -50,8 +51,11 @@ export async function syncQueue(qc: QueryClient, { manual = false } = {}): Promi
     toast.success(`Synced ${plural(result.synced, 'offline action')}`);
     await qc.invalidateQueries();
   }
+  // Failures also go to the assertive region: they need attention now,
+  // and a polite toast waits its turn.
   if (result.dropped.length > 0) {
     const first = result.dropped[0];
+    announce(`${plural(result.dropped.length, 'offline action')} couldn’t sync`, 'assertive');
     toast.error(`${plural(result.dropped.length, 'offline action')} couldn’t sync`, {
       description:
         result.dropped.length === 1
@@ -60,6 +64,7 @@ export async function syncQueue(qc: QueryClient, { manual = false } = {}): Promi
     });
   }
   if (result.gaveUp > 0) {
+    announce(`${plural(result.gaveUp, 'offline action')} still won’t sync`, 'assertive');
     toast.error(`${plural(result.gaveUp, 'offline action')} still won’t sync`, {
       description: 'Tried 3 times. Use Sync now in the banner to try again, or Clear.',
     });

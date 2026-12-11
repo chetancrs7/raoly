@@ -46,7 +46,7 @@ export function TimeBlockControl({ task }: { task: Task }) {
         Not scheduled ·{' '}
         <Link
           href="/settings/integrations"
-          className="text-ink-muted underline-offset-4 hover:underline"
+          className="text-ink-muted underline decoration-current/40 underline-offset-4 hover:decoration-current"
         >
           {access === 'not_connected' ? 'Connect Google' : 'Reconnect Google'}
         </Link>

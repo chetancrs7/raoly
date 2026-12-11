@@ -23,7 +23,7 @@ export function TaskGoogleTasksStatus({ task, project }: { task: Task; project?:
         {access === 'not_connected' ? 'Not connected · ' : 'Tasks access not granted · '}
         <Link
           href="/settings/integrations"
-          className="text-ink-muted underline-offset-4 hover:underline"
+          className="text-ink-muted underline decoration-current/40 underline-offset-4 hover:decoration-current"
         >
           Integrations
         </Link>
