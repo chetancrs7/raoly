@@ -2005,6 +2005,56 @@ timer, background sync while the app is closed, conflict resolution (one user, l
 update prompt (the new worker takes over at once), cached API responses (TanStack Query keeps reads),
 an install button (the browser's own is enough), push notifications.
 
+## Keyboard shortcuts
+
+Everything can be done with the mouse; shortcuts are a faster way for people who want one. Press
+`?` anywhere in the app (or pick "Keyboard shortcuts" in the ⌘K palette) to see them all.
+
+| Group      | Keys            | Action                                                              |
+| ---------- | --------------- | ------------------------------------------------------------------- |
+| Navigation | `G` then `D`    | Dashboard                                                           |
+|            | `G` then `T`    | Tasks                                                               |
+|            | `G` then `P`    | Projects                                                            |
+|            | `G` then `C`    | Calendar                                                            |
+|            | `G` then `M`    | Time tracking                                                       |
+|            | `G` then `S`    | Settings                                                            |
+|            | `/`             | Search your docs                                                    |
+| Panels     | `⌘K` / `Ctrl+K` | Command palette                                                     |
+|            | `?`             | Keyboard shortcuts                                                  |
+| Create     | `N`             | New task                                                            |
+|            | `⇧N`            | New project                                                         |
+| Timer      | `T`             | Start timer (with one running: go to it)                            |
+|            | `L`             | Log time                                                            |
+|            | `F`             | Focus mode (`/focus`)                                               |
+| Task list  | `J` / `K`       | Next / previous task (`/tasks`, list view)                          |
+|            | `↵`             | Open the task                                                       |
+|            | `X`             | Complete or reopen                                                  |
+|            | `E`             | Edit                                                                |
+| General    | `Esc`           | Close the dialog; on a list, drop the highlight, then the selection |
+
+**How they behave**
+
+- **One list:** `lib/keyboard/shortcuts.ts` holds every shortcut with its handler; the handler
+  (`use-keyboard-shortcuts.ts`, mounted by `components/keyboard/keyboard-shortcuts.tsx`), the `?`
+  dialog and this table all follow it. Adding one is one entry.
+- **Typing wins:** nothing fires from an input, textarea, select or rich-text field, except `Esc`.
+  `⌘K` works there too: it has its own handler (`lib/command-palette.ts`), which the list documents
+  but never runs, so it can't fire twice.
+- **Dialogs and menus pause them:** while one is open, only its own keys work (`Esc` closes it).
+- **Sequences** (`G` then `T`) allow 1 second between the keys; after that `G` is forgotten.
+- **Exact modifiers:** `K` never fires on `⌘K`, and `N` never on `⇧N`. `Alt`/`Option` combinations are
+  left to the browser and OS.
+- **Scopes:** J, K, ↵, X and E only work on `/tasks` in the list view (not the board). The highlight
+  walks the top-level tasks in the order shown, scrolls into view, stops at the ends, and starts
+  over when the filters change. ↵ on a focused button or link still presses that instead.
+- **The dialogs are shared:** N, ⇧N, T, L open the same task, project, timer and time-entry dialogs as
+  the palette's actions (`lib/keyboard/app-dialogs.ts`), so there's one of each.
+- **Hints:** the dashboard's Log time and New task buttons show `L` and `N` (from `sm` up, where
+  there's a keyboard), and tell screen readers through `aria-keyshortcuts`.
+
+**Not included:** rebinding shortcuts, a first-visit tour, vim-style modes, bulk actions from the
+keyboard (select mode and the bar do that), Alt/Option shortcuts.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
