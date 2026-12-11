@@ -1,5 +1,6 @@
 import { WifiOff } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { buttonVariants } from '@/components/ui/button';
 
@@ -23,11 +24,11 @@ export default function OfflinePage() {
           add sync when you’re back.
         </p>
       </div>
-      {/* A full page load, not a client-side transition: the router has nothing cached here. */}
-      {}
-      <a href="/" className={buttonVariants({ variant: 'secondary' })}>
+      {/* Still offline, the client-side fetch fails and Next falls back to a
+          full load, which the service worker serves from its cache. */}
+      <Link href="/" prefetch={false} className={buttonVariants({ variant: 'secondary' })}>
         Go to the dashboard
-      </a>
+      </Link>
     </main>
   );
 }
