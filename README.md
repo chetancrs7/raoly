@@ -2055,6 +2055,63 @@ Everything can be done with the mouse; shortcuts are a faster way for people who
 **Not included:** rebinding shortcuts, a first-visit tour, vim-style modes, bulk actions from the
 keyboard (select mode and the bar do that), Alt/Option shortcuts.
 
+## Accessibility
+
+The target is WCAG 2.2 AA. axe-core checks run in CI; test with a screen reader by hand before big releases.
+
+### What's in place
+
+- **Skip link.** The first Tab on any page shows "Skip to main content"; Enter moves focus to `<main id="main-content">`. Every page has that id: the app shell, `/focus`, `/login` and `/offline`.
+- **Focus after navigation.** Each client-side route change focuses `<main>` (`tabIndex={-1}`, no ring). A fresh page load leaves focus alone, so Tab still starts at the skip link.
+- **Live regions.** `<LiveRegion>` in the root layout mounts a polite and an assertive region. `announce(message, priority?)` from `lib/a11y/announce.ts` writes to them, from components or plain modules (the offline sync calls it).
+  - Toasts are read already: Sonner's list is a polite live region. So `announce()` is for what nothing else says:
+    - the J/K highlight ("Write notes…, 2 of 9"), which moves without moving focus;
+    - Undo after completing a task, which has no toast of its own;
+    - offline actions that can't sync, which go to the assertive region.
+- **Current page and toggles.** The rail's active link has `aria-current="page"`. Segmented controls (List/Board, filters) are Radix toggle groups, which expose their state with `aria-checked`.
+- **Dialog focus.** Radix traps focus while a dialog is open and returns it to the trigger when it closes.
+  - A dialog opened by a shortcut or a palette action has no trigger to return to. It returns focus to whatever had focus when it opened, else the task row J/K highlighted, else `<main>`.
+  - Leaving bulk selection puts focus on the first task.
+  - The helpers are `lib/a11y/focus-return.ts`.
+- **Icon buttons.** Every icon-only button and link has an `aria-label` saying what it does ("Close task", "Change row density (now compact)"), not what the icon shows.
+- **Hover-only actions.** Row and card menus (tasks, projects, time entries, comments) also appear on `group-focus-within` and while open, so they're there for keyboard users.
+- **Scrolling areas.** A scrolling area with nothing focusable inside can take focus itself, with a ring, so arrow keys can scroll it: the calendar's hours, the shortcut list, and the unscheduled tray when its chips are disabled.
+- **Links in sentences** have a faint underline at rest, which turns full on hover, so they aren't told apart by colour alone (WCAG 1.4.1).
+- **Headings.** Each page has one h1 and no skipped levels. The outline is in a comment at the top of each `page.tsx`.
+- **Reduced motion.** `MotionConfig reducedMotion="user"` (see Motion principles).
+- **Contrast.** The faintest text colour (`ink-faint` #908F89) is at least 4.67:1 on every surface.
+
+### Testing
+
+**Automated** (`apps/web/e2e/a11y.spec.ts`, in CI after the build):
+
+```bash
+pnpm --filter @pm/web exec playwright install chromium   # once
+pnpm --filter @pm/web exec playwright test e2e/a11y.spec.ts
+```
+
+- It runs axe-core (WCAG 2.0, 2.1 and 2.2, A and AA) on `/login` and `/offline`. Critical and serious violations fail the run; moderate and minor ones are printed.
+- It also checks that the skip link is the first Tab stop and that it moves focus to `<main>`.
+- Playwright starts the app on :3000: `pnpm dev` locally (or reuses one that's running), `pnpm start` in CI. To test a server that's already running elsewhere, set `PLAYWRIGHT_BASE_URL`.
+- The signed-in pages need a session, so they're skipped until the E2E suite adds auth fixtures. To run them now, set `AUTH_TEST_AVAILABLE=1` and `E2E_SESSION_COOKIE='better-auth.session_token=…'` for a seeded user.
+
+**By hand** (before releases):
+
+1. **Keyboard only.** Can you reach every action, is there a ring on everything focused, and does Esc close dialogs and put focus somewhere sensible?
+2. **Screen reader.**
+   - macOS: VoiceOver (Cmd+F5).
+   - Windows: NVDA (free).
+   - Linux: Orca.
+3. **Zoom to 200%.** Content reflows without sideways scrolling (WCAG 1.4.10).
+4. **Contrast.** Use DevTools' contrast ratio on any text you add: at least 4.5:1 for body text.
+
+### Known limitations
+
+- cmdk, Sonner and Radix handle their own ARIA; we don't override it.
+- Charts describe themselves only roughly: the tracked-time heatmap has a `role="img"` label, and the others rely on their headings. None offers a data table for screen readers.
+- Windows High Contrast (forced colours) isn't tuned.
+- Out of scope: AAA conformance, visual regression tests, and a conformance statement.
+
 ## Environment variables
 
 Env schemas live in `@pm/env` and are validated with Zod at startup.
