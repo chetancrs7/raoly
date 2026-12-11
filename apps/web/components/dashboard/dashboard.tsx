@@ -31,9 +31,11 @@ import {
 } from '@pm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, GripVertical, LayoutDashboard, RotateCcw } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { itemVariants, listVariants } from '@/components/motion/stagger';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -205,16 +207,27 @@ export function Dashboard({ name }: { name: string }) {
           }}
         />
       ) : (
-        <div className="flex flex-wrap items-stretch gap-5">
-          {shown.map((w) => {
+        // View mode only: in edit mode dnd-kit owns each widget's transform.
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={listVariants}
+          className="flex flex-wrap items-stretch gap-5"
+        >
+          {shown.map((w, i) => {
             const { width, Component } = WIDGET_REGISTRY[w.id];
             return (
-              <div key={w.id} className={cn('flex min-w-0 *:min-w-0 *:flex-1', width)}>
+              <motion.div
+                key={w.id}
+                custom={i}
+                variants={itemVariants}
+                className={cn('flex min-w-0 *:min-w-0 *:flex-1', width)}
+              >
                 <Component />
-              </div>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       )}
 
       <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>

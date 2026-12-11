@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ProjectGoogleTasksBadge } from '@/components/google-tasks/google-tasks-indicators';
+import { useFirstPaint } from '@/components/motion/stagger';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 import { isClosed, nestTasks } from '@/lib/tasks';
@@ -28,6 +29,8 @@ export function ProjectTasks({ project }: { project: Project }) {
 
   const items = tasks.data?.items ?? [];
   const open = nestTasks(items.filter((t) => !isClosed(t)));
+  // Rows stagger in the first time they show (the list mounts before they load).
+  const firstPaint = useFirstPaint(open.length > 0);
   const done = items.filter((t) => t.status === 'done');
 
   return (
@@ -84,8 +87,13 @@ export function ProjectTasks({ project }: { project: Project }) {
       )}
       <ul>
         <AnimatePresence initial={false}>
-          {open.map(({ task, subtasks }) => (
-            <TaskRow key={task.id} task={task} subtasks={subtasks} />
+          {open.map(({ task, subtasks }, i) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              subtasks={subtasks}
+              enterIndex={firstPaint ? i : undefined}
+            />
           ))}
         </AnimatePresence>
       </ul>
