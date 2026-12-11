@@ -11,6 +11,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  Keyboard,
   LayoutDashboard,
   ListChecks,
   Loader2,
@@ -51,14 +52,18 @@ import {
   useCommandPaletteOpen,
   useModKey,
 } from '@/lib/command-palette';
+import {
+  type AppDialog,
+  closeAppDialog,
+  openAppDialog,
+  useAppDialog,
+} from '@/lib/keyboard/app-dialogs';
 import { pushRecent, readRecent, type RecentItem, type RecentKind } from '@/lib/recent-items';
 
 /** Results per group; the palette is for jumping, the full pages are for browsing. */
 const PER_GROUP = 5;
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 200;
-
-type DialogName = 'task' | 'project' | 'time' | 'timer';
 
 interface GoTo {
   label: string;
@@ -107,7 +112,8 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [recent, setRecent] = useState<RecentItem[]>([]);
-  const [dialog, setDialog] = useState<DialogName | null>(null);
+  // Shared with the keyboard shortcuts (N, L, T, ⇧N, ?): one of each dialog.
+  const dialog = useAppDialog();
 
   useCommandPaletteHotkey();
 
@@ -157,11 +163,11 @@ export function CommandPalette() {
     setRecent(pushRecent(item));
     go(item.href);
   }
-  function openDialog(name: DialogName) {
+  function openDialog(name: AppDialog) {
     close();
     // After the palette's own close (and its focus restore) has run.
     setTimeout(() => {
-      setDialog(name);
+      openAppDialog(name);
     }, 0);
   }
 
@@ -214,6 +220,15 @@ export function CommandPalette() {
       keywords: 'pomodoro',
       run: () => {
         go('/focus');
+      },
+    },
+    {
+      id: 'shortcuts',
+      label: 'Keyboard shortcuts',
+      icon: Keyboard,
+      keywords: 'keys hotkeys help ?',
+      run: () => {
+        openDialog('help');
       },
     },
     {
@@ -516,25 +531,25 @@ export function CommandPalette() {
       <TaskDialog
         open={dialog === 'task'}
         onOpenChange={(o) => {
-          if (!o) setDialog(null);
+          if (!o) closeAppDialog('task');
         }}
       />
       <TimeEntryDialog
         open={dialog === 'time'}
         onOpenChange={(o) => {
-          if (!o) setDialog(null);
+          if (!o) closeAppDialog('time');
         }}
       />
       <TimerStartDialog
         open={dialog === 'timer'}
         onOpenChange={(o) => {
-          if (!o) setDialog(null);
+          if (!o) closeAppDialog('timer');
         }}
       />
       <CreateProjectDialog
         open={dialog === 'project'}
         onOpenChange={(o) => {
-          if (!o) setDialog(null);
+          if (!o) closeAppDialog('project');
         }}
       />
     </>

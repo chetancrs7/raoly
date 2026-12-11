@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { CommandPalette } from '@/components/command-palette/command-palette';
+import { KeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts';
 import { PageTransition } from '@/components/motion/page-transition';
 import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
 import { ProjectPanel } from '@/components/projects/project-panel';
@@ -46,6 +47,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <IdleDetection />
       {/* ⌘K / Ctrl+K, and every "Search ⌘K" button. */}
       <CommandPalette />
+      {/* N, L, T, G then T, ? and the rest (lib/keyboard/shortcuts.ts). */}
+      <KeyboardShortcuts />
     </div>
   );
 }

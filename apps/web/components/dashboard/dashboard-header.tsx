@@ -9,6 +9,7 @@ import { TimeEntryDialog } from '@/components/time/time-entry-dialog';
 import { Button } from '@/components/ui/button';
 import { openCommandPalette, useModKey } from '@/lib/command-palette';
 import { useNow } from '@/lib/use-now';
+import { cn } from '@/lib/utils';
 
 function greeting(hour: number): string {
   if (hour < 5) return 'Good night';
@@ -67,19 +68,32 @@ export function DashboardHeader({
           onClick={() => {
             setEntryOpen(true);
           }}
+          aria-keyshortcuts="L"
         >
           <Clock strokeWidth={1.6} aria-hidden /> Log time
+          <KeyHint>L</KeyHint>
         </Button>
         <Button
           onClick={() => {
             setTaskOpen(true);
           }}
+          aria-keyshortcuts="N"
         >
           <Plus strokeWidth={1.8} aria-hidden /> New task
+          <KeyHint className="text-primary-foreground/50">N</KeyHint>
         </Button>
       </div>
       <TaskDialog open={taskOpen} onOpenChange={setTaskOpen} />
       <TimeEntryDialog open={entryOpen} onOpenChange={setEntryOpen} />
     </header>
+  );
+}
+
+/** The shortcut beside a button's label (README → Keyboard shortcuts); only where there's a keyboard. */
+function KeyHint({ className, children }: { className?: string; children: string }) {
+  return (
+    <span aria-hidden className={cn('hidden text-[11px] text-ink-faint sm:inline', className)}>
+      {children}
+    </span>
   );
 }
