@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCreateTimeEntry, useListProjects, useUpdateTimeEntry } from '@pm/api-client';
+import { useListProjects, useUpdateTimeEntry } from '@pm/api-client';
 import { type TimeEntry, zId } from '@pm/shared';
 import { format, parseISO } from 'date-fns';
 import { useEffect } from 'react';
@@ -27,6 +27,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { getErrorMessage } from '@/lib/api-error';
 import { formatDuration, parseDuration } from '@/lib/time-format';
+import { QUEUED_DESCRIPTION, useOfflineMutation } from '@/lib/use-offline-mutation';
 
 const MAX_MINUTES = 24 * 60; // the API caps a manual entry at 24h
 
@@ -79,7 +80,9 @@ export function TimeEntryDialog({
   entry?: TimeEntry;
 }) {
   const isEdit = entry !== undefined;
-  const create = useCreateTimeEntry();
+  // Logging works offline too (editing needs the connection): queued, and
+  // sent when it's back.
+  const create = useOfflineMutation();
   const update = useUpdateTimeEntry();
   const invalidate = useInvalidateTime();
   const projects = useListProjects({ pageSize: 100 }, { query: { enabled: open } });
@@ -114,6 +117,9 @@ export function TimeEntryDialog({
   async function onSubmit(values: FormValues) {
     const startedAt = new Date(`${values.date}T${values.startTime}:00`).toISOString();
     const durationMinutes = parseDuration(values.duration) ?? 0;
+    // Set when the entry was queued offline: then there's nothing to refetch
+    // (reads are paused until the connection is back, and the sync refetches).
+    let queued = false;
     try {
       if (isEdit) {
         await update.mutateAsync({
@@ -127,8 +133,9 @@ export function TimeEntryDialog({
         });
         toast.success('Entry updated', { description: formatDuration(durationMinutes) });
       } else {
-        await create.mutateAsync({
-          data: {
+        ({ queued } = await create.mutate({
+          kind: 'log-time',
+          payload: {
             mode: 'manual',
             projectId: values.projectId,
             taskId: values.taskId || undefined,
@@ -137,14 +144,16 @@ export function TimeEntryDialog({
             durationMinutes,
             isBillable: values.isBillable,
           },
-        });
+        }));
         rememberProject(values.projectId);
-        toast.success('Time logged', {
-          description: `${formatDuration(durationMinutes)} · ${project?.name ?? ''}`,
+        toast.success(queued ? 'Time saved' : 'Time logged', {
+          description: queued
+            ? `${formatDuration(durationMinutes)} · ${QUEUED_DESCRIPTION}`
+            : `${formatDuration(durationMinutes)} · ${project?.name ?? ''}`,
         });
       }
       onOpenChange(false);
-      await invalidate();
+      if (!queued) await invalidate();
     } catch (err) {
       toast.error(getErrorMessage(err));
     }

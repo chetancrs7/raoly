@@ -1,9 +1,10 @@
 import './globals.css';
 
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
+import { ServiceWorkerRegistrar } from '@/components/pwa/service-worker-registrar';
 import { cn } from '@/lib/utils';
 
 import { Providers } from './providers';
@@ -30,6 +31,18 @@ const outfit = localFont({
 export const metadata: Metadata = {
   title: { default: 'Raoly', template: '%s · Raoly' },
   description: 'Projects, time and focus — in one calm place.',
+  manifest: '/manifest.webmanifest',
+  // iOS reads these instead of the manifest for "Add to Home Screen".
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Raoly' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+};
+
+// Dark only, so one theme colour (the canvas) for the browser and OS chrome.
+// Pinch-zoom stays on: no maximumScale.
+export const viewport: Viewport = {
+  themeColor: '#0e0e0e',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -39,6 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={cn('dark', inter.variable, outfit.variable)}>
       <body className="min-h-screen antialiased">
         <Providers>{children}</Providers>
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   );
