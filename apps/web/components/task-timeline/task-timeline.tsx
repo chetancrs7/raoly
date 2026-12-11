@@ -1,6 +1,6 @@
 'use client';
 
-import { getGetTaskTimelineQueryKey, getTaskTimeline, useCreateTaskComment } from '@pm/api-client';
+import { getGetTaskTimelineQueryKey, getTaskTimeline } from '@pm/api-client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 import { useSession } from '@/lib/auth-client';
+import { QUEUED_DESCRIPTION, useOfflineMutation } from '@/lib/use-offline-mutation';
 
 import { TaskCommentEditor } from './task-comment-editor';
 import { TimelineActivityItem } from './timeline-activity-item';
@@ -36,7 +37,8 @@ export function TaskTimeline({ taskId }: { taskId: string }) {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const create = useCreateTaskComment();
+  // Comments work offline too: queued, and posted when the connection is back.
+  const create = useOfflineMutation();
   const items = timeline.data?.pages.flatMap((p) => p.items) ?? [];
   const refetch = () => timeline.refetch();
 
@@ -54,8 +56,12 @@ export function TaskTimeline({ taskId }: { taskId: string }) {
         pending={create.isPending}
         onSubmit={async (body) => {
           try {
-            await create.mutateAsync({ id: taskId, data: { body } });
-            await refetch();
+            const { queued } = await create.mutate({
+              kind: 'add-comment',
+              payload: { taskId, data: { body } },
+            });
+            if (queued) toast.success('Comment saved', { description: QUEUED_DESCRIPTION });
+            else await refetch();
             return true;
           } catch (err) {
             toast.error(getErrorMessage(err));

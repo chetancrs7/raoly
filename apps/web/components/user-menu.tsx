@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { signOut } from '@/lib/auth-client';
+import { clearOfflineData } from '@/lib/offline-sync';
 
 export interface SidebarUser {
   name: string;
@@ -68,7 +69,8 @@ export function UserMenu({ user }: { user: SidebarUser }) {
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => {
-            void signOut().then(() => {
+            void signOut().then(async () => {
+              await clearOfflineData();
               router.push('/login');
               router.refresh();
             });

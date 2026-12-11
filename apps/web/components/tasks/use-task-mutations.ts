@@ -3,7 +3,6 @@
 import {
   getGetTaskQueryKey,
   getListTasksQueryKey,
-  useCompleteTask,
   useReopenTask,
   useReorderTasks,
   useUpdateTask,
@@ -14,6 +13,7 @@ import { useCallback } from 'react';
 import { toast } from 'sonner';
 
 import { getErrorMessage } from '@/lib/api-error';
+import { QUEUED_DESCRIPTION, sendOrQueue } from '@/lib/use-offline-mutation';
 
 /** Every task query: lists (`/tasks`), the tree (`/tasks/tree`) and single tasks (`/tasks/:id`). */
 const isTaskQuery = (key: QueryKey) => typeof key[0] === 'string' && key[0].startsWith('/tasks');
@@ -65,7 +65,6 @@ async function patchTaskEverywhere(qc: QueryClient, id: string, patch: Partial<T
  */
 export function useToggleTaskDone() {
   const qc = useQueryClient();
-  const complete = useCompleteTask();
   const reopen = useReopenTask();
   const invalidate = useInvalidateTasks();
 
@@ -75,9 +74,18 @@ export function useToggleTaskDone() {
         status: done ? 'done' : 'todo',
         completedAt: done ? new Date().toISOString() : null,
       });
+      // Completing works offline too: queued, and the optimistic tick stays.
+      // Reopening needs the connection.
+      let queued = false;
       try {
-        await (done ? complete : reopen).mutateAsync({ id: task.id });
-        if (!silent) {
+        if (done) {
+          ({ queued } = await sendOrQueue({ kind: 'complete-task', payload: { taskId: task.id } }));
+        } else {
+          await reopen.mutateAsync({ id: task.id });
+        }
+        if (queued) {
+          if (!silent) toast.success('Task completed', { description: QUEUED_DESCRIPTION });
+        } else if (!silent) {
           if (done) {
             toast.success('Task completed', {
               description: task.title,
@@ -94,10 +102,12 @@ export function useToggleTaskDone() {
         rollback();
         toast.error(getErrorMessage(err));
       } finally {
-        await invalidate();
+        // Queued: reads are paused until the connection is back (a refetch
+        // would never settle), and the sync refetches everything then.
+        if (!queued) await invalidate();
       }
     },
-    [qc, complete, reopen, invalidate],
+    [qc, reopen, invalidate],
   );
 
   return run;

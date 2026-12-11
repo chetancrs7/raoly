@@ -5,6 +5,7 @@ import { CommandPalette } from '@/components/command-palette/command-palette';
 import { PageTransition } from '@/components/motion/page-transition';
 import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
 import { ProjectPanel } from '@/components/projects/project-panel';
+import { OfflineBanner } from '@/components/pwa/offline-banner';
 import { Sidebar } from '@/components/sidebar';
 import { IdleDetection } from '@/components/timer/idle-detection';
 import { RunningTimerPill } from '@/components/timer/running-timer-pill';
@@ -33,6 +34,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ProjectPanel />
       <main className="min-w-0 flex-1 px-8 pt-6 pb-24">
         {/* Only the page re-enters on navigation; the chrome around it stays. */}
+        {/* Above the page, so it stays put while pages change under it. */}
+        <OfflineBanner />
         <PageTransition className="flex flex-col gap-5">{children}</PageTransition>
       </main>
       {/* A running timer stays in view on every page but / and /time. */}
