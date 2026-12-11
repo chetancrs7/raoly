@@ -10,7 +10,8 @@ out/
 .eslintcache
 next-env.d.ts
 
-# Playwright (apps/web/e2e)
+# Playwright (apps/web/e2e); .auth holds the test session while a run lasts
+apps/web/e2e/.auth/
 test-results/
 playwright-report/
 blob-report/
