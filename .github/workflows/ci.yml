@@ -80,6 +80,22 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
           NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
 
+      # axe-core in a real browser (apps/web/e2e/a11y.spec.ts). Playwright
+      # starts the build above with `pnpm start` on :3000. No API runs here, so
+      # only the signed-out pages are scanned; the signed-in ones are skipped
+      # until auth fixtures exist (AUTH_TEST_AVAILABLE).
+      - name: Install Playwright browsers
+        run: pnpm --filter @pm/web exec playwright install --with-deps chromium
+
+      - name: Accessibility tests (axe-core)
+        run: pnpm --filter @pm/web exec playwright test e2e/a11y.spec.ts
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+          NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
+          NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
+
       # openapi.json is committed and is the input for @pm/api-client. Rebuild
       # it from the controllers; any diff means a controller changed without
       # `pnpm codegen`. Needs no .env: the generator uses placeholder secrets
