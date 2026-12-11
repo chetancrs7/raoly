@@ -16,15 +16,15 @@ import { TaskRow } from './task-row';
  * projects come from the API. Tasks of a project that isn't in `projects`
  * (e.g. archived) are grouped under "Other projects".
  */
-export function TaskGroups({
-  tasks,
-  projects,
-  density = 'comfortable',
-}: {
+export type TaskGroupData = {
+  key: string;
+  project: Project | null;
   tasks: Task[];
-  projects: Project[];
-  density?: TasksDensity;
-}) {
+  rows: ReturnType<typeof nestTasks>;
+};
+
+/** The cards and their rows, in display order (J/K walks the same order). */
+export function groupTasks(tasks: Task[], projects: Project[]): TaskGroupData[] {
   const byProject = new Map<string, Task[]>();
   for (const t of tasks) {
     const list = byProject.get(t.projectId) ?? [];
@@ -36,11 +36,25 @@ export function TaskGroups({
   const orphans = [...byProject.entries()]
     .filter(([id]) => !projects.some((p) => p.id === id))
     .flatMap(([, list]) => list);
-  const groups: { key: string; project: Project | null; tasks: Task[] }[] = [
+  const groups: Omit<TaskGroupData, 'rows'>[] = [
     ...known.map((p) => ({ key: p.id, project: p, tasks: byProject.get(p.id) ?? [] })),
     ...(orphans.length > 0 ? [{ key: 'other', project: null, tasks: orphans }] : []),
   ];
+  return groups.map((g) => ({ ...g, rows: nestTasks(g.tasks) }));
+}
 
+export function TaskGroups({
+  tasks,
+  groups,
+  density = 'comfortable',
+  activeId,
+}: {
+  tasks: Task[];
+  groups: TaskGroupData[];
+  density?: TasksDensity;
+  /** The row J/K is on. */
+  activeId?: string | null;
+}) {
   // One stagger down the whole page, not one per card: each group starts
   // where the one above it ended.
   const firstPaint = useFirstPaint(tasks.length > 0);
@@ -49,7 +63,7 @@ export function TaskGroups({
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g) => {
-        const rows = nestTasks(g.tasks);
+        const { rows } = g;
         const start = offset;
         offset += rows.length;
         return (
@@ -60,6 +74,7 @@ export function TaskGroups({
             rows={rows}
             density={density}
             enterFrom={firstPaint ? start : undefined}
+            activeId={activeId}
           />
         );
       })}
@@ -73,6 +88,7 @@ function TaskGroup({
   rows,
   density,
   enterFrom,
+  activeId,
 }: {
   project: Project | null;
   tasks: Task[];
@@ -80,6 +96,7 @@ function TaskGroup({
   density: TasksDensity;
   /** Set while the page first shows: this card's first row's place in the stagger. */
   enterFrom?: number;
+  activeId?: string | null;
 }) {
   const count = tasks.length;
   const headingId = `group-${project?.id ?? 'other'}`;
@@ -114,6 +131,7 @@ function TaskGroup({
               task={task}
               subtasks={subtasks}
               density={density}
+              active={task.id === activeId}
               enterIndex={enterFrom === undefined ? undefined : enterFrom + i}
             />
           ))}

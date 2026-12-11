@@ -34,11 +34,14 @@ export function TaskRow({
   subtasks = [],
   density = 'comfortable',
   enterIndex,
+  active = false,
 }: {
   task: Task;
   subtasks?: Task[];
   density?: TasksDensity;
   enterIndex?: number;
+  /** The row the J/K keys are on (the /tasks list). */
+  active?: boolean;
 }) {
   // Read once: the delay only matters for the entrance.
   const [enter] = useState(() => enterTransition(enterIndex ?? 0));
@@ -53,9 +56,10 @@ export function TaskRow({
       animate={{ opacity: 1, y: 0, transition: enter }}
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: DUR_FAST, ease: EASE_OUT }}
+      data-task-id={task.id}
       className="border-t border-[#1F1F1F] first:border-t-0"
     >
-      <RowBody task={task} density={density}>
+      <RowBody task={task} density={density} active={active}>
         {hasSubtasks && (
           <button
             type="button"
@@ -112,11 +116,13 @@ function RowBody({
   task,
   indent = false,
   density = 'comfortable',
+  active = false,
   children,
 }: {
   task: Task;
   indent?: boolean;
   density?: TasksDensity;
+  active?: boolean;
   children?: React.ReactNode;
 }) {
   const compact = density === 'compact';
@@ -132,6 +138,7 @@ function RowBody({
       className={cn(
         'group flex gap-3.5 pr-3 transition-colors duration-160 hover:bg-white/[0.02] sm:pr-4',
         selected && 'bg-lilac-tint/40 hover:bg-lilac-tint/50',
+        active && !selected && 'bg-raised hover:bg-raised',
         compact ? 'items-center' : 'items-start',
         ROW_PADDING[density],
         indent ? 'pl-14' : 'pl-5',
