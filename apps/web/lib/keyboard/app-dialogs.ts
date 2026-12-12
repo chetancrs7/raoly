@@ -6,8 +6,8 @@ import { captureFocus, returnFocusWhenSettled } from '@/lib/a11y/focus-return';
 
 /**
  * The app-wide dialogs, one of them open at a time: opened by the command
- * palette's actions and by keyboard shortcuts alike, mounted once (by the
- * palette and the shortcuts component in the (app) layout).
+ * palette's actions and by keyboard shortcuts alike, mounted once in the
+ * (app) layout by AppDialogs, which loads each on its first open.
  */
 export type AppDialog = 'task' | 'project' | 'time' | 'timer' | 'help';
 
