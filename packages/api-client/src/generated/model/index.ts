@@ -67,6 +67,7 @@ export * from './emailSendResult';
 export * from './exportAuditLogCsvAction';
 export * from './exportAuditLogCsvEntity';
 export * from './exportAuditLogCsvParams';
+export * from './exportUserDataParams';
 export * from './generateMeetingBriefInput';
 export * from './getAnalyticsCommitsParams';
 export * from './getAnalyticsTimeHeatmapParams';

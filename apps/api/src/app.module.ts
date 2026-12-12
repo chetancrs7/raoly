@@ -11,6 +11,7 @@ import { AuthModule } from './auth';
 import { DashboardModule } from './dashboard';
 import { EmailModule } from './email';
 import { env } from './env';
+import { ExportModule } from './export';
 import { GithubModule } from './github';
 import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
@@ -66,6 +67,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     AnalyticsModule,
     SavedViewsModule,
     AiModule,
+    ExportModule,
     SearchModule,
     // E2E sign-in (POST /test/auth/session). Not imported at all unless
     // ENABLE_TEST_AUTH=true, so production has no such route; never while
