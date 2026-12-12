@@ -1,3 +1,4 @@
+import bundleAnalyzer from '@next/bundle-analyzer';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
@@ -8,4 +9,13 @@ const nextConfig: NextConfig = {
   devIndicators: { position: 'top-right' },
 };
 
-export default nextConfig;
+// `pnpm --filter @pm/web analyze` (or ANALYZE=true with any build): a
+// production build that also writes treemaps to .next/analyze/ and opens
+// them, except in CI. The script is plain `next build`, recognised by its
+// npm script name, so it works in every shell. Off otherwise.
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true' || process.env.npm_lifecycle_event === 'analyze',
+  openAnalyzer: process.env.CI !== 'true',
+});
+
+export default withBundleAnalyzer(nextConfig);

@@ -12,7 +12,9 @@
     "clean": "node -e \"for (const d of ['.next','.turbo']) require('fs').rmSync(d,{recursive:true,force:true})\"",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:a11y": "playwright test e2e/a11y.spec.ts"
+    "test:e2e:a11y": "playwright test e2e/a11y.spec.ts",
+    "analyze": "next build",
+    "check:bundle-size": "node scripts/check-bundle-size.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
@@ -47,6 +49,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@next/bundle-analyzer": "15.5.29",
     "@playwright/test": "1.66.0",
     "@pm/eslint-config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
