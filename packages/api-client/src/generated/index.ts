@@ -5,6 +5,7 @@ export * from './calendar/calendar';
 export * from './dashboard/dashboard';
 export * from './drive/drive';
 export * from './email/email';
+export * from './export/export';
 export * from './github/github';
 export * from './google/google';
 export * from './meeting-prep/meeting-prep';

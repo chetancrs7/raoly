@@ -2110,6 +2110,53 @@ pnpm --filter @pm/web test:e2e:a11y
 - Windows High Contrast (forced colours) isn't tuned.
 - Out of scope: AAA conformance, visual regression tests, and a conformance statement.
 
+## Data export
+
+**Settings → Data & backups → Export JSON** downloads everything you own as `pm-export-YYYY-MM-DD.zip`. It holds a `pm-export-YYYY-MM-DD/` folder with one JSON file per table, plus:
+
+- `manifest.json`: schema version, options, row counts, notes;
+- `README.md`: what each file is and how they reference each other.
+
+### What's in it
+
+| Files                                                                                 | Contents                                                                                      |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `user.json`                                                                           | Your profile: name, email, image, phone (one object)                                          |
+| `projects`, `tasks`, `time_entries`, `task_dependencies`                              | Core data                                                                                     |
+| `task_comments`, `task_activity`, `audit_log`                                         | Comments and history (the audit log is optional)                                              |
+| `attachments`                                                                         | Drive files attached to projects and tasks: pointers (`driveFileId`, metadata), not the files |
+| `meeting_notes`, `meeting_briefs`, `google_calendars`, `google_calendar_events`       | Calendar and meetings                                                                         |
+| `ai_chat_sessions`, `ai_chat_messages`, `drive_files_indexed`, `drive_chunks`         | AI chats and the Drive search index                                                           |
+| `project_repos`, `github_commits`, `github_pull_requests`, `project_health_snapshots` | GitHub sync and health scores                                                                 |
+| `saved_views`, `dashboard_layouts`, `notification_settings`, `email_log`              | Preferences, and the emails the app sent you                                                  |
+| `google_accounts`, `github_accounts`                                                  | Which accounts are connected, and their scopes                                                |
+
+### Never included
+
+- **OAuth access and refresh tokens.** The account tables are exported column by column, so a new secret column isn't picked up by accident.
+- **Sign-in state:** Better Auth's `session`, `account` and `verification` tables.
+- **Vector embeddings**, unless you switch them on (`tasks.descriptionEmbedding`, `drive_chunks.embedding`). They're large and only useful for rebuilding search elsewhere.
+- **Drive file contents** and **server secrets**.
+
+### Options
+
+- **From / To:** whole local days. Each dated table is filtered by its own date column (README.md in the ZIP lists them), for example tasks by `createdAt` and time entries by `startedAt`. Profile, settings and account rows always come whole. A row in the range can reference one outside it.
+- **Include audit log:** on by default.
+- **Include search embeddings:** off by default.
+
+### How it works
+
+- **Request:** `GET /export?dateFrom&dateTo&includeAudit&includeEmbeddings` (`apps/api/src/export`). Each table is scoped to the signed-in user directly, or through the project, task, repo, chat or indexed file it belongs to.
+- **Row cap:** 10,000 rows per table. A file that hits it is listed under `truncated` in the manifest rather than cut silently.
+- **Response:** the queries finish first, so a failure is an ordinary JSON error. Then the ZIP streams with `archiver`, with `Cache-Control: no-store`.
+- **Web:** a plain link, like the audit log's CSV. The session cookie goes along, and the browser streams the file to disk.
+- **Format version:** `manifest.json` carries `schemaVersion: "1.0"` (`EXPORT_SCHEMA_VERSION` in `@pm/shared`). Bump it when a file's shape changes.
+- **Tests:** `e2e/export.spec.ts` unzips the download (a small reader in `e2e/zip.ts`, on Node's zlib). It checks counts, ownership, the options, and that no key anywhere looks like a token, password, secret or embedding.
+
+### Not yet
+
+Import or restore, CSV and Markdown exports, and scheduled Drive backups. The design's Data & backups card shows them; they come in later branches if at all.
+
 ## E2E tests
 
 Playwright tests (`apps/web/e2e`) for the flows that matter most, in Chromium. They run in CI on every push and PR, in their own `e2e` job.

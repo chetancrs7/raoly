@@ -26,6 +26,7 @@
     "@pm/env": "workspace:*",
     "@pm/shared": "workspace:*",
     "ai": "7.1.1",
+    "archiver": "8.0.0",
     "better-auth": "1.7.29",
     "better-auth-firebase-auth": "2.2.2",
     "bullmq": "6.7.10",
@@ -44,6 +45,7 @@
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
     "@pm/eslint-config": "workspace:*",
+    "@types/archiver": "8.0.0",
     "@types/express": "5.0.6",
     "@types/node": "22.20.7",
     "@types/nodemailer": "8.0.2",
