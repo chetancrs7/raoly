@@ -8,9 +8,9 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { openAppDialog } from '@/lib/keyboard/app-dialogs';
 import { cn } from '@/lib/utils';
 
-import { CreateProjectDialog } from './create-project-dialog';
 import { ProjectDot } from './project-dot';
 
 /** docs/design: the project panel shows only on Projects pages and GitHub. */
@@ -56,15 +56,17 @@ function PanelBody({ pathname }: { pathname: string }) {
             Projects
           </Link>
         </h2>
-        <CreateProjectDialog>
-          <button
-            type="button"
-            aria-label="New project"
-            className="flex size-8 items-center justify-center rounded-chip border border-border-strong text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <Plus className="size-4" strokeWidth={1.8} aria-hidden />
-          </button>
-        </CreateProjectDialog>
+        <button
+          type="button"
+          aria-label="New project"
+          aria-haspopup="dialog"
+          onClick={() => {
+            openAppDialog('project');
+          }}
+          className="flex size-8 items-center justify-center rounded-chip border border-border-strong text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Plus className="size-4" strokeWidth={1.8} aria-hidden />
+        </button>
       </div>
 
       <label className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-canvas px-3 text-[13px] text-ink-muted focus-within:border-ring">
@@ -124,14 +126,16 @@ function PanelBody({ pathname }: { pathname: string }) {
         )}
       </div>
 
-      <CreateProjectDialog>
-        <button
-          type="button"
-          className="flex h-11 items-center justify-center gap-2 rounded-control border border-dashed border-border-strong text-[13px] text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <Plus className="size-4" strokeWidth={1.8} aria-hidden /> Create new project
-        </button>
-      </CreateProjectDialog>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => {
+          openAppDialog('project');
+        }}
+        className="flex h-11 items-center justify-center gap-2 rounded-control border border-dashed border-border-strong text-[13px] text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <Plus className="size-4" strokeWidth={1.8} aria-hidden /> Create new project
+      </button>
     </aside>
   );
 }

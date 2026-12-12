@@ -11,6 +11,8 @@ Personal project management platform. A Turborepo + pnpm workspaces monorepo.
 | `packages/shared`     | `@pm/shared`     | Zod API contracts used by both apps               |
 | `packages/api-client` | `@pm/api-client` | Generated typed client + TanStack Query hooks     |
 
+Performance: [PERFORMANCE.md](./PERFORMANCE.md) has the measured bundle sizes and LCP, what's lazy-loaded and why, and the budgets CI enforces.
+
 ## Requirements
 
 - Node.js 22 (`nvm use` reads `.nvmrc`)
