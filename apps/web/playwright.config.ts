@@ -1,47 +1,60 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { AUTH_STATE_PATH } from './e2e/paths';
+
 /**
- * End-to-end tests (e2e/). This branch adds the axe accessibility spec only;
- * the wider suite builds on this config.
+ * End-to-end tests (e2e/), Chromium only.
  *
- * The app under test: PLAYWRIGHT_BASE_URL if set (nothing is started), else
- * localhost:3000, started here: `pnpm dev` locally, reusing one that's
- * running; in CI `pnpm start` (the Build step has already run `next build`)
- * with e2e/signed-out-api.mjs in place of the API, which CI doesn't run.
+ * Every test runs as one test user that global setup signs in through the
+ * API's test-only endpoint (ENABLE_TEST_AUTH=true) and global teardown
+ * deletes. Tests create what they need through the API, act in the UI and
+ * check the result through the API; nothing depends on seeded data.
+ *
+ * Serial (workers: 1): the tests share that user, and some of its state is
+ * global (the running timer, the offline queue).
+ *
+ * What it tests: PLAYWRIGHT_BASE_URL if set, else localhost:3000. Locally the
+ * API and web dev servers are expected to be running (pnpm dev). In CI
+ * Playwright starts both from the build (`pnpm start`), and stops them after.
  */
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
+const apiURL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
   use: {
     baseURL,
+    storageState: AUTH_STATE_PATH,
     trace: 'on-first-retry',
+    video: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    // Steadier timing: Motion skips transitions under reduced motion.
+    reducedMotion: 'reduce',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: process.env.PLAYWRIGHT_BASE_URL
-    ? undefined
-    : process.env.CI
-      ? [
-          {
-            command: 'node e2e/signed-out-api.mjs',
-            url: `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/health`,
-            reuseExistingServer: false,
-          },
-          {
-            command: 'pnpm start',
-            url: `${baseURL}/login`,
-            reuseExistingServer: false,
-            timeout: 180_000,
-          },
-        ]
-      : {
-          command: 'pnpm dev',
-          url: `${baseURL}/login`,
-          reuseExistingServer: true,
-          timeout: 180_000,
+  webServer: process.env.CI
+    ? [
+        {
+          command: 'pnpm --filter @pm/api start',
+          url: `${apiURL}/health`,
+          reuseExistingServer: false,
+          timeout: 120_000,
         },
+        {
+          command: 'pnpm start',
+          url: `${baseURL}/login`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+        },
+      ]
+    : undefined,
 });

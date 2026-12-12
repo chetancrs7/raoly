@@ -26,6 +26,7 @@ import { SearchModule } from './search';
 import { TaskActivityModule } from './task-activity';
 import { TaskCommentsModule } from './task-comments';
 import { TasksModule } from './tasks';
+import { TestAuthModule } from './test-auth';
 import { TimeEntriesModule } from './time-entries';
 import { TimeZoneModule } from './time-zone';
 import { WeeklyDigestModule } from './weekly-digest';
@@ -66,6 +67,10 @@ import { WeeklyDigestModule } from './weekly-digest';
     SavedViewsModule,
     AiModule,
     SearchModule,
+    // E2E sign-in (POST /test/auth/session). Not imported at all unless
+    // ENABLE_TEST_AUTH=true, so production has no such route; never while
+    // generating the OpenAPI spec.
+    ...(env.ENABLE_TEST_AUTH === 'true' && !OPENAPI_ONLY ? [TestAuthModule] : []),
   ],
   controllers: [AppController],
   providers: [AppService],

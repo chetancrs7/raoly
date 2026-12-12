@@ -80,22 +80,6 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
           NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
 
-      # axe-core in a real browser (apps/web/e2e/a11y.spec.ts). Playwright
-      # starts the build above with `pnpm start` on :3000. No API runs here, so
-      # only the signed-out pages are scanned; the signed-in ones are skipped
-      # until auth fixtures exist (AUTH_TEST_AVAILABLE).
-      - name: Install Playwright browsers
-        run: pnpm --filter @pm/web exec playwright install --with-deps chromium
-
-      - name: Accessibility tests (axe-core)
-        run: pnpm --filter @pm/web exec playwright test e2e/a11y.spec.ts
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:3001
-          NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
-          NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
-
       # openapi.json is committed and is the input for @pm/api-client. Rebuild
       # it from the controllers; any diff means a controller changed without
       # `pnpm codegen`. Needs no .env: the generator uses placeholder secrets
@@ -122,3 +106,85 @@ jobs:
         with:
           path: .turbo
           key: ${{ runner.os }}-turbo-${{ github.sha }}
+
+  # The Playwright suite (apps/web/e2e), accessibility checks included,
+  # against the built API and web app with a real Postgres and Redis. The API
+  # runs with ENABLE_TEST_AUTH=true so the tests can sign in; Playwright
+  # starts both servers and stops them afterwards.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      DATABASE_URL: postgresql://pm:pm@localhost:5432/pm
+      REDIS_URL: redis://localhost:6379
+      PORT: 3001
+      BETTER_AUTH_SECRET: ci-e2e-secret-at-least-32-characters-long
+      BETTER_AUTH_URL: http://localhost:3001
+      WEB_URL: http://localhost:3000
+      CORS_ORIGIN: http://localhost:3000
+      GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ci-placeholder
+      FIREBASE_PROJECT_ID: ci-placeholder
+      FIREBASE_CLIENT_EMAIL: ci@ci-placeholder.iam.gserviceaccount.com
+      ENABLE_TEST_AUTH: 'true'
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Firebase Admin parses its key when the API starts, so it needs a real
+      # one; a throwaway key made here is never used to call Firebase.
+      - name: Generate a throwaway Firebase key
+        run: |
+          {
+            echo 'FIREBASE_PRIVATE_KEY<<KEY_EOF'
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
+            echo 'KEY_EOF'
+          } >> "$GITHUB_ENV"
+
+      # The same Postgres (pgvector + init.sql) and Redis as local dev, with
+      # the committed migrations. No seed: every test makes its own data.
+      - name: Start Postgres and Redis
+        run: |
+          docker compose up -d --wait postgres redis
+          pnpm db:migrate
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install Playwright browsers
+        run: pnpm --filter @pm/web exec playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -2083,17 +2083,15 @@ The target is WCAG 2.2 AA. axe-core checks run in CI; test with a screen reader 
 
 ### Testing
 
-**Automated** (`apps/web/e2e/a11y.spec.ts`, in CI after the build):
+**Automated** (`apps/web/e2e/a11y.spec.ts`, part of the E2E suite and its CI job):
 
 ```bash
-pnpm --filter @pm/web exec playwright install chromium   # once
-pnpm --filter @pm/web exec playwright test e2e/a11y.spec.ts
+pnpm --filter @pm/web test:e2e:a11y
 ```
 
-- It runs axe-core (WCAG 2.0, 2.1 and 2.2, A and AA) on `/login` and `/offline`. Critical and serious violations fail the run; moderate and minor ones are printed.
+- It runs axe-core (WCAG 2.0, 2.1 and 2.2, A and AA) on `/login` and `/offline` signed out, and on nine signed-in pages as the E2E test user. Critical and serious violations fail the run; moderate and minor ones are printed.
 - It also checks that the skip link is the first Tab stop and that it moves focus to `<main>`.
-- Playwright starts the app on :3000: `pnpm dev` locally (or reuses one that's running), `pnpm start` in CI. To test a server that's already running elsewhere, set `PLAYWRIGHT_BASE_URL`.
-- The signed-in pages need a session, so they're skipped until the E2E suite adds auth fixtures. To run them now, set `AUTH_TEST_AVAILABLE=1` and `E2E_SESSION_COOKIE='better-auth.session_token=…'` for a seeded user.
+- Setup is the same as the rest of the suite (see E2E tests).
 
 **By hand** (before releases):
 
@@ -2111,6 +2109,65 @@ pnpm --filter @pm/web exec playwright test e2e/a11y.spec.ts
 - Charts describe themselves only roughly: the tracked-time heatmap has a `role="img"` label, and the others rely on their headings. None offers a data table for screen readers.
 - Windows High Contrast (forced colours) isn't tuned.
 - Out of scope: AAA conformance, visual regression tests, and a conformance statement.
+
+## E2E tests
+
+Playwright tests (`apps/web/e2e`) for the flows that matter most, in Chromium. They run in CI on every push and PR, in their own `e2e` job.
+
+### Signing in
+
+Google sign-in can't be automated, so the API has a test-only sign-in:
+
+- `POST /test/auth/session { email }` finds or creates the user and opens a 24-hour session. It returns `{ userId, email, sessionToken, cookie }`.
+  - `cookie` is the `better-auth.session_token` value. Better Auth signs that cookie (`token.HMAC` with `BETTER_AUTH_SECRET`), so the raw token alone isn't accepted.
+- `POST /test/auth/cleanup { userId }` deletes a test user. Every table that references the user cascades.
+- **Only with `ENABLE_TEST_AUTH=true`.** Without it, `AppModule` doesn't import the module, so the routes don't exist. Each handler also checks the flag.
+- **Only `*.test` addresses**, the domain reserved for testing. Anything else gets a 404, like a missing route. So even with the flag on against a dev database, it can't sign in as, or delete, a real account or the seeded `demo@pm.local`.
+- The routes aren't in `openapi.json`, and the API logs a warning at startup whenever they're mounted.
+- **Never set `ENABLE_TEST_AUTH` in production.**
+
+### How a run works
+
+- **Global setup** signs in `e2e@raoly.test` once. It saves the cookie as Playwright storage state (`e2e/.auth/`, gitignored), which every test starts from.
+- **Each test** creates its own projects and tasks through the API, with names from `uniqueSuffix()` (`e2e-<time>-<random>`). It acts in the UI, then checks the result through the API. Nothing depends on seeded data.
+- **Global teardown** deletes the test user (and with it everything the tests made) and the state files.
+- **Serial** (`workers: 1`): the tests share one user, and some of its state is global, such as the running timer and the offline queue.
+- **Reduced motion** is emulated, and CI retries a failed test twice.
+
+| File                 | Tests | Covers                                                                                |
+| -------------------- | ----- | ------------------------------------------------------------------------------------- |
+| `auth.spec.ts`       | 3     | Dashboard when signed in; sign-out ends the session; signed-out visitors go to /login |
+| `projects.spec.ts`   | 2     | Create in the dialog; archive moves it to the Archived filter                         |
+| `tasks.spec.ts`      | 2     | Create, complete and reopen; open list vs Completed                                   |
+| `timer.spec.ts`      | 1     | Start and stop on the dashboard logs a `timer` entry                                  |
+| `palette.spec.ts`    | 2     | Ctrl/⌘K opens and navigates; finds a task by title and opens it                       |
+| `keyboard.spec.ts`   | 4     | G T, N, ?, and no shortcuts while typing in a field                                   |
+| `focus-mode.spec.ts` | 1     | Focus from a task's menu, stop early, the note becomes the `pomodoro` entry           |
+| `offline.spec.ts`    | 1     | Complete offline, then it syncs when the connection is back                           |
+| `a11y.spec.ts`       | 13    | axe-core on signed-out and signed-in pages, and the skip link                         |
+
+### Running locally
+
+```bash
+docker compose up -d
+pnpm db:migrate
+# apps/api/.env: ENABLE_TEST_AUTH=true
+pnpm dev                    # API on :3001, web on :3000
+pnpm test:e2e               # headless
+pnpm test:e2e:ui            # Playwright's UI mode
+pnpm test:e2e -- -g timer   # one flow
+```
+
+- Locally, Playwright expects both servers to be running already. In CI it starts the built ones itself.
+- Against other ports, set `PLAYWRIGHT_BASE_URL` and `NEXT_PUBLIC_API_URL`.
+- Against `next dev`, a page's first compile can outlast an assertion's 10 seconds. If a first run fails that way, run it again, or test a production build (`pnpm build`, then `pnpm start`).
+- The tests sign in as their own user, so your data isn't touched.
+- Failures keep a screenshot and a video in `test-results/`. A retried test also keeps a trace (`npx playwright show-trace`). In CI, the HTML report and those files are uploaded as the `playwright-report` artifact.
+
+### Not covered
+
+- Firefox and Safari, mobile viewports, visual regression, load tests, and backend unit tests.
+- Edge cases: the suite is the critical paths, one test each.
 
 ## Environment variables
 

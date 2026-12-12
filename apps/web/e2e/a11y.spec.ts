@@ -5,11 +5,8 @@ import { expect, type Page, test } from '@playwright/test';
  * axe-core on each page: fails on critical or serious WCAG 2.0/2.1/2.2 A
  * and AA violations; moderate and minor ones are printed, not failed.
  *
- * Signed-out pages always run. Signed-in pages need a session, so they're
- * skipped until the E2E branch adds auth fixtures and sets
- * AUTH_TEST_AVAILABLE (they redirect to /login without one). Until then,
- * to run them by hand, set it with E2E_SESSION_COOKIE, a
- * "better-auth.session_token=…" pair for a seeded user.
+ * The signed-out pages and the skip-link checks run without a session; the
+ * signed-in pages use the test user from global setup.
  */
 const PUBLIC_PAGES = [
   { name: 'login', path: '/login' },
@@ -48,24 +45,35 @@ async function expectNoSeriousViolations(page: Page, path: string) {
   expect(blocking).toHaveLength(0);
 }
 
-for (const { name, path } of PUBLIC_PAGES) {
-  test(`a11y: ${name} has no critical or serious violations`, async ({ page }) => {
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
-    await expectNoSeriousViolations(page, path);
+const SIGNED_OUT = { cookies: [], origins: [] };
+
+test.describe('signed out', () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  for (const { name, path } of PUBLIC_PAGES) {
+    test(`a11y: ${name} has no critical or serious violations`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await expectNoSeriousViolations(page, path);
+    });
+  }
+
+  test('a11y: the skip link is the first thing Tab reaches', async ({ page }) => {
+    await page.goto('/login');
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveText('Skip to main content');
+    await expect(page.locator(':focus')).toBeInViewport();
   });
-}
+
+  test('a11y: the skip link moves focus to the main content', async ({ page }) => {
+    await page.goto('/login');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator(':focus')).toHaveId('main-content');
+  });
+});
 
 test.describe('signed in', () => {
-  test.skip(!process.env.AUTH_TEST_AVAILABLE, 'needs the auth fixtures from the E2E branch');
-
-  test.beforeEach(async ({ context, baseURL }) => {
-    const cookie = process.env.E2E_SESSION_COOKIE;
-    if (!cookie || !baseURL) return;
-    const [name = '', value = ''] = cookie.split(/=(.*)/s);
-    await context.addCookies([{ name, value, url: baseURL }]);
-  });
-
   for (const { name, path } of SIGNED_IN_PAGES) {
     test(`a11y: ${name} has no critical or serious violations`, async ({ page }) => {
       await page.goto(path);
@@ -73,18 +81,4 @@ test.describe('signed in', () => {
       await expectNoSeriousViolations(page, path);
     });
   }
-});
-
-test('a11y: the skip link is the first thing Tab reaches', async ({ page }) => {
-  await page.goto('/login');
-  await page.keyboard.press('Tab');
-  await expect(page.locator(':focus')).toHaveText('Skip to main content');
-  await expect(page.locator(':focus')).toBeInViewport();
-});
-
-test('a11y: the skip link moves focus to the main content', async ({ page }) => {
-  await page.goto('/login');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
-  await expect(page.locator(':focus')).toHaveId('main-content');
 });

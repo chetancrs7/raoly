@@ -25,7 +25,9 @@
     "db:reset": "pnpm --filter @pm/db db:reset",
     "db:studio": "pnpm --filter @pm/db db:studio",
     "clean": "turbo run clean && node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true})\"",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "pnpm --filter @pm/web test:e2e",
+    "test:e2e:ui": "pnpm --filter @pm/web test:e2e:ui"
   },
   "lint-staged": {
     "{apps,packages}/**/*.{ts,tsx}": [

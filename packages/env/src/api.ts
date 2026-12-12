@@ -51,6 +51,12 @@ const baseApiEnvSchema = z.object({
     z.string().max(200).optional(),
   ),
   // Gemini model for the AI features; defaults to gemini-2.5-flash.
+  // Test only: 'true' mounts POST /test/auth/session for the E2E suite
+  // (apps/web/e2e). Never set in production.
+  ENABLE_TEST_AUTH: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.enum(['true', 'false']).optional(),
+  ),
   AI_MODEL: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z
