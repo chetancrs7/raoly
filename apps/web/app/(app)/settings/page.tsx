@@ -2,7 +2,7 @@
  * Heading outline (one h1, no skipped levels; keep it this way when adding
  * sections):
  *   h1 Settings
- *     h2 Notifications, Idle detection
+ *     h2 Notifications, Idle detection, Data & backups
  */
 
 import { ChevronRight } from 'lucide-react';
@@ -10,6 +10,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { PageHeader } from '@/components/page-header';
+import { DataExportCard } from '@/components/settings/data-export-card';
 import { IdleSettingsCard } from '@/components/settings/idle-settings-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 
@@ -40,6 +41,7 @@ export default function SettingsPage() {
       <div className="flex max-w-xl flex-col gap-5">
         <NotificationsCard />
         <IdleSettingsCard />
+        <DataExportCard />
       </div>
       <ul className="flex max-w-xl flex-col gap-2">
         {sections.map((s) => (
