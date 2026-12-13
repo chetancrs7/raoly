@@ -80,6 +80,12 @@ jobs:
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
           NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
 
+      # Gzipped total of the web build's client chunks against the budget in
+      # apps/web/scripts/check-bundle-size.mjs (see PERFORMANCE.md). Reuses
+      # the build above; the e2e job's LCP tests cover first-load speed.
+      - name: Check bundle size
+        run: pnpm --filter @pm/web check:bundle-size
+
       # openapi.json is committed and is the input for @pm/api-client. Rebuild
       # it from the controllers; any diff means a controller changed without
       # `pnpm codegen`. Needs no .env: the generator uses placeholder secrets

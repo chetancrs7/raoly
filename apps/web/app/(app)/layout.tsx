@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { MainContent } from '@/components/a11y/main-content';
-import { CommandPalette } from '@/components/command-palette/command-palette';
+import { AppDialogs } from '@/components/app-dialogs/app-dialogs';
+import { CommandPaletteLoader } from '@/components/command-palette/command-palette-loader';
 import { KeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts';
 import { PageTransition } from '@/components/motion/page-transition';
 import { PomodoroWatcher } from '@/components/pomodoro/pomodoro-watcher';
@@ -47,8 +48,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <PomodoroWatcher />
       {/* "Still working?" when a timer runs with no activity. */}
       <IdleDetection />
-      {/* ⌘K / Ctrl+K, and every "Search ⌘K" button. */}
-      <CommandPalette />
+      {/* ⌘K / Ctrl+K, and every "Search ⌘K" button. The palette loads on its first open. */}
+      <CommandPaletteLoader />
+      {/* New task, log time, start timer, new project: from the palette or N, L, T, ⇧N. */}
+      <AppDialogs />
       {/* N, L, T, G then T, ? and the rest (lib/keyboard/shortcuts.ts). */}
       <KeyboardShortcuts />
     </div>
