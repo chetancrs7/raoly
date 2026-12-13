@@ -18,8 +18,11 @@ async function usersWithGmail(): Promise<string[]> {
 
 /**
  * The hourly check: every user with Gmail, one after another, gets their
- * digest if it's Sunday 18:xx where they are (and the switch is on, and it
- * hasn't gone out this week). One failing doesn't stop the others.
+ * digest if it's their send hour where they are (preferences; default
+ * Sunday 18:xx), the switch is on, and it hasn't gone out for that week.
+ * Hourly is enough for half- and quarter-hour zones too: the check matches
+ * the local hour, and every local hour contains a :00 UTC run. One failing
+ * doesn't stop the others.
  */
 @Processor(WEEKLY_DIGEST_QUEUE, { concurrency: 1 })
 export class WeeklyDigestProcessor extends WorkerHost {

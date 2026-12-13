@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { DIGEST_SCHEDULE, type DigestWeek } from '@pm/shared';
+import type { DigestWeek } from '@pm/shared';
 
 import { RetroSummaryService } from '../ai';
 import { env } from '../env';
 import { GoogleCalendarRepository } from '../google-calendar';
 import { isMeeting } from '../meeting-prep/meeting-prep.service';
-import { UserTimeZoneService } from '../time-zone';
 import { DigestDataRepository } from './digest-data.repository';
 import { type DigestStats, renderDigest, type RenderedDigest } from './digest-render';
 import {
@@ -30,8 +29,8 @@ export interface ComposedDigest extends RenderedDigest {
 
 /**
  * The week a digest covers, in the user's zone: Monday 00:00 to the next
- * Monday 00:00 around `at`. Sent Sunday 18:00, that's the week ending that
- * night; a preview mid-week shows the week so far.
+ * Monday 00:00 around `at` (a scheduled send passes coveredWeekAt). A
+ * preview mid-week shows the week so far.
  */
 export function digestWeek(at: Date, timeZone: string): DigestWeek & { fromAt: Date; toAt: Date } {
   const today = civilDate(at, timeZone);
@@ -50,20 +49,39 @@ export function digestWeek(at: Date, timeZone: string): DigestWeek & { fromAt: D
   };
 }
 
-/** The next scheduled send after `at`: Sunday 18:00 in the zone. */
-export function nextDigestAt(at: Date, timeZone: string): Date {
-  const today = civilDate(at, timeZone);
-  const days = (DIGEST_SCHEDULE.weekday - localParts(at, timeZone).weekday + 7) % 7;
-  const candidate = zonedMidnight(addCivilDays(today, days), timeZone, DIGEST_SCHEDULE.hour);
-  return candidate > at
-    ? candidate
-    : zonedMidnight(addCivilDays(today, days + 7), timeZone, DIGEST_SCHEDULE.hour);
+/** When a user's digest goes out: ISO weekday (1 = Monday … 7 = Sunday) and local hour. */
+export interface DigestSchedule {
+  day: number;
+  hour: number;
 }
 
-/** Whether `at` is in the send hour (Sunday 18:xx) in the zone. */
-export function isDigestHour(at: Date, timeZone: string): boolean {
+/** ISO weekday (1–7) → JS weekday (0 = Sunday … 6). */
+const jsWeekday = (isoDay: number) => isoDay % 7;
+
+/** The next scheduled send after `at`, in the zone. */
+export function nextDigestAt(at: Date, timeZone: string, schedule: DigestSchedule): Date {
+  const today = civilDate(at, timeZone);
+  const days = (jsWeekday(schedule.day) - localParts(at, timeZone).weekday + 7) % 7;
+  const candidate = zonedMidnight(addCivilDays(today, days), timeZone, schedule.hour);
+  return candidate > at
+    ? candidate
+    : zonedMidnight(addCivilDays(today, days + 7), timeZone, schedule.hour);
+}
+
+/** Whether `at` is in the send hour (e.g. Sunday 18:xx) in the zone. */
+export function isDigestHour(at: Date, timeZone: string, schedule: DigestSchedule): boolean {
   const p = localParts(at, timeZone);
-  return p.weekday === DIGEST_SCHEDULE.weekday && p.hour === DIGEST_SCHEDULE.hour;
+  return p.weekday === jsWeekday(schedule.day) && p.hour === schedule.hour;
+}
+
+/**
+ * A moment in the week a scheduled digest covers. Sent on a Sunday, that's
+ * the week ending that night (the default, Sunday 18:00); sent any other day,
+ * it's the last full week, Monday to Sunday, so a Monday-morning digest isn't
+ * about a week that has barely started.
+ */
+export function coveredWeekAt(at: Date, timeZone: string): Date {
+  return localParts(at, timeZone).weekday === 0 ? at : new Date(at.getTime() - 7 * DAY_MS);
 }
 
 /**
@@ -78,13 +96,20 @@ export class DigestComposerService {
   constructor(
     private readonly data: DigestDataRepository,
     private readonly calendar: GoogleCalendarRepository,
-    private readonly timeZones: UserTimeZoneService,
     private readonly retro: RetroSummaryService,
   ) {}
 
-  async compose(userId: string, now = new Date()): Promise<ComposedDigest> {
-    const timeZone = await this.timeZones.get(userId);
-    const { fromAt, toAt, ...week } = digestWeek(now, timeZone);
+  /**
+   * `weekOf` picks the week summarised (default: the one around `now`); the
+   * overdue list and the next 7 days of meetings are always as of `now`.
+   */
+  async compose(
+    userId: string,
+    timeZone: string,
+    now = new Date(),
+    weekOf = now,
+  ): Promise<ComposedDigest> {
+    const { fromAt, toAt, ...week } = digestWeek(weekOf, timeZone);
 
     const [time, completed, overdue, events] = await Promise.all([
       this.data.timeByProject(userId, fromAt, toAt),

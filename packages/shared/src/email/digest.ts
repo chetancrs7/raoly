@@ -2,9 +2,6 @@ import { z } from 'zod';
 
 import { zIsoDateTime } from '../common';
 
-/** When the weekly digest goes out: Sunday 18:00 in your own time zone (Settings.html). */
-export const DIGEST_SCHEDULE = { weekday: 0, hour: 18, label: 'Sunday 18:00' } as const;
-
 /** The week a digest covers: Monday 00:00 to the next Monday 00:00, in your time zone. */
 export const zDigestWeek = z.object({
   from: zIsoDateTime,
@@ -31,19 +28,16 @@ export type DigestPreviewResponse = z.infer<typeof zDigestPreviewResponse>;
 
 /** GET /weekly-digest/settings. */
 export const zDigestSettings = z.object({
-  /** The Settings → Notifications switch; on until you turn it off. */
-  weeklyDigest: z.boolean(),
-  /** The zone the schedule follows (from your browser; UTC until one reports in). */
+  /**
+   * The zone the schedule follows: the one pinned in preferences, else the
+   * browser's (UTC until one reports in).
+   */
   timeZone: z.string(),
-  /** The next scheduled send, when on. */
+  /** Whether that zone is pinned (preferences) or follows the browser. */
+  timeZonePinned: z.boolean(),
+  /** The next scheduled send, when the digest is on (day, hour and switch are in preferences). */
   nextSendAt: zIsoDateTime.nullable(),
   /** The last digest that went out, scheduled or preview. */
   lastSentAt: zIsoDateTime.nullable(),
 });
 export type DigestSettings = z.infer<typeof zDigestSettings>;
-
-/** PUT /weekly-digest/settings. */
-export const zUpdateDigestSettingsInput = z.strictObject({
-  weeklyDigest: z.boolean(),
-});
-export type UpdateDigestSettingsInput = z.infer<typeof zUpdateDigestSettingsInput>;

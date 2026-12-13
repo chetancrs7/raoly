@@ -13,6 +13,7 @@ export * from './enums';
 export * from './export';
 export * from './github';
 export * from './google';
+export * from './preferences';
 export * from './project';
 export * from './saved-views';
 export * from './search';

@@ -19,6 +19,7 @@ import { GoogleDriveModule, RagModule } from './google-drive';
 import { GoogleTasksModule } from './google-tasks';
 import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
+import { PreferencesModule } from './preferences';
 import { ProjectHealthModule } from './project-health';
 import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
@@ -68,6 +69,7 @@ import { WeeklyDigestModule } from './weekly-digest';
     SavedViewsModule,
     AiModule,
     ExportModule,
+    PreferencesModule,
     SearchModule,
     // E2E sign-in (POST /test/auth/session). Not imported at all unless
     // ENABLE_TEST_AUTH=true, so production has no such route; never while

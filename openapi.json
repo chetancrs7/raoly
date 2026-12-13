@@ -5686,57 +5686,7 @@
             }
           }
         },
-        "summary": "Whether the weekly digest is on, its time zone, and the next and last send",
-        "tags": [
-          "weekly-digest"
-        ]
-      },
-      "put": {
-        "operationId": "updateDigestSettings",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateDigestSettingsInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Digest settings",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DigestSettings"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Turn the weekly digest on or off",
+        "summary": "The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences)",
         "tags": [
           "weekly-digest"
         ]
@@ -6225,6 +6175,88 @@
         "summary": "Export all of your data as a ZIP of JSON files (manifest + README + one per table)",
         "tags": [
           "export"
+        ]
+      }
+    },
+    "/preferences": {
+      "get": {
+        "operationId": "getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your preferences (the defaults, with configuredAt null, until you change one)",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "patch": {
+        "operationId": "updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change any of your preferences",
+        "tags": [
+          "preferences"
         ]
       }
     },
@@ -7575,11 +7607,11 @@
       "DigestSettings": {
         "type": "object",
         "properties": {
-          "weeklyDigest": {
-            "type": "boolean"
-          },
           "timeZone": {
             "type": "string"
+          },
+          "timeZonePinned": {
+            "type": "boolean"
           },
           "nextSendAt": {
             "nullable": true,
@@ -7593,10 +7625,77 @@
           }
         },
         "required": [
-          "weeklyDigest",
           "timeZone",
+          "timeZonePinned",
           "nextSendAt",
           "lastSentAt"
+        ],
+        "additionalProperties": false
+      },
+      "UserPreferences": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "digestEnabled": {
+            "type": "boolean"
+          },
+          "digestDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "digestHour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "taskRemindersEnabled": {
+            "type": "boolean"
+          },
+          "idleDetectionEnabled": {
+            "type": "boolean"
+          },
+          "idleDetectionThresholdMinutes": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              15,
+              30,
+              60
+            ]
+          },
+          "configuredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "userId",
+          "timezone",
+          "digestEnabled",
+          "digestDay",
+          "digestHour",
+          "taskRemindersEnabled",
+          "idleDetectionEnabled",
+          "idleDetectionThresholdMinutes",
+          "configuredAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -10870,16 +10969,45 @@
         ],
         "additionalProperties": false
       },
-      "UpdateDigestSettingsInput": {
+      "UpdatePreferencesInput": {
         "type": "object",
         "properties": {
-          "weeklyDigest": {
+          "timezone": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "digestEnabled": {
             "type": "boolean"
+          },
+          "digestDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "digestHour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "taskRemindersEnabled": {
+            "type": "boolean"
+          },
+          "idleDetectionEnabled": {
+            "type": "boolean"
+          },
+          "idleDetectionThresholdMinutes": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              15,
+              30,
+              60
+            ]
           }
         },
-        "required": [
-          "weeklyDigest"
-        ],
         "additionalProperties": false
       },
       "ReorderTasksInput": {
