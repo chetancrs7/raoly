@@ -141,6 +141,20 @@
       "when": 1796814735454,
       "tag": "0019_dapper_invisible_woman",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797183026708,
+      "tag": "0020_mighty_hairball",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797183035491,
+      "tag": "0021_slippery_magik",
+      "breakpoints": true
     }
   ]
 }
