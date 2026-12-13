@@ -62,7 +62,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     tile: { bg: '#3A1F1C', fg: '#E58A80' },
     bullets: [
       'Sends from your Gmail, only what you ask for',
-      'Plain weekly digest, Sunday 18:00 (Settings → Notifications)',
+      'Plain weekly digest, Sundays 18:00 unless you pick another time (Settings → Notifications)',
       'Overdue-task reminders (soon)',
     ],
     scope: GOOGLE_SCOPES.gmailSend,
