@@ -2267,8 +2267,14 @@ variable to be explicitly set** — the API refuses to boot otherwise.
 
 - `apps/api/.env` — copy from `apps/api/.env.example`
 - `apps/web/.env.local` — copy from `apps/web/.env.example`
+- `secrets.env` (production, at the repo root) — copy from `secrets.env.example`; see
+  [Production deployment](#production-deployment)
 
-`pnpm check:env` verifies both `.env.example` files match the schemas.
+`NEXT_PUBLIC_API_URL` is the one exception to "every variable": empty or unset in a
+production build means the API is on the same origin, under `/api` (Caddy routes it).
+
+`pnpm check:env` verifies the three example files match the schemas (`secrets.env.example`
+must also have the Postgres and Redis settings, and must never set `ENABLE_TEST_AUTH`).
 It runs in CI on every PR, so adding a new env var means:
 
 1. Add to the Zod schema in `packages/env/src/*.ts`
@@ -2370,3 +2376,212 @@ with no changes complete in under a minute.
 
 **Branch protection (recommended):** enable "Require status checks to pass"
 on `main` and select the `ci` job. This ensures no PR merges with a red CI.
+
+## Production deployment
+
+The app runs as one Docker Compose stack (`docker-compose.prod.yml`) on a single Oracle
+Cloud Always Free ARM VM. Nothing is reachable from the internet except SSH: Caddy, the only
+service that publishes a port, listens on `127.0.0.1:8080`. Branch 59 puts a Cloudflare
+Tunnel in front for public HTTPS.
+
+```text
+Internet ──✗──▶ only SSH (:22) is open
+
+Oracle VM
+└─ 127.0.0.1:8080 ─▶ caddy
+   ├─ /api/*            ─▶ api:3001  (prefix stripped)
+   ├─ /api/auth/*, /health, /google/callback ─▶ api:3001  (as is)
+   └─ everything else   ─▶ web:3000
+   api ─▶ postgres, redis  (private network)
+   migrate: one-shot, before api starts
+```
+
+**One origin.** The browser reaches the API on the page's own origin, under `/api`: the
+API's routes (`/projects`, `/tasks`…) share paths with the web pages, so Caddy strips the
+prefix (`/api/projects` → API `/projects`). BetterAuth's `/api/auth/*`, Google's
+`/google/callback` and `/health` reach the API unchanged. A production web build leaves
+`NEXT_PUBLIC_API_URL` empty for this. Server components (the signed-in check) call the API
+container directly at `API_INTERNAL_URL` (`http://api:3001`). Dev and E2E still set
+`NEXT_PUBLIC_API_URL=http://localhost:3001` and call the API on its own origin.
+
+### What's in the repo
+
+| File                         | What it is                                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Dockerfile`                 | Multi-stage build: `api-runtime` (the API bundle, its production dependencies, the SQL migrations) and `web-runtime` (Next standalone) |
+| `docker-compose.prod.yml`    | postgres, redis, migrate (one-shot), api, web, caddy; healthchecks; two private networks                                               |
+| `Caddyfile`                  | The routing above, plus `nosniff`, `SAMEORIGIN` and referrer headers                                                                   |
+| `secrets.env.example`        | Every production setting, with placeholders. Copy to `secrets.env` (gitignored, mode 600)                                              |
+| `scripts/deploy.sh`          | Pull `main`, build, migrate, restart, wait for health, smoke test                                                                      |
+| `scripts/smoke-test.sh`      | Health, `/api` routing, BetterAuth, the login page, Google sign-in start, and test sign-in **off**                                     |
+| `scripts/backup.sh`          | Gzipped `pg_dump`, 14 days kept                                                                                                        |
+| `deploy/pm-platform.service` | systemd unit: the stack comes back after a reboot                                                                                      |
+
+Notes on the images:
+
+- Both run as a non-root user (uid 1001) under `dumb-init`, so `docker stop` reaches Node at
+  once instead of a SIGKILL 10 seconds later.
+- `migrate` runs `node dist/migrate.js` from the API image: drizzle-orm's migrator over the
+  committed `packages/db/drizzle` SQL, the same bookkeeping as `pnpm db:migrate`, with no
+  drizzle-kit or TypeScript at runtime. Never `db:push` in production. The API starts only
+  after it exits 0.
+- The web image is Next's `output: 'standalone'` server, traced from the repo root
+  (`outputFileTracingRoot`) so the `@pm/*` workspace packages are included. Standalone is
+  skipped on Windows, which can't create the symlinks it copies; only the Linux image needs it.
+- The Firebase web config (`NEXT_PUBLIC_FIREBASE_*`) is public and baked into the web build as
+  build args from `secrets.env`, so changing it needs a rebuild (`deploy.sh` always rebuilds).
+- Postgres runs `docker/postgres/init.sql` on its first boot (the `vector`, `pgcrypto` and
+  `uuid-ossp` extensions), as in dev.
+- Redis has a password (`REDIS_PASSWORD`) even on the private network.
+
+### Prerequisites
+
+1. **An Oracle Cloud Always Free ARM VM**: Ubuntu 24.04, Ampere A1 (2 OCPU / 12 GB is
+   plenty), 50–100 GB boot volume. "Out of host capacity" is common: retry, or try another
+   availability domain.
+2. **SSH**: add your public key when creating the VM; check `ssh ubuntu@<vm-ip>` works.
+3. **Docker** with the compose plugin, on the VM:
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl git
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+     | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo usermod -aG docker ubuntu   # then log out and back in
+   ```
+
+4. **Google OAuth**: in Google Cloud Console, on the app's OAuth client, add
+   `http://localhost:8080` to the authorized JavaScript origins, and both redirect URIs:
+   `http://localhost:8080/api/auth/callback/google` (sign-in) and
+   `http://localhost:8080/google/callback` (connecting Google services). Without them,
+   sign-in fails with `redirect_uri_mismatch`.
+
+No domain or DNS yet: until Branch 59 the app is reached through an SSH tunnel.
+
+### First deploy
+
+```bash
+# On the VM
+sudo mkdir -p /opt/pm-platform && sudo chown ubuntu:ubuntu /opt/pm-platform
+git clone <this repository's URL> /opt/pm-platform
+cd /opt/pm-platform
+
+cp secrets.env.example secrets.env
+chmod 600 secrets.env
+nano secrets.env          # every value; passwords from: openssl rand -base64 32 | tr -d '/+='
+
+./scripts/deploy.sh
+```
+
+`deploy.sh`:
+
+1. Checks `secrets.env` (exists, mode 600, no `ENABLE_TEST_AUTH`) and the tools.
+2. Fast-forwards `main` (`SKIP_PULL=1` deploys the checkout as it is).
+3. Builds both images. The first build on the VM takes several minutes; later builds reuse
+   the BuildKit cache (the pnpm store is a cache mount).
+4. Starts Postgres and runs `migrate` **before** touching the running API: if a migration
+   fails, the old version keeps serving.
+5. `up -d --remove-orphans`, waits for `/health` through Caddy (up to 120s), runs the smoke
+   test, prunes old images, prints `docker compose ps`.
+
+Any failure exits non-zero with the recent logs.
+
+### Using the app before Branch 59
+
+```bash
+# From your laptop
+ssh -L 8080:localhost:8080 ubuntu@<vm-ip>
+# then open http://localhost:8080
+```
+
+The tunnel forwards your laptop's port 8080 to Caddy on the VM; nothing else can reach it.
+
+After each deploy, sign in and click through once (create a task, log time, complete it):
+the smoke test can't sign in, because Google sign-in can't be automated, and the test-only
+sign-in must stay off in production.
+
+### Redeploying
+
+```bash
+cd /opt/pm-platform && ./scripts/deploy.sh
+```
+
+A deploy replaces the containers: expect 30–60 seconds of downtime.
+
+### Start on boot
+
+```bash
+sudo cp /opt/pm-platform/deploy/pm-platform.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pm-platform
+sudo systemctl status pm-platform     # "active (exited)": compose started the stack
+```
+
+The unit runs `compose up -d --wait`, so it fails (and says so) if a service never becomes
+healthy. Containers also restart on their own (`restart: unless-stopped`).
+
+### Backups
+
+```bash
+sudo mkdir -p /var/backups/pm-platform && sudo chown ubuntu:ubuntu /var/backups/pm-platform
+./scripts/backup.sh
+```
+
+Daily at 03:00 (`crontab -e` as `ubuntu`):
+
+```text
+0 3 * * * /opt/pm-platform/scripts/backup.sh >> /var/backups/pm-platform/backup.log 2>&1
+```
+
+Backups are gzipped plain SQL without owners or grants, readable only by you, 14 days kept
+(`RETENTION_DAYS`). They stay on the VM: copy the latest one somewhere else (e.g. your Google
+Drive) by hand now and then. Automatic off-site copies are a later branch.
+
+**Restoring** goes into an **empty** database (the dump creates the tables and extensions):
+
+```bash
+C="docker compose --env-file secrets.env -f docker-compose.prod.yml"
+$C stop api web
+$C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE \"$POSTGRES_DB\"" -c "CREATE DATABASE \"$POSTGRES_DB\""'
+gunzip -c /var/backups/pm-platform/pm-20261214-030000.sql.gz \
+  | $C exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+$C up -d
+```
+
+### Running compose commands by hand
+
+Always pass the same flags as the scripts:
+
+```bash
+docker compose --env-file secrets.env -f docker-compose.prod.yml ps
+docker compose --env-file secrets.env -f docker-compose.prod.yml logs -f api
+```
+
+`docker compose … config` prints the resolved settings, **secrets included**: don't paste its
+output anywhere.
+
+### Not set up yet
+
+- Public HTTPS and a domain (Branch 59, Cloudflare Tunnel; then `BETTER_AUTH_URL`, `WEB_URL`,
+  `CORS_ORIGIN` and the Google OAuth URLs change to the domain).
+- Monitoring, alerting and log shipping (Branch 60).
+- Automatic deploys, a container registry, more than one instance, blue/green.
+
+### Troubleshooting
+
+- **`no matching manifest for linux/arm64`**: an image lacks an ARM build. Everything used
+  here is multi-arch: `node:22-bookworm-slim`, `pgvector/pgvector:pg17`, `redis:7-alpine`,
+  `caddy:2-alpine`.
+- **Caddy answers 502**: `api` or `web` isn't up. `… ps`, then `… logs api` / `… logs web`.
+- **`migrate` failed**: `… logs migrate`. Usually a schema change committed without its
+  migration (`db:push` in dev): run `pnpm db:generate` on a dev machine, commit the SQL,
+  redeploy.
+- **Sign-in fails with `redirect_uri_mismatch`**: the Google OAuth client is missing one of
+  the URLs in Prerequisites.
+- **Smoke test: test sign-in returned 200**: `ENABLE_TEST_AUTH` is set somewhere. Remove it
+  and redeploy; `deploy.sh` also refuses to run while `secrets.env` sets it.

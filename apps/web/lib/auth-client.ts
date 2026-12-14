@@ -1,11 +1,11 @@
 import { inferAdditionalFields } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
-import { env } from './env';
+import { authBase } from './api-url';
 import { phoneAuthClientPlugin } from './phone-auth-client';
 
 export const authClient = createAuthClient({
-  baseURL: `${env.NEXT_PUBLIC_API_URL}/api/auth`,
+  baseURL: authBase(),
   fetchOptions: { credentials: 'include' },
   plugins: [
     // authClient.signInWithPhone / authClient.linkPhone

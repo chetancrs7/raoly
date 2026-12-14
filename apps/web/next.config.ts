@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import bundleAnalyzer from '@next/bundle-analyzer';
 import type { NextConfig } from 'next';
 
@@ -7,6 +9,13 @@ const nextConfig: NextConfig = {
   // Dev only: the Next.js indicator defaults to bottom-left, on top of the
   // rail's account avatar; the TanStack Query devtools button is bottom-right.
   devIndicators: { position: 'top-right' },
+  // The production Docker image runs .next/standalone (server.js plus only the
+  // files it imports). Traced from the repo root, so the @pm/* workspace
+  // packages are included; from apps/web alone they'd be missing. Not on
+  // Windows: copying the trace makes symlinks, which Windows refuses without
+  // Developer Mode, and only the Linux image needs it.
+  output: process.platform === 'win32' ? undefined : 'standalone',
+  outputFileTracingRoot: path.join(__dirname, '../../'),
 };
 
 // `pnpm --filter @pm/web analyze` (or ANALYZE=true with any build): a

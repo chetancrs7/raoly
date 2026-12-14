@@ -1,5 +1,6 @@
 'use client';
 
+import { apiUrl } from '@pm/api-client';
 import { endOfDay, parseISO, startOfDay } from 'date-fns';
 import { Download } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -18,7 +19,6 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { env } from '@/lib/env';
 
 interface Options {
   /** yyyy-MM-dd from the date inputs, '' for open-ended. */
@@ -38,7 +38,7 @@ function exportUrl(o: Options): string {
   if (!o.audit) params.set('includeAudit', 'false');
   if (o.embeddings) params.set('includeEmbeddings', 'true');
   const qs = params.toString();
-  return `${env.NEXT_PUBLIC_API_URL}/export${qs ? `?${qs}` : ''}`;
+  return apiUrl(`/export${qs ? `?${qs}` : ''}`);
 }
 
 /**

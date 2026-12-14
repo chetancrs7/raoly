@@ -44,3 +44,7 @@ Thumbs.db
 docs/design/
 
 .claude
+
+# Production secrets and database backups (Branch 58)
+secrets.env
+*.sql.gz

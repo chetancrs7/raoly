@@ -1,10 +1,10 @@
 'use client';
 
+import { apiUrl } from '@pm/api-client';
 import { endOfDay, startOfDay } from 'date-fns';
 import { Download } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { env } from '@/lib/env';
 
 import { useAuditFilters } from './audit-log-filters';
 
@@ -24,7 +24,7 @@ export function AuditExportButton({ className }: { className?: string }) {
     params.set('to', endOfDay(f.range.to).toISOString());
   }
   const qs = params.toString();
-  const href = `${env.NEXT_PUBLIC_API_URL}/audit-log/export.csv${qs ? `?${qs}` : ''}`;
+  const href = apiUrl(`/audit-log/export.csv${qs ? `?${qs}` : ''}`);
 
   return (
     <Button variant="secondary" asChild className={className}>

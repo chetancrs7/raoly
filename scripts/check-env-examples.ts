@@ -19,30 +19,53 @@ function parseEnvExampleKeys(path: string): string[] {
   }
 }
 
-function diff(name: string, expected: string[], actual: string[]): boolean {
+function diff(file: string, expected: string[], actual: string[]): boolean {
   const expectedSet = new Set(expected.filter((k) => !IGNORED.has(k)));
   const actualSet = new Set(actual);
   const missing = [...expectedSet].filter((k) => !actualSet.has(k));
   const extra = [...actualSet].filter((k) => !expectedSet.has(k));
 
   if (missing.length === 0 && extra.length === 0) {
-    console.log(`✓ ${name}/.env.example in sync (${actualSet.size} keys)`);
+    console.log(`✓ ${file} in sync (${String(actualSet.size)} keys)`);
     return true;
   }
 
   if (missing.length > 0) {
-    console.error(`✗ ${name}: .env.example is missing keys:`);
+    console.error(`✗ ${file} is missing keys:`);
     missing.forEach((k) => console.error(`    - ${k}`));
   }
   if (extra.length > 0) {
-    console.warn(`⚠ ${name}: .env.example has keys not in schema (warn only):`);
+    console.warn(`⚠ ${file} has keys not in the schema (warn only):`);
     extra.forEach((k) => console.warn(`    + ${k}`));
   }
   return missing.length === 0;
 }
 
-// Run both checks so every drift is reported in one pass.
-const apiOk = diff('apps/api', [...apiEnvKeys], parseEnvExampleKeys('apps/api/.env.example'));
-const webOk = diff('apps/web', [...webEnvKeys], parseEnvExampleKeys('apps/web/.env.example'));
+// Production (secrets.env, docker-compose.prod.yml): every API key, the
+// Postgres and Redis passwords the containers need, and the Firebase web
+// config baked into the web build. Not NEXT_PUBLIC_API_URL (empty = same
+// origin behind Caddy) and never ENABLE_TEST_AUTH.
+const PROD_ONLY = ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'REDIS_PASSWORD'];
+const prodExpected = [
+  ...apiEnvKeys.filter((k) => k !== 'ENABLE_TEST_AUTH'),
+  ...webEnvKeys.filter((k) => k !== 'NEXT_PUBLIC_API_URL'),
+  ...PROD_ONLY,
+];
+const prodKeys = parseEnvExampleKeys('secrets.env.example');
 
-if (!apiOk || !webOk) process.exit(1);
+// Run every check so all drift is reported in one pass.
+const apiOk = diff(
+  'apps/api/.env.example',
+  [...apiEnvKeys],
+  parseEnvExampleKeys('apps/api/.env.example'),
+);
+const webOk = diff(
+  'apps/web/.env.example',
+  [...webEnvKeys],
+  parseEnvExampleKeys('apps/web/.env.example'),
+);
+const prodOk = diff('secrets.env.example', prodExpected, prodKeys);
+const noTestAuth = !prodKeys.includes('ENABLE_TEST_AUTH');
+if (!noTestAuth) console.error('✗ secrets.env.example must not set ENABLE_TEST_AUTH');
+
+if (!apiOk || !webOk || !prodOk || !noTestAuth) process.exit(1);
