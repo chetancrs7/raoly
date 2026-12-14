@@ -1,0 +1,26 @@
+# Starts the production stack at boot and stops it at shutdown.
+# Install (once):
+#   sudo cp /opt/pm-platform/deploy/pm-platform.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now pm-platform
+# Deploys still go through scripts/deploy.sh; this only covers reboots.
+
+[Unit]
+Description=PM Platform (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+# `compose up -d` starts the containers and exits; RemainAfterExit keeps the
+# unit "active (exited)" so `systemctl stop` runs ExecStop.
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/pm-platform
+# --wait: the unit fails if a service never gets healthy, instead of looking fine.
+ExecStart=/usr/bin/docker compose --env-file secrets.env -f docker-compose.prod.yml up -d --wait --remove-orphans
+ExecStop=/usr/bin/docker compose --env-file secrets.env -f docker-compose.prod.yml down
+TimeoutStartSec=600
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target
