@@ -8,10 +8,19 @@
 
 /**
  * NEXT_PUBLIC_API_URL is inlined by Next.js at build time (it must be read
- * as this exact static expression). The web app validates it in lib/env.ts;
- * the fallback only matters outside Next.js.
+ * as this exact static expression). The web app validates it in lib/env.ts.
+ * Empty means same origin (production behind Caddy): `/api/…` in the
+ * browser, which Caddy forwards to the API without the prefix, and the API
+ * container (`API_INTERNAL_URL`) on the server.
  */
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+function apiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured) return configured;
+  // Dev without a value: the dev API, as lib/env.ts defaults it.
+  if (process.env.NODE_ENV !== 'production') return 'http://localhost:3001';
+  if (typeof window !== 'undefined') return '/api';
+  return process.env.API_INTERNAL_URL || 'http://localhost:3001';
+}
 
 /**
  * A non-2xx response. `body` is the parsed JSON body — for API errors the
@@ -46,7 +55,7 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
     if (timeZone) headers.set('X-Time-Zone', timeZone);
   }
 
-  const res = await fetch(/^https?:\/\//.test(url) ? url : `${API_BASE_URL}${url}`, {
+  const res = await fetch(/^https?:\/\//.test(url) ? url : `${apiBaseUrl()}${url}`, {
     ...options,
     headers,
     credentials: 'include',
@@ -59,9 +68,9 @@ export const customFetch = async <T>(url: string, options: RequestInit = {}): Pr
   return body as T;
 };
 
-/** An absolute API URL for a path, for requests that can't use customFetch (streams). */
+/** An API URL for a path (same-origin `/api/…` in production), for streams and links. */
 export function apiUrl(path: string): string {
-  return /^https?:\/\//.test(path) ? path : `${API_BASE_URL}${path}`;
+  return /^https?:\/\//.test(path) ? path : `${apiBaseUrl()}${path}`;
 }
 
 /** Headers a write sends: JSON body and the browser's time zone (see customFetch). */

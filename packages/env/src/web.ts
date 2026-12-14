@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const baseWebEnvSchema = z.object({
-  NEXT_PUBLIC_API_URL: z.url(),
+  // Empty in production: the API is on the same origin under /api (Caddy).
+  NEXT_PUBLIC_API_URL: z.union([z.url(), z.literal('')]).default(''),
   // Firebase web config — no dev defaults, it can't be faked.
   NEXT_PUBLIC_FIREBASE_API_KEY: z.string().min(1),
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().min(1),
