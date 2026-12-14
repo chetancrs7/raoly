@@ -1,6 +1,6 @@
 # The internal reverse proxy: port 80 in the container, 127.0.0.1:8080 on the
-# host (docker-compose.prod.yml). Plain HTTP; Branch 59's Cloudflare Tunnel
-# connects to http://localhost:8080 and does HTTPS.
+# host (docker-compose.prod.yml). Plain HTTP: Cloudflare does HTTPS, and
+# cloudflared hands requests to caddy:80 on the compose network.
 #
 # One origin for both apps. The API's routes sit at its root (/projects,
 # /tasks…), the same paths as the web pages, so the browser calls it under

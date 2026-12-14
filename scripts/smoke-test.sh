@@ -1,24 +1,58 @@
 #!/usr/bin/env bash
 #
 # Smoke test against a running deployment (deploy.sh runs it):
+#   ./scripts/smoke-test.sh
 #   BASE_URL=http://localhost:8080 ./scripts/smoke-test.sh
 # Checks what a broken deploy breaks without signing in: the API and its
 # database answer through Caddy, the web app serves pages, the browser's
 # /api route works, sign-in can start, and the test-only sign-in is OFF.
 # Signed-in flows are a manual click-through after each deploy.
+#
+# The address: BASE_URL if set; else https://$PUBLIC_HOSTNAME (from the
+# environment or secrets.env), the whole public path: Cloudflare → tunnel →
+# cloudflared → Caddy → API; else http://localhost:8080 (Caddy directly).
 
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8080}"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -z "${PUBLIC_HOSTNAME:-}" && -r "$REPO_DIR/secrets.env" ]]; then
+  PUBLIC_HOSTNAME=$(sed -n 's/^[[:space:]]*PUBLIC_HOSTNAME[[:space:]]*=//p' "$REPO_DIR/secrets.env" \
+    | tail -n 1 | tr -d "\"' \r")
+fi
+if [[ -n "${PUBLIC_HOSTNAME:-}" ]]; then
+  BASE_URL="${BASE_URL:-https://$PUBLIC_HOSTNAME}"
+else
+  BASE_URL="${BASE_URL:-http://localhost:8080}"
+fi
 FAILED=0
+echo "Smoke test: $BASE_URL"
 
 pass() { printf '\033[0;32m✓\033[0m %s\n' "$1"; }
 fail() { printf '\033[0;31m✗\033[0m %s\n' "$1" >&2; FAILED=1; }
 status() { curl -s -o /dev/null -w '%{http_code}' "$@" || true; }
 
+# 0. Through Cloudflare: the tunnel serves the public address. Nothing else
+#    can pass if this fails, so stop here with what to look at.
+if [[ "$BASE_URL" == https://* ]]; then
+  CODE=$(status "$BASE_URL/health")
+  if [[ "$CODE" == "200" ]]; then
+    pass "public health check (via Cloudflare)"
+  else
+    fail "public health check returned $CODE"
+    HOST="${BASE_URL#https://}"
+    HOST="${HOST%%/*}"
+    echo "Possible causes:" >&2
+    echo "  - the tunnel is down: docker compose --env-file secrets.env -f docker-compose.prod.yml logs cloudflared" >&2
+    echo "  - DNS: $HOST → $(dig +short "$HOST" 2>/dev/null | head -n 1 || true) (dig not available or no answer if blank)" >&2
+    echo "  - a Cloudflare Access policy in front of the app" >&2
+    echo "  - 502: the tunnel's hostname should point at http://caddy:80 (cloudflare/README.md)" >&2
+    exit 1
+  fi
+fi
+
 # 1. Health, through Caddy to the API.
 HEALTH=$(curl -sf "$BASE_URL/health" || true)
-if echo "$HEALTH" | grep -q '"status"'; then pass "GET /health: $HEALTH"; else fail "GET /health: '$HEALTH'"; fi
+if grep -q '"status"' <<<"$HEALTH"; then pass "GET /health: $HEALTH"; else fail "GET /health: '$HEALTH'"; fi
 
 # 2. The database: a signed-out read is a 401 from the API (it got as far as
 #    the auth guard), not a 502 from Caddy.
@@ -37,7 +71,7 @@ if [[ "$CODE" == "200" ]]; then pass "GET /login: 200"; else fail "GET /login: $
 BODY=$(curl -s -X POST "$BASE_URL/api/auth/sign-in/social" \
   -H 'Content-Type: application/json' -H "Origin: $BASE_URL" \
   -d "{\"provider\":\"google\",\"callbackURL\":\"$BASE_URL/\"}" || true)
-if echo "$BODY" | grep -q 'accounts.google.com'; then pass "Google sign-in starts"; else fail "Google sign-in: ${BODY:0:200}"; fi
+if grep -q 'accounts.google.com' <<<"$BODY"; then pass "Google sign-in starts"; else fail "Google sign-in: ${BODY:0:200}"; fi
 
 # 6. SECURITY: the test-only sign-in must not exist in production.
 CODE=$(status -X POST "$BASE_URL/api/test/auth/session" -H 'Content-Type: application/json' -d '{"email":"x@smoke.test"}')

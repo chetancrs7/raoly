@@ -5,7 +5,9 @@
 # the containers get their settings from env_file below.
 #
 # Nothing listens on a public interface: only Caddy publishes a port, on
-# 127.0.0.1:8080. Branch 59's Cloudflare Tunnel connects to that.
+# 127.0.0.1:8080 (for the SSH tunnel). Public traffic arrives through
+# cloudflared, which dials out to Cloudflare and hands requests to caddy:80
+# on the compose network (cloudflare/README.md).
 name: pm-platform
 
 x-app-build: &app-build
@@ -130,6 +132,38 @@ services:
       web:
         condition: service_healthy
     networks: [proxy]
+
+  # Cloudflare Tunnel: an outbound-only connection to Cloudflare's edge, which
+  # serves https://$PUBLIC_HOSTNAME. The hostname → http://caddy:80 route is
+  # set in the Cloudflare dashboard, not here. No ports: nothing listens.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    # Metrics (and the /ready the healthcheck calls) on the container's own
+    # localhost; by default they'd listen on every interface of the network.
+    command: ['tunnel', '--no-autoupdate', '--metrics', 'localhost:2000', 'run']
+    # The token reaches cloudflared as a file under /run/secrets, so it isn't
+    # in the container's environment (docker inspect shows that) or on its
+    # command line (ps shows that).
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
+    secrets: [tunnel_token]
+    depends_on:
+      # Started, not healthy: the tunnel can connect while Caddy warms up.
+      caddy:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'cloudflared', 'tunnel', '--metrics', 'localhost:2000', 'ready']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [proxy]
+
+# From secrets.env via --env-file (deploy.sh and the systemd unit pass it).
+secrets:
+  tunnel_token:
+    environment: CLOUDFLARE_TUNNEL_TOKEN
 
 networks:
   backend:
