@@ -41,14 +41,21 @@ function diff(file: string, expected: string[], actual: string[]): boolean {
   return missing.length === 0;
 }
 
-// Production (secrets.env, docker-compose.prod.yml): every API key, the
-// Postgres and Redis passwords the containers need, and the Firebase web
-// config baked into the web build. Not NEXT_PUBLIC_API_URL (empty = same
-// origin behind Caddy) and never ENABLE_TEST_AUTH.
-const PROD_ONLY = ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'REDIS_PASSWORD'];
+// Production (secrets.env, docker-compose.prod.yml): every API and web key
+// (NEXT_PUBLIC_API_URL listed empty: same origin behind Caddy), the Postgres
+// and Redis passwords the containers need, and the Cloudflare Tunnel token
+// and hostname. Never ENABLE_TEST_AUTH.
+const PROD_ONLY = [
+  'POSTGRES_USER',
+  'POSTGRES_PASSWORD',
+  'POSTGRES_DB',
+  'REDIS_PASSWORD',
+  'CLOUDFLARE_TUNNEL_TOKEN',
+  'PUBLIC_HOSTNAME',
+];
 const prodExpected = [
   ...apiEnvKeys.filter((k) => k !== 'ENABLE_TEST_AUTH'),
-  ...webEnvKeys.filter((k) => k !== 'NEXT_PUBLIC_API_URL'),
+  ...webEnvKeys,
   ...PROD_ONLY,
 ];
 const prodKeys = parseEnvExampleKeys('secrets.env.example');

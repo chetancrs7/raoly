@@ -14,7 +14,9 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
 
 COMPOSE=(docker compose --env-file secrets.env -f docker-compose.prod.yml)
-BASE_URL="${BASE_URL:-http://localhost:8080}"
+# Caddy on the VM itself: the stack is up once this answers. The smoke test
+# then checks the public address (https://$PUBLIC_HOSTNAME, see smoke-test.sh).
+INTERNAL_URL="http://localhost:8080"
 
 echo "=== PM Platform deploy ==="
 echo "Repo: $REPO_DIR"
@@ -75,9 +77,9 @@ echo "→ Starting the stack…"
 "${COMPOSE[@]}" up -d --remove-orphans
 echo
 
-echo "→ Waiting for $BASE_URL/health (up to 120s)…"
+echo "→ Waiting for $INTERNAL_URL/health (up to 120s)…"
 for i in $(seq 1 120); do
-  if curl -sf "$BASE_URL/health" >/dev/null 2>&1; then
+  if curl -sf "$INTERNAL_URL/health" >/dev/null 2>&1; then
     echo "✓ API responding through Caddy"
     break
   fi
@@ -93,9 +95,9 @@ echo
 
 # ── Smoke test ──────────────────────────────────────────────────────────
 echo "→ Smoke test…"
-if ! BASE_URL="$BASE_URL" ./scripts/smoke-test.sh; then
-  echo "❌ Smoke test failed. Recent API logs:"
-  "${COMPOSE[@]}" logs --tail=50 api
+if ! ./scripts/smoke-test.sh; then
+  echo "❌ Smoke test failed. Recent API and tunnel logs:"
+  "${COMPOSE[@]}" logs --tail=50 api cloudflared
   exit 1
 fi
 echo
