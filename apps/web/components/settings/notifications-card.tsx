@@ -4,44 +4,65 @@ import {
   getGetDigestSettingsQueryKey,
   useGetDigestSettings,
   useSendDigestPreview,
-  useUpdateDigestSettings,
 } from '@pm/api-client';
-import { DIGEST_SCHEDULE } from '@pm/shared';
+import {
+  DEFAULT_PREFERENCES,
+  DIGEST_DAY_LABELS,
+  digestScheduleLabel,
+  type UpdatePreferencesInput,
+} from '@pm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { Loader2, Send } from 'lucide-react';
 import Link from 'next/link';
-import { useId } from 'react';
+import { type ReactNode, useId, useMemo } from 'react';
 import { toast } from 'sonner';
 
 import { useGmailAccess } from '@/components/integrations/use-gmail-access';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { getErrorMessage } from '@/lib/api-error';
+import { usePreferences, useSavePreferences } from '@/lib/preferences';
+import { cn } from '@/lib/utils';
+
+const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+/** The zone select's "follow my browser" option (stored as null). */
+const AUTO_ZONE = '';
+
+function zoneNames(): string[] {
+  try {
+    return Intl.supportedValuesOf('timeZone');
+  } catch {
+    return [];
+  }
+}
 
 /**
- * Settings.html "Notifications", with the one that exists so far: the
- * weekly digest (plain numbers, from your Gmail, Sunday 18:00 in your time
- * zone). The switch is saved on your account; Send a preview mails this
- * week's digest now.
+ * Settings.html "Notifications", the ones that exist: the weekly digest
+ * (plain numbers, from your Gmail; on, Sundays 18:00, in your browser's zone
+ * until you change it) and overdue-task reminders (the switch is saved; the
+ * reminders themselves aren't sent yet). Saved on your account as soon as a
+ * control changes; Send a preview mails this week's digest now.
  */
 export function NotificationsCard() {
   const qc = useQueryClient();
-  const id = useId();
+  const ids = { digest: useId(), day: useId(), hour: useId(), zone: useId(), tasks: useId() };
   const gmail = useGmailAccess();
-  const settings = useGetDigestSettings();
-  const update = useUpdateDigestSettings();
+  const prefs = usePreferences();
+  const digest = useGetDigestSettings();
+  const { save } = useSavePreferences();
   const preview = useSendDigestPreview();
+  const zones = useMemo(zoneNames, []);
 
-  async function toggle(on: boolean) {
-    try {
-      const next = await update.mutateAsync({ data: { weeklyDigest: on } });
-      qc.setQueryData(getGetDigestSettingsQueryKey(), next);
-      toast.success(on ? 'Weekly digest on' : 'Weekly digest off');
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    }
+  const p = prefs.data ?? DEFAULT_PREFERENCES;
+  const ready = prefs.data !== undefined;
+  const schedule = digestScheduleLabel(p.digestDay, p.digestHour);
+
+  function change(patch: UpdatePreferencesInput, message: string) {
+    void save(patch, message);
   }
 
   async function sendPreview() {
@@ -57,8 +78,10 @@ export function NotificationsCard() {
     }
   }
 
-  const s = settings.data;
-  const canSend = gmail === 'ready';
+  const zoneLabel = digest.data
+    ? `${digest.data.timeZone}${digest.data.timeZonePinned ? '' : ' (your browser)'}`
+    : null;
+
   return (
     <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
       <div>
@@ -67,24 +90,84 @@ export function NotificationsCard() {
       </div>
 
       <div className="flex items-center gap-3 border-t border-divider pt-3">
-        <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
+        <label htmlFor={ids.digest} className="min-w-0 flex-1 cursor-pointer">
           <span className="block text-sm">Weekly digest (plain numbers)</span>
           <span className="block text-xs text-ink-faint">
-            {s
-              ? `Gmail · ${DIGEST_SCHEDULE.label} · ${s.timeZone}`
-              : `Gmail · ${DIGEST_SCHEDULE.label}`}
+            {zoneLabel ? `Gmail · ${schedule} · ${zoneLabel}` : `Gmail · ${schedule}`}
           </span>
         </label>
-        {settings.isPending ? (
-          <Skeleton className="h-6 w-11 rounded-full" />
-        ) : (
-          <Switch
-            id={id}
-            checked={s?.weeklyDigest ?? false}
-            disabled={!s || update.isPending}
-            onCheckedChange={(on) => void toggle(on)}
-          />
+        <Toggle
+          id={ids.digest}
+          loading={prefs.isPending}
+          checked={p.digestEnabled}
+          disabled={!ready}
+          onChange={(on) => {
+            change({ digestEnabled: on }, on ? 'Weekly digest on' : 'Weekly digest off');
+          }}
+        />
+      </div>
+
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_2fr]',
+          !p.digestEnabled && 'opacity-50',
         )}
+      >
+        <Field id={ids.day} label="Day">
+          <NativeSelect
+            id={ids.day}
+            value={String(p.digestDay)}
+            disabled={!ready || !p.digestEnabled}
+            onChange={(e) => {
+              const day = Number(e.target.value);
+              change({ digestDay: day }, `Digest on ${DIGEST_DAY_LABELS[day] ?? ''}s`);
+            }}
+          >
+            {DAYS.map((d) => (
+              <option key={d} value={d}>
+                {DIGEST_DAY_LABELS[d]}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field id={ids.hour} label="Time">
+          <NativeSelect
+            id={ids.hour}
+            value={String(p.digestHour)}
+            disabled={!ready || !p.digestEnabled}
+            onChange={(e) => {
+              const hour = Number(e.target.value);
+              change({ digestHour: hour }, `Digest at ${String(hour).padStart(2, '0')}:00`);
+            }}
+          >
+            {HOURS.map((h) => (
+              <option key={h} value={h}>
+                {String(h).padStart(2, '0')}:00
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field id={ids.zone} label="Time zone">
+          <NativeSelect
+            id={ids.zone}
+            value={p.timezone ?? AUTO_ZONE}
+            disabled={!ready || !p.digestEnabled}
+            onChange={(e) => {
+              const tz = e.target.value === AUTO_ZONE ? null : e.target.value;
+              change({ timezone: tz }, tz ? `Digest follows ${tz}` : 'Digest follows your browser');
+            }}
+          >
+            <option value={AUTO_ZONE}>Automatic (your browser’s)</option>
+            {p.timezone && !zones.includes(p.timezone) && (
+              <option value={p.timezone}>{p.timezone}</option>
+            )}
+            {zones.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-ink-faint">
@@ -94,7 +177,7 @@ export function NotificationsCard() {
         <Button
           variant="secondary"
           size="sm"
-          disabled={!canSend || preview.isPending}
+          disabled={gmail !== 'ready' || preview.isPending}
           onClick={() => void sendPreview()}
         >
           {preview.isPending ? (
@@ -105,7 +188,52 @@ export function NotificationsCard() {
           {preview.isPending ? 'Sending…' : 'Send a preview'}
         </Button>
       </div>
+
+      <div className="flex items-center gap-3 border-t border-divider pt-3">
+        <label htmlFor={ids.tasks} className="min-w-0 flex-1 cursor-pointer">
+          <span className="block text-sm">Task overdue</span>
+          <span className="block text-xs text-ink-faint">Saved for when reminders arrive</span>
+        </label>
+        <Toggle
+          id={ids.tasks}
+          loading={prefs.isPending}
+          checked={p.taskRemindersEnabled}
+          disabled={!ready}
+          onChange={(on) => {
+            change({ taskRemindersEnabled: on }, on ? 'Task reminders on' : 'Task reminders off');
+          }}
+        />
+      </div>
     </section>
+  );
+}
+
+function Toggle(props: {
+  id: string;
+  loading: boolean;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  if (props.loading) return <Skeleton className="h-6 w-11 rounded-full" />;
+  return (
+    <Switch
+      id={props.id}
+      checked={props.checked}
+      disabled={props.disabled}
+      onCheckedChange={props.onChange}
+    />
+  );
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs text-ink-faint">
+        {label}
+      </label>
+      {children}
+    </div>
   );
 }
 
@@ -130,10 +258,9 @@ function DigestStatus() {
       </>
     );
   }
-  const next =
-    s.weeklyDigest && s.nextSendAt
-      ? `Next: ${format(parseISO(s.nextSendAt), 'EEE d MMM, HH:mm')}`
-      : 'Off. Previews still work.';
+  const next = s.nextSendAt
+    ? `Next: ${format(parseISO(s.nextSendAt), 'EEE d MMM, HH:mm')}`
+    : 'Off. Previews still work.';
   const last = s.lastSentAt
     ? ` · last sent ${formatDistanceToNow(parseISO(s.lastSentAt), { addSuffix: true })}`
     : '';

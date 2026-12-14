@@ -22,7 +22,6 @@ import {
   lte,
   meetingBriefs,
   meetingNotes,
-  notificationSettings,
   projectFiles,
   projectHealthSnapshots,
   projectRepos,
@@ -36,6 +35,7 @@ import {
   tasks,
   timeEntries,
   user,
+  userPreferences,
 } from '@pm/db';
 import type { ExportManifest, ExportQuery } from '@pm/shared';
 
@@ -120,7 +120,7 @@ export class ExportService {
       chunkRows,
       viewRows,
       layoutRows,
-      notificationRows,
+      preferenceRows,
       snapshotRows,
       commitRows,
       pullRows,
@@ -232,7 +232,7 @@ export class ExportService {
         .limit(cap),
       db.select().from(savedViews).where(eq(savedViews.userId, userId)).limit(cap),
       db.select().from(dashboardLayouts).where(eq(dashboardLayouts.userId, userId)),
-      db.select().from(notificationSettings).where(eq(notificationSettings.userId, userId)),
+      db.select().from(userPreferences).where(eq(userPreferences.userId, userId)),
       db
         .select(getTableColumns(projectHealthSnapshots))
         .from(projectHealthSnapshots)
@@ -323,7 +323,7 @@ export class ExportService {
       drive_chunks: chunkRows,
       saved_views: viewRows,
       dashboard_layouts: layoutRows,
-      notification_settings: notificationRows,
+      user_preferences: preferenceRows,
       project_health_snapshots: snapshotRows,
       github_commits: commitRows,
       github_pull_requests: pullRows,

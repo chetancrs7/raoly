@@ -7,8 +7,8 @@
  */
 
 export interface DigestSettings {
-  weeklyDigest: boolean;
   timeZone: string;
+  timeZonePinned: boolean;
   /** @nullable */
   nextSendAt: string | null;
   /** @nullable */

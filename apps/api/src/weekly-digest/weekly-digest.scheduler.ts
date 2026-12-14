@@ -11,7 +11,7 @@ import {
 
 /**
  * Schedules the hourly digest check. Hourly rather than one fixed cron, so
- * each user gets theirs at 18:00 in their own zone. `upsertJobScheduler`
+ * each user gets theirs at their own day and hour (preferences) in their zone. `upsertJobScheduler`
  * with a fixed id is idempotent: restarts never add a second schedule.
  */
 @Injectable()
@@ -26,6 +26,8 @@ export class WeeklyDigestScheduler implements OnModuleInit {
       { pattern: WEEKLY_DIGEST_PATTERN },
       { name: SEND_DUE_DIGESTS_JOB, opts: { removeOnComplete: 50, removeOnFail: 50 } },
     );
-    this.logger.log('Scheduled weekly digest check (hourly; Sundays 18:00 in each user’s zone)');
+    this.logger.log(
+      'Scheduled weekly digest check (hourly; each user’s day and hour, default Sunday 18:00)',
+    );
   }
 }

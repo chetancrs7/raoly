@@ -111,7 +111,7 @@ import {
   zUpcomingMeeting,
   zUpcomingMeetingsResponse,
   zUpdateBlockTimeInput,
-  zUpdateDigestSettingsInput,
+  zUpdatePreferencesInput,
   zUpdateProjectInput,
   zUpdateSavedViewInput,
   zUpdateTaskCommentInput,
@@ -120,6 +120,7 @@ import {
   zUpsertMeetingNotesInput,
   zUserCalendar,
   zUserCalendarList,
+  zUserPreferences,
 } from '@pm/shared';
 import { z } from 'zod';
 
@@ -161,6 +162,7 @@ responseModels.add(zBlockTimeResult, { id: 'BlockTimeResult' });
 responseModels.add(zDigestWeek, { id: 'DigestWeek' });
 responseModels.add(zDigestPreviewResponse, { id: 'DigestPreviewResponse' });
 responseModels.add(zDigestSettings, { id: 'DigestSettings' });
+responseModels.add(zUserPreferences, { id: 'UserPreferences' });
 responseModels.add(zDriveAttachment, { id: 'DriveAttachment' });
 responseModels.add(zDriveAttachmentList, { id: 'DriveAttachmentList' });
 responseModels.add(zDriveBrowseFile, { id: 'DriveBrowseFile' });
@@ -237,7 +239,7 @@ inputModels.add(zUpdateBlockTimeInput, { id: 'UpdateBlockTimeInput' });
 inputModels.add(zUpsertMeetingNotesInput, { id: 'UpsertMeetingNotesInput' });
 inputModels.add(zSendTestEmailInput, { id: 'SendTestEmailInput' });
 inputModels.add(zAttachDriveFileInput, { id: 'AttachDriveFileInput' });
-inputModels.add(zUpdateDigestSettingsInput, { id: 'UpdateDigestSettingsInput' });
+inputModels.add(zUpdatePreferencesInput, { id: 'UpdatePreferencesInput' });
 inputModels.add(zReorderTasksInput, { id: 'ReorderTasksInput' });
 inputModels.add(zBulkTaskInput, { id: 'BulkTaskInput' });
 inputModels.add(zCreateTaskCommentInput, { id: 'CreateTaskCommentInput' });

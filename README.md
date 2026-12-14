@@ -815,7 +815,8 @@ signed-in layouts, so `/focus` too):
 - If the timer is stopped elsewhere while the prompt is open, the prompt closes by itself.
 
 **Settings:** `/settings` → Idle detection: on/off and the threshold (5, 10, 15, 30 or
-60 minutes, default 15). Stored per device in `localStorage` (`raoly:timer-settings`).
+60 minutes, default 15). Saved on your account (see [Preferences](#preferences)), so every
+device follows it.
 
 Detection is deliberately client-only: there is no server-side auto-stop, because a long
 meeting or time thinking away from the keyboard is still work. The prompt lets you decide.
@@ -1423,26 +1424,34 @@ It's a multipart email (plain text and HTML in `renderEmailShell`), built by a p
 names, meeting titles) is escaped in the HTML; project colours must be `#rrggbb`. No AI
 summary: it would only restate the numbers.
 
-**Settings → Notifications:** the **Weekly digest** switch (on by default, saved on your
-account in `notification_settings`), your time zone, the next and last send, and **Send a
-preview**, which mails this week's digest now (whether the switch is on or not).
+**Settings → Notifications:** the **Weekly digest** switch (on by default), its day, hour and
+time zone (all [preferences](#preferences)), the next and last send, and **Send a preview**,
+which mails this week's digest now (whether the switch is on or not).
 
 **The schedule:** a BullMQ job scheduler checks every hour (`0 * * * *`,
 `upsertJobScheduler`, so restarts never add a second). Each user with Gmail gets theirs when
-it's Sunday 18:xx in their zone (the one their browser last reported; UTC until then), if the
-switch is on. So it follows you across zones and daylight saving, with no server `TZ` to set.
+it's their day and hour in their zone, if the switch is on. The default is Sunday 18:xx in the
+zone their browser last reported (UTC until then), so it follows you across zones and
+daylight saving, with no server `TZ` to set; a zone pinned in Settings replaces the
+browser's. Hourly is enough for half- and quarter-hour zones too: every local hour contains a
+`:00` UTC run.
 
-**Once a week:** a scheduled send claims the ISO week of its Monday first (Redis
+**Which week:** sent on a Sunday, the week ending that night (Monday to Sunday); sent any
+other day, the last full week, so a Monday 08:00 digest covers the week just gone rather than
+one that has barely started. The overdue list and the next 7 days of meetings are always as
+of the send.
+
+**Once a week:** a scheduled send claims the ISO week it covers first (Redis
 `digest:{userId}:{2026-W49}`, `SET NX`, 14 days), so two runs (or two API processes) send one
-email. If sending fails the claim is released, and a later run in that hour can retry.
+email, and moving the day can't send the same week twice. If sending fails the claim is released.
 Previews never claim the week. The email limit (30 an hour) still applies to everything.
 
-**Endpoints:** `GET|PUT /weekly-digest/settings` (`{ weeklyDigest }`), `POST
-/weekly-digest/preview` (`403` without Gmail, `429` past the limit, `502` if Gmail fails).
+**Endpoints:** `GET /weekly-digest/settings` (zone, whether it's pinned, next and last
+send; the switch, day and hour are `PATCH /preferences`), `POST /weekly-digest/preview` (`403` without Gmail, `429` past the limit, `502` if Gmail fails).
 
 **Catching up by hand:** add a `send-due-digests` job with `{ at: "<ISO time>" }` to the
 `weekly-digest` queue to run the hourly check as of then (for when the API was down at
-18:00). The schedule never sets `at`.
+send time). The schedule never sets `at`.
 
 **Not included:** AI summaries, charts, streaks, choosing the day or time, per-project
 digests, unsubscribe links (the switch is the way out), sending anywhere but your connected
@@ -2112,6 +2121,38 @@ pnpm --filter @pm/web test:e2e:a11y
 - Windows High Contrast (forced colours) isn't tuned.
 - Out of scope: AAA conformance, visual regression tests, and a conformance statement.
 
+## Preferences
+
+Per-user settings saved on the account (`user_preferences`, one row per user), shown in
+**Settings → Notifications** and **Idle detection**. Every change saves at once.
+
+| Preference                      | Default            | Values                                  |
+| ------------------------------- | ------------------ | --------------------------------------- |
+| `digestEnabled`                 | on                 | on / off                                |
+| `digestDay`, `digestHour`       | Sunday (7), 18     | 1 = Monday … 7 = Sunday; 0–23           |
+| `timezone`                      | `null` (automatic) | an IANA zone, or `null` = the browser's |
+| `taskRemindersEnabled`          | on                 | on / off                                |
+| `idleDetectionEnabled`          | on                 | on / off                                |
+| `idleDetectionThresholdMinutes` | 15                 | 5, 10, 15, 30 or 60                     |
+
+**No row means the defaults**, and they are exactly the behaviour from before preferences
+existed: someone who never opens Settings sees no change. Reading never creates a row; the
+first change does. `configuredAt` in the response is when that happened (`null` until then).
+
+**Task reminders:** only the switch for now. Nothing sends overdue-task reminders yet; the
+preference is saved so they can start out respecting it.
+
+**Moving over:** the migration copies each user's old weekly-digest switch
+(`notification_settings`) into the new table, then drops the old table. Idle settings used to
+be saved per device in `localStorage` (`raoly:timer-settings`): the first load on each device
+moves them to the account if they differ from the defaults and the account's idle settings are
+still the defaults (the first device wins), then removes the local copy either way.
+
+**Endpoints:** `GET /preferences`, `PATCH /preferences` (any subset; unknown keys, bad
+ranges, unknown zones or an empty body are `400`). Defaults and schemas live in
+`@pm/shared` (`DEFAULT_PREFERENCES`, `zUserPreferences`, `zUpdatePreferencesInput`,
+`IDLE_THRESHOLD_OPTIONS`, `DIGEST_DAY_LABELS`).
+
 ## Data export
 
 **Settings → Data & backups → Export JSON** downloads everything you own as `pm-export-YYYY-MM-DD.zip`. It holds a `pm-export-YYYY-MM-DD/` folder with one JSON file per table, plus:
@@ -2130,7 +2171,7 @@ pnpm --filter @pm/web test:e2e:a11y
 | `meeting_notes`, `meeting_briefs`, `google_calendars`, `google_calendar_events`       | Calendar and meetings                                                                         |
 | `ai_chat_sessions`, `ai_chat_messages`, `drive_files_indexed`, `drive_chunks`         | AI chats and the Drive search index                                                           |
 | `project_repos`, `github_commits`, `github_pull_requests`, `project_health_snapshots` | GitHub sync and health scores                                                                 |
-| `saved_views`, `dashboard_layouts`, `notification_settings`, `email_log`              | Preferences, and the emails the app sent you                                                  |
+| `saved_views`, `dashboard_layouts`, `user_preferences`, `email_log`                   | Preferences, and the emails the app sent you                                                  |
 | `google_accounts`, `github_accounts`                                                  | Which accounts are connected, and their scopes                                                |
 
 ### Never included

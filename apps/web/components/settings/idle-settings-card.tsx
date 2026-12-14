@@ -1,38 +1,31 @@
 'use client';
 
+import { DEFAULT_PREFERENCES, IDLE_THRESHOLD_OPTIONS, type IdleThreshold } from '@pm/shared';
 import { useId } from 'react';
-import { toast } from 'sonner';
 
 import { NativeSelect } from '@/components/ui/native-select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import {
-  IDLE_THRESHOLDS,
-  type IdleThreshold,
-  type TimerSettings,
-  useTimerSettings,
-  writeTimerSettings,
-} from '@/lib/timer-settings';
+import { usePreferences, useSavePreferences } from '@/lib/preferences';
 import { cn } from '@/lib/utils';
 
 /**
  * Settings.html card with switch rows: idle detection on/off and after how
- * long. Saved per device, as soon as it changes.
+ * long. Saved on your account (every device), as soon as it changes.
  */
 export function IdleSettingsCard() {
-  const settings = useTimerSettings();
+  const prefs = usePreferences();
+  const { save } = useSavePreferences();
   const ids = { enabled: useId(), threshold: useId() };
-
-  function update(patch: Partial<TimerSettings>, message: string) {
-    writeTimerSettings({ ...settings, ...patch });
-    toast.success(message);
-  }
+  const settings = prefs.data ?? DEFAULT_PREFERENCES;
+  const loading = prefs.isPending;
 
   return (
     <section className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
       <div>
         <h2 className="font-display text-base font-medium">Idle detection</h2>
         <p className="mt-1 text-[13px] text-ink-muted">
-          If a timer runs while you’re away, you’ll be asked what to log. Saved on this device.
+          If a timer runs while you’re away, you’ll be asked what to log. Saved on your account.
         </p>
       </div>
 
@@ -43,13 +36,21 @@ export function IdleSettingsCard() {
             Only while a timer or pomodoro is running
           </span>
         </label>
-        <Switch
-          id={ids.enabled}
-          checked={settings.idleDetectionEnabled}
-          onCheckedChange={(on) => {
-            update({ idleDetectionEnabled: on }, on ? 'Idle detection on' : 'Idle detection off');
-          }}
-        />
+        {loading ? (
+          <Skeleton className="h-6 w-11 rounded-full" />
+        ) : (
+          <Switch
+            id={ids.enabled}
+            checked={settings.idleDetectionEnabled}
+            disabled={!prefs.data}
+            onCheckedChange={(on) => {
+              void save(
+                { idleDetectionEnabled: on },
+                on ? 'Idle detection on' : 'Idle detection off',
+              );
+            }}
+          />
+        )}
       </div>
 
       <div
@@ -66,15 +67,18 @@ export function IdleSettingsCard() {
         </label>
         <NativeSelect
           id={ids.threshold}
-          value={String(settings.idleThresholdMinutes)}
-          disabled={!settings.idleDetectionEnabled}
+          value={String(settings.idleDetectionThresholdMinutes)}
+          disabled={!prefs.data || !settings.idleDetectionEnabled}
           onChange={(e) => {
             const minutes = Number(e.target.value) as IdleThreshold;
-            update({ idleThresholdMinutes: minutes }, `Idle after ${String(minutes)} minutes`);
+            void save(
+              { idleDetectionThresholdMinutes: minutes },
+              `Idle after ${String(minutes)} minutes`,
+            );
           }}
           className="w-36"
         >
-          {IDLE_THRESHOLDS.map((n) => (
+          {IDLE_THRESHOLD_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n} minutes
             </option>

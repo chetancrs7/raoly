@@ -9,6 +9,7 @@ export * from './export/export';
 export * from './github/github';
 export * from './google/google';
 export * from './meeting-prep/meeting-prep';
+export * from './preferences/preferences';
 export * from './project-health/project-health';
 export * from './projects/projects';
 export * from './saved-views/saved-views';

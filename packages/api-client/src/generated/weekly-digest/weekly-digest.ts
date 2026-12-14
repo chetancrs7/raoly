@@ -21,45 +21,11 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type {
-  ApiError,
-  DigestPreviewResponse,
-  DigestSettings,
-  UpdateDigestSettingsInput,
-} from '../model';
+import type { ApiError, DigestPreviewResponse, DigestSettings } from '../model';
 
 import { customFetch } from '../../http-client';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
-
-const getHeaders = (
-  ...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]
-) => {
-  const seen = new Set<string>();
-  const layers: [string, string | readonly string[]][][] = [];
-  for (const source of sources.reverse()) {
-    if (!source) continue;
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(
-              source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
-            )
-          : Object.entries<string | readonly string[] | undefined>(source);
-    const layer: [string, string | readonly string[]][] = [];
-    for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
-    }
-    for (const [name] of layer) seen.add(name.toLowerCase());
-    layers.push(layer);
-  }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >;
-};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -81,7 +47,7 @@ export const getGetDigestSettingsUrl = () => {
 };
 
 /**
- * @summary Whether the weekly digest is on, its time zone, and the next and last send
+ * @summary The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences)
  */
 export const getDigestSettings = async (
   options?: Parameters<typeof customFetch>[1],
@@ -122,7 +88,7 @@ export type GetDigestSettingsQueryResult = NonNullable<
 >;
 export type GetDigestSettingsQueryError = ApiError;
 
-/** @summary Whether the weekly digest is on, its time zone, and the next and last send */
+/** @summary The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences) */
 export function useGetDigestSettings<
   TData = Awaited<ReturnType<typeof getDigestSettings>>,
   TError = ApiError,
@@ -141,7 +107,7 @@ export function useGetDigestSettings<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Whether the weekly digest is on, its time zone, and the next and last send */
+/** @summary The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences) */
 export function useGetDigestSettings<
   TData = Awaited<ReturnType<typeof getDigestSettings>>,
   TError = ApiError,
@@ -160,7 +126,7 @@ export function useGetDigestSettings<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Whether the weekly digest is on, its time zone, and the next and last send */
+/** @summary The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences) */
 export function useGetDigestSettings<
   TData = Awaited<ReturnType<typeof getDigestSettings>>,
   TError = ApiError,
@@ -171,7 +137,7 @@ export function useGetDigestSettings<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Whether the weekly digest is on, its time zone, and the next and last send */
+/** @summary The weekly digest’s time zone and its next and last send (switch, day and hour: /preferences) */
 export function useGetDigestSettings<
   TData = Awaited<ReturnType<typeof getDigestSettings>>,
   TError = ApiError,
@@ -191,90 +157,6 @@ export function useGetDigestSettings<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getUpdateDigestSettingsUrl = () => {
-  return `/weekly-digest/settings`;
-};
-
-/**
- * @summary Turn the weekly digest on or off
- */
-export const updateDigestSettings = async (
-  updateDigestSettingsInput: UpdateDigestSettingsInput,
-  options?: Parameters<typeof customFetch>[1],
-): Promise<DigestSettings> => {
-  return customFetch<DigestSettings>(getUpdateDigestSettingsUrl(), {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(updateDigestSettingsInput),
-  });
-};
-
-export const getUpdateDigestSettingsMutationKey = () => ['updateDigestSettings'] as const;
-
-export const getUpdateDigestSettingsMutationOptions = <
-  TError = ApiError,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateDigestSettings>>,
-    TError,
-    UpdateDigestSettingsMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateDigestSettings>>,
-  TError,
-  UpdateDigestSettingsMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUpdateDigestSettingsMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateDigestSettings>>,
-    UpdateDigestSettingsMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return updateDigestSettings(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateDigestSettingsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateDigestSettings>>
->;
-export type UpdateDigestSettingsMutationBody = UpdateDigestSettingsInput;
-export type UpdateDigestSettingsMutationError = ApiError;
-export type UpdateDigestSettingsMutationVariables = { data: UpdateDigestSettingsInput };
-
-/** @summary Turn the weekly digest on or off */
-export const useUpdateDigestSettings = <TError = ApiError, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateDigestSettings>>,
-      TError,
-      UpdateDigestSettingsMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof updateDigestSettings>>,
-  TError,
-  UpdateDigestSettingsMutationVariables,
-  TContext
-> => {
-  return useMutation(getUpdateDigestSettingsMutationOptions(options), queryClient);
-};
 export const getSendDigestPreviewUrl = () => {
   return `/weekly-digest/preview`;
 };

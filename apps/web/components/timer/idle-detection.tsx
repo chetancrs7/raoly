@@ -1,9 +1,10 @@
 'use client';
 
+import { DEFAULT_PREFERENCES } from '@pm/shared';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
-import { useTimerSettings } from '@/lib/timer-settings';
+import { useMigrateLegacyIdleSettings, usePreferences } from '@/lib/preferences';
 import { useIdleDetector } from '@/lib/use-idle-detector';
 
 import { IdlePrompt } from './idle-prompt';
@@ -17,12 +18,15 @@ interface IdleState {
 
 /**
  * Asks "Still working?" when a timer (plain or pomodoro) runs with no
- * activity for the threshold set in /settings. Mounted once per signed-in
+ * activity for the threshold set in /settings (saved on the account; the
+ * defaults until it loads, as before). Mounted once per signed-in
  * layout. Detection is off while no timer runs, while the prompt is open, and
  * during a pomodoro on /focus (focus mode: reading or thinking isn't idling).
  */
 export function IdleDetection() {
-  const settings = useTimerSettings();
+  const prefs = usePreferences();
+  useMigrateLegacyIdleSettings(prefs.data);
+  const settings = prefs.data ?? DEFAULT_PREFERENCES;
   const timer = useCurrentTimer();
   const [idle, setIdle] = useState<IdleState | null>(null);
 
@@ -44,7 +48,7 @@ export function IdleDetection() {
 
   const { reset } = useIdleDetector({
     enabled: settings.idleDetectionEnabled && startedAt !== null && idle === null && !focusing,
-    thresholdMinutes: settings.idleThresholdMinutes,
+    thresholdMinutes: settings.idleDetectionThresholdMinutes,
     onIdle,
   });
 
