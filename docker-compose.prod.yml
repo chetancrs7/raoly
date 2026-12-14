@@ -1,0 +1,142 @@
+# Production stack (see README → Production deployment). Run it through
+# scripts/deploy.sh, or by hand with the same flags:
+#   docker compose --env-file secrets.env -f docker-compose.prod.yml <command>
+# --env-file is only read for the web build's ${NEXT_PUBLIC_FIREBASE_*} args;
+# the containers get their settings from env_file below.
+#
+# Nothing listens on a public interface: only Caddy publishes a port, on
+# 127.0.0.1:8080. Branch 59's Cloudflare Tunnel connects to that.
+name: pm-platform
+
+x-app-build: &app-build
+  context: .
+  args:
+    NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+    NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    env_file: [./secrets.env]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # First boot only: the vector, pgcrypto and uuid-ossp extensions.
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    env_file: [./secrets.env]
+    # A password even on a private network, in case a port is ever opened.
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  # One-shot: applies the committed migrations, then exits. The API starts
+  # only after it exits 0.
+  migrate:
+    build:
+      <<: *app-build
+      target: api-runtime
+    image: pm-platform-api
+    command: ['node', 'dist/migrate.js']
+    env_file: [./secrets.env]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+    networks: [backend]
+
+  api:
+    build:
+      <<: *app-build
+      target: api-runtime
+    image: pm-platform-api
+    restart: unless-stopped
+    env_file: [./secrets.env]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [backend, proxy]
+
+  web:
+    build:
+      <<: *app-build
+      target: web-runtime
+    image: pm-platform-web
+    restart: unless-stopped
+    # No secrets: the web server only needs to reach the API for the
+    # signed-in check in server components.
+    environment:
+      API_INTERNAL_URL: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/offline').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [proxy]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      # Localhost only. Plain "8080:80" would listen on every interface.
+      - '127.0.0.1:8080:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks: [proxy]
+
+networks:
+  backend:
+  proxy:
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:

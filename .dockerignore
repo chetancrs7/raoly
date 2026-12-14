@@ -1,0 +1,25 @@
+# Only the source goes into the build context: no secrets, no local installs
+# or build output (the image installs and builds its own), no git history.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+.git
+.husky
+docker/volumes
+
+# Secrets and local env files
+secrets.env
+**/.env
+**/.env.*
+!**/.env.example
+
+# Tests, reports, backups, docs
+apps/web/e2e/.auth
+**/test-results
+**/playwright-report
+**/blob-report
+*.sql.gz
+*.log
+docs

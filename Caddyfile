@@ -1,0 +1,45 @@
+# The internal reverse proxy: port 80 in the container, 127.0.0.1:8080 on the
+# host (docker-compose.prod.yml). Plain HTTP; Branch 59's Cloudflare Tunnel
+# connects to http://localhost:8080 and does HTTPS.
+#
+# One origin for both apps. The API's routes sit at its root (/projects,
+# /tasks…), the same paths as the web pages, so the browser calls it under
+# /api and the prefix is stripped here. The rest reach the API unchanged:
+#   /api/auth/*       BetterAuth's own base path (sign-in, its Google callback)
+#   /google/callback  where Google returns after connecting Google services
+#   /health           the health check
+# No `encode`: compressing could hold back the chat's server-sent events, and
+# Next compresses its own responses.
+{
+	admin off
+}
+
+:80 {
+	handle /api/auth/* {
+		reverse_proxy api:3001
+	}
+	handle_path /api/* {
+		reverse_proxy api:3001
+	}
+	handle /google/callback {
+		reverse_proxy api:3001
+	}
+	handle /health {
+		reverse_proxy api:3001
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
