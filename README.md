@@ -2274,7 +2274,8 @@ variable to be explicitly set** — the API refuses to boot otherwise.
 production build means the API is on the same origin, under `/api` (Caddy routes it).
 
 `pnpm check:env` verifies the three example files match the schemas (`secrets.env.example`
-must also have the Postgres and Redis settings, and must never set `ENABLE_TEST_AUTH`).
+must also have the Postgres and Redis settings and the Cloudflare Tunnel token and hostname,
+and must never set `ENABLE_TEST_AUTH`).
 It runs in CI on every PR, so adding a new env var means:
 
 1. Add to the Zod schema in `packages/env/src/*.ts`
@@ -2380,15 +2381,16 @@ on `main` and select the `ci` job. This ensures no PR merges with a red CI.
 ## Production deployment
 
 The app runs as one Docker Compose stack (`docker-compose.prod.yml`) on a single Oracle
-Cloud Always Free ARM VM. Nothing is reachable from the internet except SSH: Caddy, the only
-service that publishes a port, listens on `127.0.0.1:8080`. Branch 59 puts a Cloudflare
-Tunnel in front for public HTTPS.
+Cloud Always Free ARM VM. No inbound port is open except SSH: Caddy, the only service that
+publishes a port, listens on `127.0.0.1:8080`, and the public reaches it through a Cloudflare
+Tunnel that the VM opens outwards ([below](#public-https-via-cloudflare-tunnel)).
 
 ```text
 Internet ──✗──▶ only SSH (:22) is open
+Browser ──https──▶ Cloudflare ◀── tunnel (outbound) ── cloudflared
 
 Oracle VM
-└─ 127.0.0.1:8080 ─▶ caddy
+└─ cloudflared ─▶ caddy:80  (127.0.0.1:8080 for the SSH tunnel)
    ├─ /api/*            ─▶ api:3001  (prefix stripped)
    ├─ /api/auth/*, /health, /google/callback ─▶ api:3001  (as is)
    └─ everything else   ─▶ web:3000
@@ -2409,13 +2411,14 @@ container directly at `API_INTERNAL_URL` (`http://api:3001`). Dev and E2E still 
 | File                         | What it is                                                                                                                             |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `Dockerfile`                 | Multi-stage build: `api-runtime` (the API bundle, its production dependencies, the SQL migrations) and `web-runtime` (Next standalone) |
-| `docker-compose.prod.yml`    | postgres, redis, migrate (one-shot), api, web, caddy; healthchecks; two private networks                                               |
+| `docker-compose.prod.yml`    | postgres, redis, migrate (one-shot), api, web, caddy, cloudflared; healthchecks; two private networks                                  |
 | `Caddyfile`                  | The routing above, plus `nosniff`, `SAMEORIGIN` and referrer headers                                                                   |
 | `secrets.env.example`        | Every production setting, with placeholders. Copy to `secrets.env` (gitignored, mode 600)                                              |
 | `scripts/deploy.sh`          | Pull `main`, build, migrate, restart, wait for health, smoke test                                                                      |
-| `scripts/smoke-test.sh`      | Health, `/api` routing, BetterAuth, the login page, Google sign-in start, and test sign-in **off**                                     |
+| `scripts/smoke-test.sh`      | Through Cloudflare: health, `/api` routing, BetterAuth, the login page, Google sign-in start, and test sign-in **off**                 |
 | `scripts/backup.sh`          | Gzipped `pg_dump`, 14 days kept                                                                                                        |
 | `deploy/pm-platform.service` | systemd unit: the stack comes back after a reboot                                                                                      |
+| `cloudflare/README.md`       | The one-time Cloudflare Tunnel setup (dashboard), Google OAuth URLs, checks, troubleshooting                                           |
 
 Notes on the images:
 
@@ -2455,13 +2458,12 @@ Notes on the images:
    sudo usermod -aG docker ubuntu   # then log out and back in
    ```
 
-4. **Google OAuth**: in Google Cloud Console, on the app's OAuth client, add
-   `http://localhost:8080` to the authorized JavaScript origins, and both redirect URIs:
-   `http://localhost:8080/api/auth/callback/google` (sign-in) and
-   `http://localhost:8080/google/callback` (connecting Google services). Without them,
-   sign-in fails with `redirect_uri_mismatch`.
-
-No domain or DNS yet: until Branch 59 the app is reached through an SSH tunnel.
+4. **A domain on Cloudflare and a tunnel**, with its token: [cloudflare/README.md](./cloudflare/README.md).
+5. **Google OAuth**: in Google Cloud Console, on the app's OAuth client, add
+   `https://app.your-domain.com` to the authorized JavaScript origins, and both redirect
+   URIs: `https://app.your-domain.com/api/auth/callback/google` (sign-in) and
+   `https://app.your-domain.com/google/callback` (connecting Google services). Without
+   them, sign-in fails with `redirect_uri_mismatch`. Keep the `localhost` ones for dev.
 
 ### First deploy
 
@@ -2486,20 +2488,51 @@ nano secrets.env          # every value; passwords from: openssl rand -base64 32
    the BuildKit cache (the pnpm store is a cache mount).
 4. Starts Postgres and runs `migrate` **before** touching the running API: if a migration
    fails, the old version keeps serving.
-5. `up -d --remove-orphans`, waits for `/health` through Caddy (up to 120s), runs the smoke
-   test, prunes old images, prints `docker compose ps`.
+5. `up -d --remove-orphans`, waits for `/health` through Caddy on the VM (up to 120s), runs
+   the smoke test against `https://$PUBLIC_HOSTNAME` (through Cloudflare), prunes old
+   images, prints `docker compose ps`.
 
 Any failure exits non-zero with the recent logs.
 
-### Using the app before Branch 59
+### Public HTTPS via Cloudflare Tunnel
+
+The app is public at `https://$PUBLIC_HOSTNAME` through a Cloudflare Tunnel: no inbound
+ports, no certificates to manage. Setup (once, in the Cloudflare dashboard):
+[cloudflare/README.md](./cloudflare/README.md).
+
+```text
+Browser
+  │ https
+  ▼
+Cloudflare edge (certificate, DDoS protection)
+  │ tunnel, opened outwards by the VM (port 7844)
+  ▼
+cloudflared  (compose service, no ports)
+  │ http
+  ▼
+caddy:80 ─┬─▶ api:3001  (/api/*, /health, /google/callback)
+          └─▶ web:3000  (everything else)
+```
+
+- The tunnel points at `caddy:80`, so Caddy's routing is unchanged; cloudflared reaches it
+  by name on the `proxy` network.
+- The token comes from `CLOUDFLARE_TUNNEL_TOKEN` in `secrets.env` and reaches cloudflared as
+  a file under `/run/secrets`, not in its environment or command line.
+- Its healthcheck calls cloudflared's `/ready` (on the container's own `localhost:2000`);
+  `restart: unless-stopped` and the systemd unit bring it back after a crash or reboot.
+- Cloudflare sees the traffic in clear at its edge: fine for your own tasks. The free plan
+  caps request bodies at 100 MB; the app has no uploads.
+- Optional, not set up: Cloudflare Access in front of the app
+  ([cloudflare/README.md](./cloudflare/README.md#cloudflare-access-optional-not-set-up)).
+
+The SSH tunnel still works for a look at the stack, but sign in through the domain: the app
+only trusts its `https://` origin.
 
 ```bash
 # From your laptop
 ssh -L 8080:localhost:8080 ubuntu@<vm-ip>
 # then open http://localhost:8080
 ```
-
-The tunnel forwards your laptop's port 8080 to Caddy on the VM; nothing else can reach it.
 
 After each deploy, sign in and click through once (create a task, log time, complete it):
 the smoke test can't sign in, because Google sign-in can't be automated, and the test-only
@@ -2567,8 +2600,6 @@ output anywhere.
 
 ### Not set up yet
 
-- Public HTTPS and a domain (Branch 59, Cloudflare Tunnel; then `BETTER_AUTH_URL`, `WEB_URL`,
-  `CORS_ORIGIN` and the Google OAuth URLs change to the domain).
 - Monitoring, alerting and log shipping (Branch 60).
 - Automatic deploys, a container registry, more than one instance, blue/green.
 
@@ -2576,7 +2607,9 @@ output anywhere.
 
 - **`no matching manifest for linux/arm64`**: an image lacks an ARM build. Everything used
   here is multi-arch: `node:22-bookworm-slim`, `pgvector/pgvector:pg17`, `redis:7-alpine`,
-  `caddy:2-alpine`.
+  `caddy:2-alpine`, `cloudflare/cloudflared`.
+- **The smoke test's public health check fails**: the tunnel; see the troubleshooting in
+  [cloudflare/README.md](./cloudflare/README.md#troubleshooting).
 - **Caddy answers 502**: `api` or `web` isn't up. `… ps`, then `… logs api` / `… logs web`.
 - **`migrate` failed**: `… logs migrate`. Usually a schema change committed without its
   migration (`db:push` in dev): run `pnpm db:generate` on a dev machine, commit the SQL,
