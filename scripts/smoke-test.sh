@@ -3,8 +3,8 @@
 # Smoke test against a running deployment (deploy.sh runs it):
 #   ./scripts/smoke-test.sh
 #   BASE_URL=http://localhost:8080 ./scripts/smoke-test.sh
-# Checks what a broken deploy breaks without signing in: the API and its
-# database answer through Caddy, the web app serves pages, the browser's
+# Checks what a broken deploy breaks without signing in: the API, Postgres
+# and Redis answer through Caddy, the web app serves pages, the browser's
 # /api route works, sign-in can start, and the test-only sign-in is OFF.
 # Signed-in flows are a manual click-through after each deploy.
 #
@@ -53,6 +53,10 @@ fi
 # 1. Health, through Caddy to the API.
 HEALTH=$(curl -sf "$BASE_URL/health" || true)
 if grep -q '"status"' <<<"$HEALTH"; then pass "GET /health: $HEALTH"; else fail "GET /health: '$HEALTH'"; fi
+
+# 1b. Deep health, under /api like the browser's calls: Postgres and Redis.
+DEEP=$(curl -s "$BASE_URL/api/health/deep" || true)
+if grep -q '"status":"ok"' <<<"$DEEP"; then pass "GET /api/health/deep: ok"; else fail "GET /api/health/deep: '${DEEP:0:300}'"; fi
 
 # 2. The database: a signed-out read is a 401 from the API (it got as far as
 #    the auth guard), not a 502 from Caddy.

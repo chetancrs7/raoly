@@ -56,7 +56,9 @@ if [[ "${SKIP_PULL:-}" != "1" ]]; then
   git pull --ff-only origin main
   echo
 fi
-echo "Deploying $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+APP_VERSION=$(git rev-parse --short HEAD)
+export APP_VERSION   # the API image's version (docker-compose.prod.yml build args)
+echo "Deploying $APP_VERSION: $(git log -1 --format=%s)"
 echo
 
 # ── Build ───────────────────────────────────────────────────────────────
