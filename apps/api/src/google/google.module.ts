@@ -21,6 +21,6 @@ import { GoogleStateService } from './google-state.service';
     GoogleApiService,
     GoogleConnectionEvents,
   ],
-  exports: [GoogleApiService, GoogleConnectionEvents],
+  exports: [GoogleApiService, GoogleConnectionEvents, GoogleAccountsRepository],
 })
 export class GoogleModule {}

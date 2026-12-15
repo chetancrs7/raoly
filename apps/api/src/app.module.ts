@@ -17,6 +17,8 @@ import { GoogleModule } from './google';
 import { GoogleCalendarModule } from './google-calendar';
 import { GoogleDriveModule, RagModule } from './google-drive';
 import { GoogleTasksModule } from './google-tasks';
+import { HealthModule } from './health';
+import { LoggingModule } from './logging';
 import { MeetingPrepModule } from './meeting-prep';
 import { OPENAPI_ONLY } from './openapi/mode';
 import { PreferencesModule } from './preferences';
@@ -25,6 +27,7 @@ import { ProjectsModule } from './projects';
 import { bullConnection, RedisModule } from './redis';
 import { SavedViewsModule } from './saved-views';
 import { SearchModule } from './search';
+import { StatusModule } from './status';
 import { TaskActivityModule } from './task-activity';
 import { TaskCommentsModule } from './task-comments';
 import { TasksModule } from './tasks';
@@ -35,6 +38,8 @@ import { WeeklyDigestModule } from './weekly-digest';
 
 @Module({
   imports: [
+    // pino for every log line (main.ts swaps it in with app.useLogger).
+    LoggingModule,
     // Background jobs (BullMQ), keys prefixed `pm-bull:`. Not while the
     // OpenAPI spec is generated: no Redis there (see openapi/mode.ts).
     ...(OPENAPI_ONLY
@@ -71,6 +76,8 @@ import { WeeklyDigestModule } from './weekly-digest';
     ExportModule,
     PreferencesModule,
     SearchModule,
+    HealthModule,
+    StatusModule,
     // E2E sign-in (POST /test/auth/session). Not imported at all unless
     // ENABLE_TEST_AUTH=true, so production has no such route; never while
     // generating the OpenAPI spec.
