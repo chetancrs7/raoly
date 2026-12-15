@@ -13,15 +13,26 @@ name: pm-platform
 x-app-build: &app-build
   context: .
   args:
+    # deploy.sh sets it to the commit it builds.
+    APP_VERSION: ${APP_VERSION:-dev}
     NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
     NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
 
+# Every service: Docker json-file logs, rotated at 10 MB, 5 files kept (50 MB
+# per service at most). Docker doesn't rotate by default; the disk would fill.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
+    logging: *default-logging
     env_file: [./secrets.env]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -38,6 +49,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *default-logging
     env_file: [./secrets.env]
     # A password even on a private network, in case a port is ever opened.
     command: ['sh', '-c', 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
@@ -63,6 +75,7 @@ services:
       postgres:
         condition: service_healthy
     restart: 'no'
+    logging: *default-logging
     networks: [backend]
 
   api:
@@ -71,6 +84,7 @@ services:
       target: api-runtime
     image: pm-platform-api
     restart: unless-stopped
+    logging: *default-logging
     env_file: [./secrets.env]
     depends_on:
       postgres:
@@ -97,6 +111,7 @@ services:
       target: web-runtime
     image: pm-platform-web
     restart: unless-stopped
+    logging: *default-logging
     # No secrets: the web server only needs to reach the API for the
     # signed-in check in server components.
     environment:
@@ -119,6 +134,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *default-logging
     ports:
       # Localhost only. Plain "8080:80" would listen on every interface.
       - '127.0.0.1:8080:80'
@@ -139,6 +155,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    logging: *default-logging
     # Metrics (and the /ready the healthcheck calls) on the container's own
     # localhost; by default they'd listen on every interface of the network.
     command: ['tunnel', '--no-autoupdate', '--metrics', 'localhost:2000', 'run']

@@ -36,5 +36,6 @@ import { GithubSyncService } from './github-sync.service';
     GithubSyncService,
     ...(OPENAPI_ONLY ? [] : [GithubSyncProcessor, GithubSyncScheduler]),
   ],
+  exports: [GithubAccountsRepository],
 })
 export class GithubModule {}

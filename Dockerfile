@@ -85,6 +85,10 @@ COPY --from=builder --chown=appuser:appuser /repo/packages/db/drizzle ./drizzle
 USER appuser
 ENV PORT=3001
 EXPOSE 3001
+# The deployed commit, shown by /health/deep and Settings → System status.
+# Last, so a new commit only changes this layer.
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 CMD ["node", "dist/main.js"]
 
 # ── Web: Next's standalone server ──────────────────────────────────────────

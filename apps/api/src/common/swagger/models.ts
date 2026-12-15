@@ -51,8 +51,12 @@ import {
   zGoogleConnectionStatus,
   zGoogleConnectStart,
   zGoogleConnectStartResponse,
+  zHealthCheck,
   zHealthComponent,
+  zHealthDeep,
   zHealthSnapshot,
+  zIntegrationStatus,
+  zJobStatus,
   zLinkedRepo,
   zLinkedRepoList,
   zMeetingAttendee,
@@ -91,6 +95,7 @@ import {
   zSyncAllResult,
   zSyncCalendarInput,
   zSyncTaskResult,
+  zSystemStatus,
   zTask,
   zTaskActivity,
   zTaskComment,
@@ -211,6 +216,11 @@ responseModels.add(zSavedView, { id: 'SavedView' });
 responseModels.add(zDashboardLayout, { id: 'DashboardLayout' });
 responseModels.add(zSavedViewList, { id: 'SavedViewList' });
 responseModels.add(zAiStatus, { id: 'AiStatus' });
+responseModels.add(zHealthCheck, { id: 'HealthCheck' });
+responseModels.add(zHealthDeep, { id: 'HealthDeep' });
+responseModels.add(zJobStatus, { id: 'JobStatus' });
+responseModels.add(zIntegrationStatus, { id: 'IntegrationStatus' });
+responseModels.add(zSystemStatus, { id: 'SystemStatus' });
 responseModels.add(zChatCitation, { id: 'ChatCitation' });
 responseModels.add(zChatMessage, { id: 'ChatMessage' });
 responseModels.add(zChatSession, { id: 'ChatSession' });

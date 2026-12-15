@@ -9,6 +9,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
 import { Redis } from 'ioredis';
+import { Logger as PinoLogger } from 'nestjs-pino';
 import { Pool } from 'pg';
 
 import { AppModule } from './app.module';
@@ -58,8 +59,16 @@ async function bootstrap() {
   // BetterAuth reads the raw request body itself, so Nest's global body parser
   // is off; it is re-enabled below, after the auth handler.
   // Nest types its options as a class, but the documented API takes a plain object.
+  // bufferLogs: Nest's startup lines wait for pino instead of printing in Nest's own format.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+    bufferLogs: true,
+  });
+
+  // Every Logger (Nest's and new Logger(Name) in services) now writes through
+  // pino: JSON lines in production, pino-pretty in dev (logging/logging.module.ts).
+  app.useLogger(app.get(PinoLogger));
 
   // CORS — credential mode for cross-origin cookie auth
   app.enableCors({ origin: env.CORS_ORIGIN, credentials: true });

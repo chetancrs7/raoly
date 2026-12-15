@@ -6323,6 +6323,60 @@
           "search"
         ]
       }
+    },
+    "/health/deep": {
+      "get": {
+        "operationId": "getHealthDeep",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Deep health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDeep"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deep health check: probes Postgres and Redis, with latency",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/status": {
+      "get": {
+        "operationId": "getStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "System status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "System status: health, background jobs, integrations, AI",
+        "tags": [
+          "status"
+        ]
+      }
     }
   },
   "info": {
@@ -9997,6 +10051,236 @@
           "reason",
           "model",
           "provider"
+        ],
+        "additionalProperties": false
+      },
+      "HealthCheck": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "latencyMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "latencyMs",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "HealthDeep": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ]
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "$ref": "#/components/schemas/HealthCheck"
+              },
+              "redis": {
+                "$ref": "#/components/schemas/HealthCheck"
+              }
+            },
+            "required": [
+              "database",
+              "redis"
+            ],
+            "additionalProperties": false
+          },
+          "version": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "status",
+          "checks",
+          "version",
+          "uptimeSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "JobStatus": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastSuccess": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "jobName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "jobName"
+            ],
+            "additionalProperties": false
+          },
+          "lastFailure": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "jobName": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "jobName",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "lastSuccess",
+          "lastFailure"
+        ],
+        "additionalProperties": false
+      },
+      "IntegrationStatus": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "object",
+            "properties": {
+              "connected": {
+                "type": "boolean"
+              },
+              "email": {
+                "nullable": true,
+                "type": "string"
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "connected",
+              "email",
+              "scopes"
+            ],
+            "additionalProperties": false
+          },
+          "github": {
+            "type": "object",
+            "properties": {
+              "connected": {
+                "type": "boolean"
+              },
+              "username": {
+                "nullable": true,
+                "type": "string"
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "connected",
+              "username",
+              "scopes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "google",
+          "github"
+        ],
+        "additionalProperties": false
+      },
+      "SystemStatus": {
+        "type": "object",
+        "properties": {
+          "health": {
+            "$ref": "#/components/schemas/HealthDeep"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobStatus"
+            }
+          },
+          "integrations": {
+            "$ref": "#/components/schemas/IntegrationStatus"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AiStatus"
+          },
+          "app": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "nodeVersion": {
+                "type": "string"
+              },
+              "uptimeSeconds": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "version",
+              "nodeVersion",
+              "uptimeSeconds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "health",
+          "jobs",
+          "integrations",
+          "ai",
+          "app"
         ],
         "additionalProperties": false
       },

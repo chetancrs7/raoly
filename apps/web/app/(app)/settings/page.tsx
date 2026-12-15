@@ -32,6 +32,11 @@ const sections = [
     title: 'Audit log',
     description: 'Every change to your time entries, newest first.',
   },
+  {
+    href: '/settings/status',
+    title: 'System status',
+    description: 'Database, Redis, background jobs, integrations and AI.',
+  },
 ];
 
 export default function SettingsPage() {
