@@ -22,6 +22,7 @@ const SIGNED_IN_PAGES = [
   { name: 'settings', path: '/settings' },
   { name: 'audit log', path: '/settings/audit' },
   { name: 'integrations', path: '/settings/integrations' },
+  { name: 'system status', path: '/settings/status' },
   { name: 'focus', path: '/focus' },
 ];
 
