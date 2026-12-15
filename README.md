@@ -2415,7 +2415,7 @@ container directly at `API_INTERNAL_URL` (`http://api:3001`). Dev and E2E still 
 | `Caddyfile`                  | The routing above, plus `nosniff`, `SAMEORIGIN` and referrer headers                                                                   |
 | `secrets.env.example`        | Every production setting, with placeholders. Copy to `secrets.env` (gitignored, mode 600)                                              |
 | `scripts/deploy.sh`          | Pull `main`, build, migrate, restart, wait for health, smoke test                                                                      |
-| `scripts/smoke-test.sh`      | Through Cloudflare: health, `/api` routing, BetterAuth, the login page, Google sign-in start, and test sign-in **off**                 |
+| `scripts/smoke-test.sh`      | Through Cloudflare: health, deep health, `/api` routing, BetterAuth, the login page, Google sign-in start, and test sign-in **off**    |
 | `scripts/backup.sh`          | Gzipped `pg_dump`, 14 days kept                                                                                                        |
 | `deploy/pm-platform.service` | systemd unit: the stack comes back after a reboot                                                                                      |
 | `cloudflare/README.md`       | The one-time Cloudflare Tunnel setup (dashboard), Google OAuth URLs, checks, troubleshooting                                           |
@@ -2598,9 +2598,116 @@ docker compose --env-file secrets.env -f docker-compose.prod.yml logs -f api
 `docker compose … config` prints the resolved settings, **secrets included**: don't paste its
 output anywhere.
 
+### Observability
+
+Structured logs, a deep health check, a status page and an external uptime check. No
+metrics stack (Prometheus, Grafana, Loki, OpenTelemetry): for one app on one VM, greppable
+logs, one external check and a status page cover it.
+
+#### Structured logs (pino)
+
+The API logs through [pino](https://getpino.io) (`apps/api/src/logging`): one JSON object
+per line in production, one coloured line per entry in dev (pino-pretty). Every
+`new Logger(Name)` in the services goes through it. A request line keeps the method, the
+path, the user agent, the status and `responseTime` (ms); 5xx responses are logged at
+`error` level.
+
+- **Never logged**: headers (cookies, authorization) and request bodies. The redact
+  paths (cookies, auth headers, `X-Ingest-Secret`, password, token, OTP and code fields,
+  `set-cookie`) catch them if that ever changes. OAuth `code`, `state` and token query
+  parameters show as `[REDACTED]` in URLs.
+- **Not logged**: `/health` and `/health/deep` (Docker's healthcheck polls every 15s), and
+  BetterAuth's `/api/auth/*`, which answers before Nest's middleware runs.
+- **Level**: `info` in production, `debug` in dev. There's no `LOG_LEVEL` switch.
+
+Docker keeps each container's stdout, **rotated**: every service in
+`docker-compose.prod.yml` uses the `x-logging` anchor, `json-file` with `max-size: 10m` and
+`max-file: 5`, so 50 MB per service at most (350 MB for all seven). Without it, Docker's
+logs grow until the disk is full.
+
+```bash
+C="docker compose --env-file secrets.env -f docker-compose.prod.yml"
+$C logs -f api                                   # follow the API
+$C logs -f                                       # every service
+$C logs --no-log-prefix api | grep '"level":"error"'
+# Requests slower than a second (needs jq: sudo apt-get install -y jq)
+$C logs --no-log-prefix api | jq -cR 'fromjson? | select(.responseTime > 1000) | {time, req, res, responseTime}'
+```
+
+#### Deep health check
+
+`GET /health/deep` (from outside: `https://app.your-domain.com/api/health/deep`) probes
+Postgres (`SELECT 1`) and Redis (`PING`), 2 seconds at most each. Public, no session: it
+only says whether they answer. Always HTTP 200; read `status`:
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "database": { "ok": true, "latencyMs": 3, "error": null },
+    "redis": { "ok": true, "latencyMs": 1, "error": null }
+  },
+  "version": "a1b2c3d",
+  "uptimeSeconds": 123456
+}
+```
+
+`ok`: both answer. `degraded`: one doesn't. `down`: neither. `version` is the deployed
+commit (`deploy.sh` builds the API image with `APP_VERSION`), `dev` from source.
+`/health` is unchanged: instant, no dependencies, for Docker's healthcheck. The smoke test
+checks both.
+
+#### Status page
+
+**Settings → System status** (`/settings/status`, from `GET /status`, signed in only):
+
+- The overall state (operational / degraded / down), uptime, version, Node version.
+- Postgres and Redis with their latency.
+- **Background jobs**: for each BullMQ queue (Google Tasks sync, Google Calendar sync,
+  GitHub sync, Drive search index, project health snapshots, weekly digest), the latest
+  successful and failed run. Read from BullMQ's own history in Redis
+  (`getCompleted` / `getFailed`), so it holds what each job's `removeOnComplete` /
+  `removeOnFail` keeps; there's no separate tracking. **Failing** = the newest finished run
+  failed; **No runs yet** = nothing in its history (it hasn't run, or had nothing to do).
+- Google and GitHub connections, and whether AI is on (provider, model, or why it's off).
+
+#### Uptime alerts with healthchecks.io (free, recommended)
+
+[healthchecks.io](https://healthchecks.io) alerts you when an expected ping doesn't arrive.
+The VM pings it every 5 minutes **only if** `/api/health/deep` says `ok` through the public
+URL. A down database, a down tunnel or a dead VM all mean no ping, so an email.
+
+1. Sign up (free plan: 20 checks), **Add Check**: period 5 minutes, grace 5 minutes. Copy
+   its ping URL (`https://hc-ping.com/<uuid>`).
+2. On the VM, `crontab -e` as `ubuntu`:
+
+   ```text
+   */5 * * * * curl -fsS -m 10 https://app.your-domain.com/api/health/deep | grep -q '"status":"ok"' && curl -fsS -m 10 --retry 3 https://hc-ping.com/<uuid> >/dev/null
+   ```
+
+3. Integrations: email is on by default; add Slack, Telegram or others if you like.
+4. Test it: `docker compose … stop api`, wait 10 minutes for the email, `… start api`; the
+   next ping marks the check up again.
+
+Uptime Kuma (self-hosted) does the same with a dashboard, but it's one more service to run
+and keep updated: worth it for many services, not one. Not included.
+
+#### Error tracking (Sentry: optional, not set up)
+
+Sentry's free plan (5,000 errors a month) would add stack traces and context to unhandled
+errors without grepping logs. To add it later: create `pm-api` (Node) and `pm-web`
+(Next.js) projects, install `@sentry/nestjs` and `@sentry/nextjs`, initialise them with
+their DSNs (`SENTRY_DSN_API`, `NEXT_PUBLIC_SENTRY_DSN` in `secrets.env` and the env
+schemas), redeploy. GlitchTip is a self-hosted, Sentry-compatible alternative.
+
+#### Not included on purpose
+
+Prometheus metrics, Grafana dashboards, Loki or other log shipping, OpenTelemetry tracing,
+APM, alerting rules beyond the healthchecks.io ping, SLOs.
+
 ### Not set up yet
 
-- Monitoring, alerting and log shipping (Branch 60).
+- Log shipping, metrics and error tracking (Sentry is documented under Observability).
 - Automatic deploys, a container registry, more than one instance, blue/green.
 
 ### Troubleshooting
