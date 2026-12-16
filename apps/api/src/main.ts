@@ -77,8 +77,10 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   // Mount BetterAuth first — it owns everything under /api/auth.
-  // Express 5 needs a named wildcard (`*splat`, not `*`).
-  app.use('/api/auth/*splat', toNodeHandler(auth));
+  // A plain prefix, not '/api/auth/*splat': with a wildcard, Express 5 makes
+  // the whole path req.baseUrl, and better-call then rebuilds the URL without
+  // its query string, so the OAuth callback loses ?state=…&code=….
+  app.use('/api/auth', toNodeHandler(auth));
 
   // Body parsing for every other Nest route.
   app.useBodyParser('json');
