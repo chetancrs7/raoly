@@ -24,8 +24,8 @@ import { useToggleTaskDone } from './use-task-mutations';
 
 /**
  * List view: the filtered tasks, one card per project, subtasks nested.
- * J/K move a highlight down the top-level rows (README → Keyboard
- * shortcuts); Enter opens, X completes or reopens, E edits, Esc lets go.
+ * J/K move a highlight down the top-level rows (docs/features.md →
+ * Keyboard shortcuts); Enter opens, X completes or reopens, E edits, Esc lets go.
  */
 export function TasksList() {
   const filters = useTaskFilters();

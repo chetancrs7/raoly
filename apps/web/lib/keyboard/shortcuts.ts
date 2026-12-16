@@ -5,7 +5,7 @@ import type { ListNav } from './list-nav';
 
 /**
  * Every keyboard shortcut, in one list: the handler, the `?` help dialog and
- * the README all come from here. README → Keyboard shortcuts.
+ * the docs all come from here. docs/features.md → Keyboard shortcuts.
  *
  * `keys` is a combo pressed at once (['shift', 'n']); `sequence` is one key
  * then another within a second (['g', 't']).

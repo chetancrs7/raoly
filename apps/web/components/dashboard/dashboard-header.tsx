@@ -89,7 +89,7 @@ export function DashboardHeader({
   );
 }
 
-/** The shortcut beside a button's label (README → Keyboard shortcuts); only where there's a keyboard. */
+/** The shortcut beside a button's label (docs/features.md → Keyboard shortcuts); only where there's a keyboard. */
 function KeyHint({ className, children }: { className?: string; children: string }) {
   return (
     <span aria-hidden className={cn('hidden text-[11px] text-ink-faint sm:inline', className)}>

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 /*
  * The app's motion values, from docs/design (tokens.css): --raoly-ease-out,
  * --raoly-dur-fast (hover / press) and --raoly-dur-base (cards, drawers,
- * entrances). README → Motion principles.
+ * entrances). docs/features.md → Motion principles.
  */
 export const EASE_OUT = [0.2, 0.8, 0.2, 1] as const;
 export const DUR_FAST = 0.16;
