@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.pnpm-store/
 
 # Build output
 .next/
@@ -16,6 +17,7 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+coverage/
 
 # Turborepo
 .turbo/
@@ -31,10 +33,18 @@ docker/volumes/
 
 # Logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local databases
+*.db
+*.sqlite
 
 # OS / editor
 .DS_Store
 Thumbs.db
+*.swp
+*.swo
 .idea/
 .vscode/*
 !.vscode/extensions.json

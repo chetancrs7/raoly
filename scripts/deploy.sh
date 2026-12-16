@@ -54,9 +54,12 @@ if [[ "${SKIP_PULL:-}" != "1" ]]; then
   fi
   echo "→ Pulling main…"
   git pull --ff-only origin main
+  git fetch --quiet --tags origin   # release tags, for the version below
   echo
 fi
-APP_VERSION=$(git rev-parse --short HEAD)
+# The release tag ("v1.0.0"), the tag plus commits since ("v1.0.0-3-gabc1234"),
+# or the short commit when there's no tag yet.
+APP_VERSION=$(git describe --tags --always)
 export APP_VERSION   # the API image's version (docker-compose.prod.yml build args)
 echo "Deploying $APP_VERSION: $(git log -1 --format=%s)"
 echo

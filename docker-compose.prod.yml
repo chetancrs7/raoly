@@ -1,4 +1,4 @@
-# Production stack (see README → Production deployment). Run it through
+# Production stack (see docs/deployment.md). Run it through
 # scripts/deploy.sh, or by hand with the same flags:
 #   docker compose --env-file secrets.env -f docker-compose.prod.yml <command>
 # --env-file is only read for the web build's ${NEXT_PUBLIC_FIREBASE_*} args;

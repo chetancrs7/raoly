@@ -87,7 +87,7 @@ export class ExportService {
     const dateTo = query.dateTo ? new Date(query.dateTo) : null;
     const { includeEmbeddings, includeAudit } = query;
 
-    /** The date range on the table's own date column (see README "Filters"). */
+    /** The date range on the table's own date column (docs/features.md → Data export → Options). */
     const inRange = (col: DateColumn): SQL[] => [
       ...(dateFrom ? [gte(col, dateFrom)] : []),
       ...(dateTo ? [lte(col, dateTo)] : []),
