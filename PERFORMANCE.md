@@ -4,6 +4,23 @@ Measured numbers, what was optimized and why, and the two CI canaries: a bundle 
 
 All sizes are gzipped JavaScript from a production build (`next build`). "First load" means the chunks a browser downloads when a route is opened directly: root, layout and page chunks, polyfills excluded.
 
+## At v1.0.0
+
+Measured on the release branch (2026-12-16), with the same build, machine and method as the sections below.
+
+| Measure                  | v1.0.0                                      | Branch 55 |
+| ------------------------ | ------------------------------------------- | --------- |
+| Bundle total, all chunks | **876.2 KB** across 95 chunks (124 KB left) | 871.8 KB  |
+| LCP `/`, two runs        | 540 ms, 544 ms                              | 492, 304  |
+| LCP `/tasks`             | 1008 ms, 768 ms                             | 772, 660  |
+| LCP `/projects`          | 532 ms, 696 ms                              | 344, 532  |
+| LCP `/login`             | 136 ms, 168 ms                              | 84, 96    |
+| E2E suite                | 45 passed (14 in `a11y.spec.ts`)            | —         |
+
+- The bundle grew 4.4 KB since Branch 55, across the branches that added the export, preferences and system status settings pages.
+- The LCP values are well inside their budgets (2500 ms signed in, 2000 ms for `/login`). They vary between runs and are mostly local API time; nothing here points to a regression.
+- Background job counts (last success and failure per queue) are on **Settings → System status** of the running app; a local build has no job history to report.
+
 ## Bundle budget
 
 **Budget: 1000 KB**, the gzipped sum of every client chunk in `apps/web/.next/static/chunks`. It's enforced in CI after the build (`pnpm --filter @pm/web check:bundle-size`).
@@ -128,7 +145,7 @@ pnpm --filter @pm/web analyze
 pnpm --filter @pm/web build
 pnpm --filter @pm/web check:bundle-size
 
-# LCP: against a production build (see "E2E tests" in the README for the API)
+# LCP: against a production build (see "E2E tests" in docs/development.md for the API)
 pnpm --filter @pm/web build
 pnpm --filter @pm/web start
 pnpm test:e2e -- e2e/performance.spec.ts
