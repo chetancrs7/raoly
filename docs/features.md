@@ -147,6 +147,12 @@ dark only, Outfit for headings and numbers, Inter for UI text.
 - **`(auth)` route group** holds `/login`, `/register` and `/login/code`, with no rail: what
   Raoly is on the left (from 1024px), the card on the right. Anyone signed out lands on
   `/login`. Google creates the account on the first sign-in, so `/register` has no form.
+  The code page also covers a wrong or expired code, too many tries, a number no account
+  uses, and a phone that can't get codes; each one leaves Google as the way in.
+- **`(setup)` route group** holds the three steps after registering: your name (`/welcome`),
+  Google and GitHub (`/welcome/tools`), a first project (`/welcome/project`), then
+  `/welcome/done`. Google sign-in sends only a new account there (`newUserCallbackURL`), and
+  nothing in the app depends on finishing them. The preview on the left fills in as you type.
 - **Error handling:** `not-found.tsx` serves the 404. `error.tsx` boundaries sit at
   the root and inside `(app)`, so the rail stays visible when a page throws.
   "Try again" refetches the route.
@@ -193,6 +199,7 @@ tokens.
 | `/login`                 | Sign in (outside the shell)   |
 | `/login/code`            | Phone sign-in: the SMS code   |
 | `/register`              | Create an account with Google |
+| `/welcome`               | Setup after registering       |
 
 ## Projects UI
 

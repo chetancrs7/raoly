@@ -179,7 +179,8 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 
 | File                 | Tests | Covers                                                                                |
 | -------------------- | ----- | ------------------------------------------------------------------------------------- |
-| `auth.spec.ts`       | 7     | Dashboard when signed in; sign-out; signed-out visitors go to /login; register; phone |
+| `auth.spec.ts`       | 10    | Dashboard when signed in; sign-out; signed-out visitors go to /login; register; phone |
+| `setup.spec.ts`      | 1     | The steps after registering: name, tools skipped, first project and task              |
 | `projects.spec.ts`   | 2     | Create in the dialog; archive moves it to the Archived filter                         |
 | `tasks.spec.ts`      | 2     | Create, complete and reopen; open list vs Completed                                   |
 | `timer.spec.ts`      | 1     | Start and stop on the dashboard logs a `timer` entry                                  |
@@ -187,7 +188,7 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 | `keyboard.spec.ts`   | 4     | G T, N, ?, and no shortcuts while typing in a field                                   |
 | `focus-mode.spec.ts` | 1     | Focus from a task's menu, stop early, the note becomes the `pomodoro` entry           |
 | `offline.spec.ts`    | 1     | Complete offline, then it syncs when the connection is back                           |
-| `a11y.spec.ts`       | 15    | axe-core on signed-out and signed-in pages, and the skip link                         |
+| `a11y.spec.ts`       | 19    | axe-core on signed-out and signed-in pages, and the skip link                         |
 
 ### Running locally
 

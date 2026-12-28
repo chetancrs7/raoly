@@ -126,7 +126,7 @@ export function GithubIntegrationCard() {
         </Button>
       </div>
 
-      <ConnectDialog
+      <GithubConnectDialog
         open={connectOpen}
         onOpenChange={setConnectOpen}
         replacing={Boolean(s?.connected)}
@@ -181,7 +181,7 @@ function Connected({ status }: { status: GithubConnectionStatus }) {
   );
 }
 
-function ConnectDialog({
+export function GithubConnectDialog({
   open,
   onOpenChange,
   replacing,

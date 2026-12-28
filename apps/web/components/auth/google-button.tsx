@@ -23,6 +23,8 @@ export function GoogleButton({ label = 'Continue with Google' }: { label?: strin
     const { error } = await signIn.social({
       provider: 'google',
       callbackURL: `${origin}/`,
+      // Only when Google just created the account: the setup steps come first.
+      newUserCallbackURL: `${origin}/welcome`,
       errorCallbackURL: `${origin}/login`,
     });
     // On success the browser is already leaving for Google: stay busy.

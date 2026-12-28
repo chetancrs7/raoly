@@ -4,14 +4,12 @@ import {
   getGetGoogleStatusQueryKey,
   useDisconnectGoogle,
   useGetGoogleStatus,
-  useStartGoogleConnect,
 } from '@pm/api-client';
-import { GOOGLE_CONNECT_ERRORS, type GoogleConnectionStatus } from '@pm/shared';
+import type { GoogleConnectionStatus } from '@pm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ExternalLink, Loader2 } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { SyncAllTasksButton } from '@/components/google-tasks/google-tasks-indicators';
@@ -32,7 +30,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 
 import { GoogleLogo, LogoTile } from './brand-logos';
-import { CONNECT_ERROR_MESSAGES, GOOGLE_SERVICES, type GoogleService } from './google-services';
+import { GOOGLE_SERVICES, type GoogleService } from './google-services';
+import { useConnectGoogle, useGoogleConnectResult } from './use-connect-google';
 
 const RETURN_TO = '/settings/integrations';
 
@@ -43,7 +42,7 @@ const RETURN_TO = '/settings/integrations';
  */
 export function GoogleIntegration() {
   const status = useGetGoogleStatus();
-  useConnectResult();
+  useGoogleConnectResult();
 
   if (status.isPending) {
     return (
@@ -90,50 +89,11 @@ export function GoogleIntegration() {
   );
 }
 
-/** After Google: `?connected=1` or `?error=…` → a toast, then a clean URL. */
-function useConnectResult() {
-  const sp = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const qc = useQueryClient();
-  const handled = useRef<string | null>(null);
-
-  useEffect(() => {
-    const connected = sp.get('connected');
-    const error = sp.get('error');
-    if (!connected && !error) return;
-    const key = sp.toString();
-    if (handled.current === key) return; // once, also under Strict Mode's double effect
-    handled.current = key;
-
-    if (connected === '1') {
-      toast.success('Google connected');
-      void qc.invalidateQueries({ queryKey: getGetGoogleStatusQueryKey() });
-    } else if (error) {
-      const known = GOOGLE_CONNECT_ERRORS.find((e) => e === error);
-      toast.error(known ? CONNECT_ERROR_MESSAGES[known] : 'Couldn’t connect Google. Try again.');
-    }
-    router.replace(pathname, { scroll: false });
-  }, [sp, router, pathname, qc]);
-}
-
 function GoogleAccountCard({ status }: { status: GoogleConnectionStatus }) {
   const qc = useQueryClient();
-  const start = useStartGoogleConnect();
+  const { connect, busy } = useConnectGoogle(RETURN_TO);
   const disconnect = useDisconnectGoogle();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [redirecting, setRedirecting] = useState(false);
-
-  async function connect() {
-    try {
-      const { authUrl } = await start.mutateAsync({ data: { returnTo: RETURN_TO } });
-      setRedirecting(true);
-      // Google's consent screen is another site: a full page navigation.
-      window.location.assign(authUrl);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    }
-  }
 
   async function onDisconnect() {
     try {
@@ -145,8 +105,6 @@ function GoogleAccountCard({ status }: { status: GoogleConnectionStatus }) {
       toast.error(getErrorMessage(err));
     }
   }
-
-  const busy = start.isPending || redirecting;
 
   return (
     <section
