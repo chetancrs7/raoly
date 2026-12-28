@@ -82,7 +82,7 @@ export function ProjectTasks({ project }: { project: Project }) {
         <p className="px-5 py-6 text-center text-[13px] text-ink-muted">
           {items.length === 0
             ? 'No tasks yet. Add the first one above.'
-            : 'Nothing open — enjoy the quiet.'}
+            : 'Nothing open. Enjoy the quiet.'}
         </p>
       )}
       <ul>

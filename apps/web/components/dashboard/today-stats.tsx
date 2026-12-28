@@ -63,7 +63,7 @@ export function TodayStats({ className }: { className?: string }) {
     {
       label: 'Billable',
       value: formatDuration(billable),
-      sub: tracked > 0 ? `${String(Math.round((billable / tracked) * 100))}%` : '—',
+      sub: tracked > 0 ? `${String(Math.round((billable / tracked) * 100))}%` : 'no time yet',
     },
     {
       label: 'Pomodoros',

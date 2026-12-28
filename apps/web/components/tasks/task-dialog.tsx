@@ -245,7 +245,7 @@ export function TaskDialog({
                     disabled={projectId === ''}
                     {...register('parentTaskId')}
                   >
-                    <option value="">None — top-level task</option>
+                    <option value="">None (top-level task)</option>
                     {roots.data?.items.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.title}

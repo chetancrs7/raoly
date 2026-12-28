@@ -84,7 +84,7 @@ export function IdlePrompt({
         <div className="flex flex-col gap-2">
           <Choice
             icon={<Timer className="size-5" aria-hidden />}
-            title="Still working — keep it running"
+            title="Still working, keep it running"
             detail="Logs the full time when you stop"
             primary
             disabled={pending}

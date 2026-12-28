@@ -109,7 +109,7 @@ export interface AuditNames {
 
 /** One snapshot value, readable: local dates, "1h 30m", "Billable", names for ids. */
 export function formatFieldValue(key: string, value: unknown, names: AuditNames = {}): string {
-  if (value === null || value === undefined || value === '') return '—';
+  if (value === null || value === undefined || value === '') return '-';
   if (DATE_FIELDS.has(key) && typeof value === 'string') {
     const d = parseISO(value);
     return isValid(d) ? format(d, 'EEE d MMM yyyy, HH:mm') : value;
@@ -117,7 +117,7 @@ export function formatFieldValue(key: string, value: unknown, names: AuditNames 
   if (MINUTE_FIELDS.has(key) && typeof value === 'number') return formatDuration(value);
   if (key === 'status' && typeof value === 'string') return statusLabel(value);
   if (key === 'priority' && typeof value === 'string') return priorityLabel(value);
-  if (key === 'tags' && Array.isArray(value)) return value.length > 0 ? value.join(', ') : '—';
+  if (key === 'tags' && Array.isArray(value)) return value.length > 0 ? value.join(', ') : '-';
   if (key === 'isBillable' && typeof value === 'boolean') {
     return value ? 'Billable' : 'Non-billable';
   }
@@ -299,7 +299,7 @@ function describeTimeEntry(entry: AuditLogEntry): string {
     parts.push(`${verb} ${clockPair(before?.startedAt, after?.startedAt)}`.trim());
   }
   if (durationChanged)
-    parts.push(`duration ${durationOf(before) ?? '—'} → ${durationOf(after) ?? '—'}`);
+    parts.push(`duration ${durationOf(before) ?? '-'} → ${durationOf(after) ?? '-'}`);
   // The end follows the start or the duration; say so only when neither changed.
   if (changed.has('endedAt') && !changed.has('startedAt') && !durationChanged) {
     parts.push(`end changed ${clockPair(before?.endedAt, after?.endedAt)}`.trim());
