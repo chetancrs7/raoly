@@ -1,14 +1,20 @@
 import { GOOGLE_SCOPES, type GoogleConnectError, type GoogleScope } from '@pm/shared';
 
+import {
+  type BrandLogo,
+  GmailLogo,
+  GoogleCalendarLogo,
+  GoogleDriveLogo,
+  GoogleTasksLogo,
+} from './brand-logos';
+
 /** Settings.html integration cards, for the Google services one connection covers. */
 export interface GoogleService {
   key: string;
   name: string;
   /** The design's one-line mode, e.g. "Send-only". */
   mode: string;
-  abbr: string;
-  /** Icon tile background and text (the design's tints). */
-  tile: { bg: string; fg: string };
+  logo: BrandLogo;
   bullets: string[];
   scope: GoogleScope;
   /** Built and running: the chip's label when access is granted. Not set: coming soon. */
@@ -24,8 +30,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     key: 'calendar',
     name: 'Google Calendar',
     mode: 'Read events + create time blocks',
-    abbr: 'Ca',
-    tile: { bg: '#1C2433', fg: '#7FB2E8' },
+    logo: GoogleCalendarLogo,
     bullets: [
       'Events on the dashboard and calendar view',
       'Drag a task onto the calendar to block time',
@@ -42,8 +47,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     key: 'tasks',
     name: 'Google Tasks',
     mode: 'One-way sync · Raoly → Google',
-    abbr: 'Ta',
-    tile: { bg: '#1F3327', fg: '#8FD4A8' },
+    logo: GoogleTasksLogo,
     bullets: [
       'Each project becomes a Google Tasks list',
       'Due dates and completion pushed on save',
@@ -58,8 +62,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     key: 'gmail',
     name: 'Gmail',
     mode: 'Send-only',
-    abbr: 'Gm',
-    tile: { bg: '#3A1F1C', fg: '#E58A80' },
+    logo: GmailLogo,
     bullets: [
       'Sends from your Gmail, only what you ask for',
       'Plain weekly digest, Sundays 18:00 unless you pick another time (Settings → Notifications)',
@@ -73,8 +76,7 @@ export const GOOGLE_SERVICES: readonly GoogleService[] = [
     key: 'drive',
     name: 'Google Drive',
     mode: 'Read-only · attach and search',
-    abbr: 'Dr',
-    tile: { bg: '#332C17', fg: '#E8C468' },
+    logo: GoogleDriveLogo,
     bullets: [
       'Attach Drive files to projects and tasks',
       'Browse a folder or search by name',

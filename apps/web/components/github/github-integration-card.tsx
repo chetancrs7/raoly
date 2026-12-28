@@ -14,6 +14,7 @@ import { ExternalLink, Loader2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
+import { GithubLogo, LogoTile } from '@/components/integrations/brand-logos';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,12 +70,9 @@ export function GithubIntegrationCard() {
       className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-5"
     >
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-lilac-tint text-[13px] font-semibold text-lilac"
-        >
-          GH
-        </span>
+        <LogoTile>
+          <GithubLogo className="size-6" />
+        </LogoTile>
         <div className="min-w-0 flex-1">
           {/* h2: a sibling of the Google account card, not one of its services. */}
           <h2 id="service-github" className="font-display text-base font-medium">
