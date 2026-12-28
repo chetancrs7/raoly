@@ -30,6 +30,9 @@ export async function sendSignInCode(phone: string, container: HTMLElement): Pro
   }
 }
 
+/** The code was right, but no account has this number. */
+export class UnlinkedPhoneError extends Error {}
+
 /** Checks the code with Firebase, then opens a Raoly session with its token. */
 export async function signInWithCode(verificationId: string, code: string): Promise<void> {
   const { user } = await signInWithCredential(
@@ -41,11 +44,8 @@ export async function signInWithCode(verificationId: string, code: string): Prom
   // Better Auth owns the session; Firebase was only needed for the token.
   await firebaseSignOut(firebaseAuth);
   if (error) {
-    throw new Error(
-      error.status === 404
-        ? 'This number isn’t linked to an account. Sign in with Google, then link it in Settings.'
-        : 'Couldn’t sign you in. Try again.',
-    );
+    if (error.status === 404) throw new UnlinkedPhoneError();
+    throw new Error('Couldn’t sign you in. Try again.');
   }
 }
 
@@ -55,10 +55,28 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   'auth/quota-exceeded': 'No more codes can be sent today. Continue with Google instead.',
   'auth/billing-not-enabled': 'Text messages aren’t set up yet. Continue with Google instead.',
   'auth/operation-not-allowed': 'Text messages aren’t set up yet. Continue with Google instead.',
-  'auth/invalid-verification-code': 'That code isn’t right. Check it and try again.',
+  'auth/invalid-verification-code': 'That code doesn’t match. Check it and try again.',
   'auth/code-expired': 'That code expired. Send a new one.',
   'auth/network-request-failed': 'No connection. Check your network and try again.',
 };
+
+/** What the code page shows for an error: some replace the whole card. */
+export function phoneErrorKind(
+  err: unknown,
+): 'unlinked' | 'paused' | 'wrong' | 'expired' | 'other' {
+  if (err instanceof UnlinkedPhoneError) return 'unlinked';
+  if (!(err instanceof FirebaseError)) return 'other';
+  switch (err.code) {
+    case 'auth/too-many-requests':
+      return 'paused';
+    case 'auth/invalid-verification-code':
+      return 'wrong';
+    case 'auth/code-expired':
+      return 'expired';
+    default:
+      return 'other';
+  }
+}
 
 export function phoneErrorMessage(err: unknown): string {
   if (err instanceof FirebaseError) {

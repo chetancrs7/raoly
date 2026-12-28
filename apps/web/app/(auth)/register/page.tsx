@@ -7,7 +7,7 @@
 import { Check } from 'lucide-react';
 import type { Metadata } from 'next';
 
-import { AuthCard, AuthTabs } from '@/components/auth/auth-card';
+import { AuthCard, AuthHeading, AuthTabs } from '@/components/auth/auth-card';
 import { GoogleButton } from '@/components/auth/google-button';
 
 export const metadata: Metadata = { title: 'Register' };
@@ -23,14 +23,11 @@ export default function RegisterPage() {
   return (
     <AuthCard>
       <AuthTabs current="register" />
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-[28px] leading-tight">Create your account</h1>
-        <p className="text-sm text-ink-muted">
-          Start with your Google account. There’s no password to remember.
-        </p>
-      </div>
-      <GoogleButton />
-      <ul className="flex flex-col gap-2.5 border-t border-divider pt-5 text-[13px] text-ink-soft">
+      <AuthHeading title="Create your account">
+        No password needed. Use your Google account.
+      </AuthHeading>
+      <GoogleButton label="Sign up with Google" />
+      <ul className="flex flex-col gap-2.5 border-t border-border-strong pt-5 text-[13px] text-ink-soft">
         {NOTES.map((note) => (
           <li key={note} className="flex items-start gap-2.5">
             <span className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-mint-tint text-mint">

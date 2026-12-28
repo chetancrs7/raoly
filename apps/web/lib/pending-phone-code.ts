@@ -4,6 +4,8 @@ const KEY = 'raoly:phone-code';
 
 const zPendingCode = z.object({
   phone: z.string(),
+  /** The number as it was typed, to show back. */
+  typed: z.string(),
   verificationId: z.string(),
   sentAt: z.number(),
 });
@@ -39,9 +41,4 @@ export function parsePendingCode(raw: string | null): PendingCode | null {
 export function normalizePhone(input: string): string | null {
   const phone = input.replace(/[\s().-]/g, '');
   return /^\+[1-9]\d{6,14}$/.test(phone) ? phone : null;
-}
-
-/** "+23051234567" → "+230 •••• ••67". */
-export function maskPhone(phone: string): string {
-  return `${phone.slice(0, 4)} •••• ••${phone.slice(-2)}`;
 }

@@ -8,8 +8,10 @@ import { GoogleLogo } from '@/components/integrations/brand-logos';
 import { Button } from '@/components/ui/button';
 import { signIn } from '@/lib/auth-client';
 
+import { authButton } from './auth-card';
+
 /** Signs in, or on a first visit creates the account: Google does both. */
-export function GoogleButton() {
+export function GoogleButton({ label = 'Continue with Google' }: { label?: string }) {
   const [loading, setLoading] = useState(false);
 
   async function start() {
@@ -31,13 +33,9 @@ export function GoogleButton() {
   }
 
   return (
-    <Button
-      className="h-[52px] w-full gap-2.5 text-[15px]"
-      disabled={loading}
-      onClick={() => void start()}
-    >
+    <Button className={`${authButton} gap-2.5`} disabled={loading} onClick={() => void start()}>
       {loading ? <Loader2 className="animate-spin" aria-hidden /> : <GoogleLogo />}
-      {loading ? 'Opening Google…' : 'Continue with Google'}
+      {loading ? 'Opening Google…' : label}
     </Button>
   );
 }

@@ -6,7 +6,7 @@
 
 import type { Metadata } from 'next';
 
-import { AuthCard, AuthDivider, AuthTabs } from '@/components/auth/auth-card';
+import { AuthCard, AuthDivider, AuthHeading, AuthTabs } from '@/components/auth/auth-card';
 import { GoogleButton } from '@/components/auth/google-button';
 import { PhoneSignInForm } from '@/components/auth/phone-sign-in-form';
 
@@ -31,10 +31,7 @@ export default async function LoginPage({
   return (
     <AuthCard>
       <AuthTabs current="login" />
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-[28px] leading-tight">Welcome back</h1>
-        <p className="text-sm text-ink-muted">Sign in to pick up where you left off.</p>
-      </div>
+      <AuthHeading title="Welcome back">Sign in to pick up where you left off.</AuthHeading>
       {message && (
         <p role="alert" className="rounded-control bg-coral-tint px-4 py-3 text-[13px] text-coral">
           {message}

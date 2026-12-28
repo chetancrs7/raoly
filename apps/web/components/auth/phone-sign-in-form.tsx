@@ -9,6 +9,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { normalizePhone, savePendingCode } from '@/lib/pending-phone-code';
 
+import { authButton, authInput, authLabel } from './auth-card';
+
 /** Step 1: the number. The code is entered on its own page, /login/code. */
 export function PhoneSignInForm() {
   const router = useRouter();
@@ -31,7 +33,7 @@ export function PhoneSignInForm() {
     try {
       const { sendSignInCode } = await import('@/lib/phone-sign-in');
       const verificationId = await sendSignInCode(phone, recaptcha.current);
-      savePendingCode({ phone, verificationId, sentAt: Date.now() });
+      savePendingCode({ phone, typed: value.trim(), verificationId, sentAt: Date.now() });
       router.push('/login/code');
     } catch (err) {
       const { phoneErrorMessage } = await import('@/lib/phone-sign-in');
@@ -41,9 +43,11 @@ export function PhoneSignInForm() {
   }
 
   return (
-    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
       <Field data-invalid={error !== null}>
-        <FieldLabel htmlFor={id}>Phone number</FieldLabel>
+        <FieldLabel htmlFor={id} className={authLabel}>
+          Phone number
+        </FieldLabel>
         <Input
           id={id}
           type="tel"
@@ -56,17 +60,19 @@ export function PhoneSignInForm() {
             setValue(e.target.value);
             setError(null);
           }}
-          className="h-12"
+          className={authInput}
         />
         {error ? (
-          <FieldError id={`${id}-hint`}>{error}</FieldError>
+          <FieldError id={`${id}-hint`} className="text-[13px]">
+            {error}
+          </FieldError>
         ) : (
-          <FieldDescription id={`${id}-hint`} className="text-xs">
+          <FieldDescription id={`${id}-hint`} className="text-[13px]">
             For a number already linked to your account.
           </FieldDescription>
         )}
       </Field>
-      <Button type="submit" variant="secondary" className="h-12 w-full" disabled={busy}>
+      <Button type="submit" variant="secondary" className={authButton} disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden />}
         {busy ? 'Sending the code…' : 'Send me a code'}
       </Button>
