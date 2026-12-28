@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getErrorMessage } from '@/lib/api-error';
 
+import { GoogleLogo, LogoTile } from './brand-logos';
 import { CONNECT_ERROR_MESSAGES, GOOGLE_SERVICES, type GoogleService } from './google-services';
 
 const RETURN_TO = '/settings/integrations';
@@ -153,12 +154,9 @@ function GoogleAccountCard({ status }: { status: GoogleConnectionStatus }) {
       className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5"
     >
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-raised text-[15px] font-semibold"
-        >
-          G
-        </span>
+        <LogoTile>
+          <GoogleLogo className="size-6" />
+        </LogoTile>
         <div className="min-w-0 flex-1">
           <h2 id="google-account-heading" className="font-display text-base font-medium">
             Google account
@@ -281,13 +279,9 @@ function ServiceCard({
       className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-5"
     >
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-[12px] text-[13px] font-semibold"
-          style={{ background: service.tile.bg, color: service.tile.fg }}
-        >
-          {service.abbr}
-        </span>
+        <LogoTile>
+          <service.logo className="size-6" />
+        </LogoTile>
         <div className="min-w-0 flex-1">
           <h3 id={`service-${service.key}`} className="font-display text-base font-medium">
             {service.name}
