@@ -10,6 +10,7 @@ import { expect, type Page, test } from '@playwright/test';
  */
 const PUBLIC_PAGES = [
   { name: 'login', path: '/login' },
+  { name: 'register', path: '/register' },
   { name: 'offline', path: '/offline' },
 ];
 

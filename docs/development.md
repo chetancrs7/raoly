@@ -72,7 +72,9 @@ session. A signed-in user verifies a number at `/settings/phone`, which calls
 `POST /api/auth/phone/link`: it attaches the number to _that_ user
 (`phone_number`, `phone_number_verified`) and links a `firebase` account row.
 Phone sign-in (`POST /api/auth/firebase-auth/sign-in-with-phone`, from
-`better-auth-firebase-auth`) then resolves to the same user — no duplicates.
+`better-auth-firebase-auth`, used by `/login` and `/login/code`) then resolves to the
+same user. A number nobody linked gets a `404` instead of a new, empty account
+(`linked-phone-only.plugin.ts`).
 
 **API routes are protected by default.** `AuthGuard` is registered globally
 (`APP_GUARD` in `AuthModule`) and answers `401` with the standard error
@@ -177,7 +179,7 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 
 | File                 | Tests | Covers                                                                                |
 | -------------------- | ----- | ------------------------------------------------------------------------------------- |
-| `auth.spec.ts`       | 3     | Dashboard when signed in; sign-out ends the session; signed-out visitors go to /login |
+| `auth.spec.ts`       | 7     | Dashboard when signed in; sign-out; signed-out visitors go to /login; register; phone |
 | `projects.spec.ts`   | 2     | Create in the dialog; archive moves it to the Archived filter                         |
 | `tasks.spec.ts`      | 2     | Create, complete and reopen; open list vs Completed                                   |
 | `timer.spec.ts`      | 1     | Start and stop on the dashboard logs a `timer` entry                                  |
@@ -185,7 +187,7 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 | `keyboard.spec.ts`   | 4     | G T, N, ?, and no shortcuts while typing in a field                                   |
 | `focus-mode.spec.ts` | 1     | Focus from a task's menu, stop early, the note becomes the `pomodoro` entry           |
 | `offline.spec.ts`    | 1     | Complete offline, then it syncs when the connection is back                           |
-| `a11y.spec.ts`       | 13    | axe-core on signed-out and signed-in pages, and the skip link                         |
+| `a11y.spec.ts`       | 15    | axe-core on signed-out and signed-in pages, and the skip link                         |
 
 ### Running locally
 

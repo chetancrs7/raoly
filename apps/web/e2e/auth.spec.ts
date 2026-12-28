@@ -38,3 +38,55 @@ test.describe('Authentication', () => {
     await context.close();
   });
 });
+
+test.describe('Sign in and register', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('a first visit lands on sign in, with register one click away', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
+
+    await page.getByRole('link', { name: 'Register' }).click();
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your account');
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  });
+
+  test('an incomplete phone number is refused before anything is sent', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Phone number').fill('51234567');
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'country code' })).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('the code page needs a code on its way', async ({ page }) => {
+    await page.goto('/login/code');
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('a wrong code is reported and can be typed again', async ({ page }) => {
+    // Firebase's answer to a wrong code; no SMS and no real project involved.
+    await page.route('**/identitytoolkit.googleapis.com/**', (route) =>
+      route.fulfill({
+        status: 400,
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+        json: { error: { code: 400, message: 'INVALID_CODE' } },
+      }),
+    );
+    await page.goto('/login');
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        'raoly:phone-code',
+        JSON.stringify({ phone: '+23051234567', verificationId: 'test', sentAt: Date.now() }),
+      );
+    });
+    await page.goto('/login/code');
+    await expect(page.getByText('+230 •••• ••67')).toBeVisible();
+    await page.getByLabel('6-digit code').fill('123456');
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'isn’t right' })).toBeVisible();
+    await expect(page.getByLabel('6-digit code')).toHaveValue('');
+  });
+});

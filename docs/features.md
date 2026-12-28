@@ -144,7 +144,9 @@ dark only, Outfit for headings and numbers, Inter for UI text.
 - **`(app)` route group** is the signed-in shell: the icon rail plus the page.
   Its layout redirects to `/login` on the server when there is no session, so
   signed-out browsers never get the shell's HTML. The API still enforces auth.
-- **`(auth)` route group** holds `/login`, with no rail.
+- **`(auth)` route group** holds `/login`, `/register` and `/login/code`, with no rail: what
+  Raoly is on the left (from 1024px), the card on the right. Anyone signed out lands on
+  `/login`. Google creates the account on the first sign-in, so `/register` has no form.
 - **Error handling:** `not-found.tsx` serves the 404. `error.tsx` boundaries sit at
   the root and inside `(app)`, so the rail stays visible when a page throws.
   "Try again" refetches the route.
@@ -189,6 +191,8 @@ tokens.
 | `/settings/audit`        | Audit log                     |
 | `/settings/integrations` | Integrations (Google, GitHub) |
 | `/login`                 | Sign in (outside the shell)   |
+| `/login/code`            | Phone sign-in: the SMS code   |
+| `/register`              | Create an account with Google |
 
 ## Projects UI
 

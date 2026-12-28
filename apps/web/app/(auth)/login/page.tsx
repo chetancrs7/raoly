@@ -1,41 +1,48 @@
 /*
  * Heading outline (one h1, no skipped levels; keep it this way when adding
  * sections):
- *   h1 Sign in to Raoly
+ *   h1 Welcome back
  */
 
-import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 
-import { getServerSession } from '@/lib/session';
+import { AuthCard, AuthDivider, AuthTabs } from '@/components/auth/auth-card';
+import { GoogleButton } from '@/components/auth/google-button';
+import { PhoneSignInForm } from '@/components/auth/phone-sign-in-form';
 
-import { SignInButton } from './sign-in-button';
+export const metadata: Metadata = { title: 'Sign in' };
 
-export default async function LoginPage() {
-  const session = await getServerSession();
-  if (session) redirect('/');
+/** Where Better Auth returns when Google sign-in fails: /login?error=… */
+function signInError(error: string | undefined) {
+  if (!error) return null;
+  return error === 'access_denied'
+    ? 'You cancelled at Google. Nothing was changed.'
+    : 'Google sign-in didn’t finish. Try again.';
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { error } = await searchParams;
+  const message = signInError(Array.isArray(error) ? error[0] : error);
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex min-h-screen items-center justify-center outline-none"
-    >
-      <div className="w-full max-w-sm space-y-6 rounded-lg border p-8">
-        <h1 className="text-2xl font-semibold">Sign in to Raoly</h1>
-        <p className="text-sm text-muted-foreground">
-          Continue with Google to access your projects.
-        </p>
-        <SignInButton />
-        {/* v1: phone is linked to an existing account first (needs a session);
-            a standalone phone-only sign-in page can come in a later branch. */}
-        <p className="text-sm text-muted-foreground">
-          Sign in with phone instead?{' '}
-          <Link href="/settings/phone" className="underline">
-            Verify your phone first.
-          </Link>
-        </p>
+    <AuthCard>
+      <AuthTabs current="login" />
+      <div className="flex flex-col gap-2">
+        <h1 className="font-display text-[28px] leading-tight">Welcome back</h1>
+        <p className="text-sm text-ink-muted">Sign in to pick up where you left off.</p>
       </div>
-    </main>
+      {message && (
+        <p role="alert" className="rounded-control bg-coral-tint px-4 py-3 text-[13px] text-coral">
+          {message}
+        </p>
+      )}
+      <GoogleButton />
+      <AuthDivider>or use your phone</AuthDivider>
+      <PhoneSignInForm />
+    </AuthCard>
   );
 }

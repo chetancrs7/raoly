@@ -22,5 +22,6 @@ export const authClient = createAuthClient({
 
 export const { useSession, signIn, signOut } = authClient;
 // signInWithPhone opens a new session (phone-only sign-in); linkPhone attaches a
-// verified number to the signed-in user. The settings page uses linkPhone.
+// verified number to the signed-in user. /login/code uses the first, the settings
+// page the second.
 export const { signInWithPhone, linkPhone } = authClient;
