@@ -76,6 +76,30 @@ Phone sign-in (`POST /api/auth/firebase-auth/sign-in-with-phone`, from
 same user. A number nobody linked gets a `404` instead of a new, empty account
 (`linked-phone-only.plugin.ts`).
 
+**Two-step sign-in.** Optional, turned on at `/settings/two-step`: after Google or the SMS
+code, `/login/two-step` asks for the 6-digit code an authenticator app shows (the iPhone's
+Passwords app, for one). It is Better Auth's `twoFactor` plugin with three changes in
+`two-step.plugin.ts`:
+
+- The plugin skips Google and Firebase phone sign-in. Here every endpoint that opens a session
+  asks for the code, except the few listed in `NOT_A_SIGN_IN`. An endpoint that renews the
+  session of someone already signed in has to be added to that list.
+- Turning it off and making new backup codes take a code, not just an open session.
+- The setup key can't be read again once shown.
+
+Five wrong codes end that sign-in, and ten in a row pause codes for 15 minutes. A device can be
+trusted for 30 days. The secret and the ten backup codes are encrypted with
+`BETTER_AUTH_SECRET`: change it and nobody's codes work anymore. Someone locked out for good
+(phone and backup codes both lost) needs it turned off in the database:
+
+```sql
+DELETE FROM two_factor WHERE user_id = (SELECT id FROM "user" WHERE email = 'you@example.com');
+UPDATE "user" SET two_factor_enabled = false WHERE email = 'you@example.com';
+```
+
+`pnpm --filter @pm/api test` runs its tests. They need Postgres, use a throwaway
+`@raoly.test` user and fake only what Google and Firebase answer.
+
 **API routes are protected by default.** `AuthGuard` is registered globally
 (`APP_GUARD` in `AuthModule`) and answers `401` with the standard error
 envelope (`{ "error": { "code": "UNAUTHORIZED", ... } }`) unless the request
@@ -180,6 +204,7 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 | File                 | Tests | Covers                                                                                |
 | -------------------- | ----- | ------------------------------------------------------------------------------------- |
 | `auth.spec.ts`       | 10    | Dashboard when signed in; sign-out; signed-out visitors go to /login; register; phone |
+| `two-step.spec.ts`   | 5     | Turning two-step sign-in on and off; the code page: wrong, backup, ended, locked      |
 | `setup.spec.ts`      | 1     | The steps after registering: name, tools skipped, first project and task              |
 | `projects.spec.ts`   | 2     | Create in the dialog; archive moves it to the Archived filter                         |
 | `tasks.spec.ts`      | 2     | Create, complete and reopen; open list vs Completed                                   |
@@ -188,7 +213,7 @@ Google sign-in can't be automated, so the API has a test-only sign-in:
 | `keyboard.spec.ts`   | 4     | G T, N, ?, and no shortcuts while typing in a field                                   |
 | `focus-mode.spec.ts` | 1     | Focus from a task's menu, stop early, the note becomes the `pomodoro` entry           |
 | `offline.spec.ts`    | 1     | Complete offline, then it syncs when the connection is back                           |
-| `a11y.spec.ts`       | 19    | axe-core on signed-out and signed-in pages, and the skip link                         |
+| `a11y.spec.ts`       | 21    | axe-core on signed-out and signed-in pages, and the skip link                         |
 
 ### Running locally
 

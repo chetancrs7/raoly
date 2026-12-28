@@ -10,6 +10,7 @@ import { expect, type Page, test } from '@playwright/test';
  */
 const PUBLIC_PAGES = [
   { name: 'login', path: '/login' },
+  { name: 'two-step code', path: '/login/two-step' },
   { name: 'register', path: '/register' },
   { name: 'offline', path: '/offline' },
 ];
@@ -23,6 +24,7 @@ const SIGNED_IN_PAGES = [
   { name: 'settings', path: '/settings' },
   { name: 'audit log', path: '/settings/audit' },
   { name: 'integrations', path: '/settings/integrations' },
+  { name: 'two-step sign-in', path: '/settings/two-step' },
   { name: 'system status', path: '/settings/status' },
   { name: 'focus', path: '/focus' },
   { name: 'setup: name', path: '/welcome' },

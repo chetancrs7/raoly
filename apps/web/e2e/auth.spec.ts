@@ -8,7 +8,7 @@ test.describe('Authentication', () => {
     await waitForAppReady(page);
     await expect(page).not.toHaveURL(/\/login/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /good (morning|afternoon|evening)/i,
+      /good (morning|afternoon|evening|night)/i,
     );
   });
 

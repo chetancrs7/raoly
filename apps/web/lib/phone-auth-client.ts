@@ -1,5 +1,7 @@
 import type { BetterAuthClientPlugin } from 'better-auth/client';
 
+import type { TwoStepRedirect } from './two-step-client';
+
 export interface PhoneSignInResult {
   user: { id: string; email: string; name: string; image: string | null };
   session: { id: string; expiresAt: string; token: string };
@@ -24,7 +26,7 @@ export const phoneAuthClientPlugin = () =>
     getActions: ($fetch) => ({
       /** Phone sign-in (better-auth-firebase-auth on the API). Opens a new session. */
       signInWithPhone: (data: { idToken: string }) =>
-        $fetch<PhoneSignInResult>('/firebase-auth/sign-in-with-phone', {
+        $fetch<PhoneSignInResult & TwoStepRedirect>('/firebase-auth/sign-in-with-phone', {
           method: 'POST',
           body: data,
         }),

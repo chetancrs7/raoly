@@ -25,9 +25,9 @@ import {
 import { cn } from '@/lib/utils';
 
 import { AuthBadge, authButton, AuthHeading, BackButton, BackLink } from './auth-card';
+import { CODE_LENGTH, CodeInput } from './code-input';
 import { GoogleButton } from './google-button';
 
-const LENGTH = 6;
 const RESEND_AFTER_SECONDS = 30;
 
 const noSubscription = () => () => undefined;
@@ -159,15 +159,15 @@ function CodeFields({
 
   async function verify(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (code.length < LENGTH || busy) return;
+    if (code.length < CODE_LENGTH || busy) return;
     setError(null);
     setBusy('verify');
     const phoneSignIn = await import('@/lib/phone-sign-in');
     try {
-      await phoneSignIn.signInWithCode(pending.verificationId, code);
+      const next = await phoneSignIn.signInWithCode(pending.verificationId, code);
       clearPendingCode();
       // A full load: every server component starts over with the new session.
-      window.location.assign('/');
+      window.location.assign(next === 'two-step' ? '/login/two-step' : '/');
     } catch (err) {
       setBusy(null);
       report(phoneSignIn, err);
@@ -201,45 +201,16 @@ function CodeFields({
 
   return (
     <form noValidate onSubmit={(e) => void verify(e)} className="flex flex-col gap-5">
-      {/* One real input over six drawn boxes, so pasting, autofill from the
-          SMS and screen readers all work as with any text field. */}
-      <div className="group relative">
-        <input
-          ref={input}
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          aria-label="6-digit code"
-          aria-invalid={refused}
-          aria-describedby={error ? 'code-error' : undefined}
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, '').slice(0, LENGTH));
-            setError(null);
-          }}
-          className="absolute inset-0 z-10 w-full cursor-text opacity-0"
-        />
-        <div aria-hidden className="grid grid-cols-6 gap-2 sm:gap-2.5">
-          {Array.from({ length: LENGTH }, (_, i) => (
-            <span
-              key={i}
-              className={cn(
-                'flex h-[60px] items-center justify-center rounded-control border bg-canvas font-display text-[28px] transition-colors duration-160',
-                refused ? 'border-coral text-coral' : 'border-border-strong',
-                !refused && code[i] && 'border-ink-faint/60',
-                !refused &&
-                  i === Math.min(code.length, LENGTH - 1) &&
-                  'group-focus-within:border-ink',
-              )}
-            >
-              {code[i] ??
-                (i === code.length && (
-                  <span className="hidden h-6 w-0.5 rounded-full bg-mint group-focus-within:block motion-safe:animate-pulse" />
-                ))}
-            </span>
-          ))}
-        </div>
-      </div>
+      <CodeInput
+        ref={input}
+        value={code}
+        invalid={refused}
+        describedBy={error ? 'code-error' : undefined}
+        onChange={(next) => {
+          setCode(next);
+          setError(null);
+        }}
+      />
 
       {error ? (
         <p
@@ -286,7 +257,7 @@ function CodeFields({
                 busy === null &&
                   'disabled:border-raised disabled:bg-raised disabled:text-ink-faint disabled:opacity-100',
               )}
-              disabled={code.length < LENGTH || busy !== null}
+              disabled={code.length < CODE_LENGTH || busy !== null}
             >
               {busy === 'verify' && <Loader2 className="animate-spin" aria-hidden />}
               {busy === 'verify' ? 'Checking…' : 'Sign in'}
