@@ -29,8 +29,8 @@ export function ProjectPanel() {
   const pathname = usePathname();
   if (!panelVisible(pathname)) return null;
   return (
-    // Sits next to the rail (12px gap) and stays in view while the page scrolls.
-    <div className="sticky top-0 hidden max-h-screen shrink-0 self-start overflow-y-auto py-4 lg:block">
+    // Next to the rail (12px gap), as tall as it, and in view while the page scrolls.
+    <div className="sticky top-0 hidden h-screen shrink-0 py-4 lg:block">
       <PanelBody pathname={pathname} />
     </div>
   );
@@ -48,7 +48,7 @@ function PanelBody({ pathname }: { pathname: string }) {
   return (
     <aside
       aria-label="Projects"
-      className="flex w-60 flex-col gap-4 rounded-card border border-border bg-surface px-4 py-5"
+      className="flex h-full w-60 flex-col gap-4 rounded-card border border-border bg-surface px-4 py-5"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-display text-xl font-medium">
@@ -69,7 +69,7 @@ function PanelBody({ pathname }: { pathname: string }) {
         </button>
       </div>
 
-      <label className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-canvas px-3 text-[13px] text-ink-muted focus-within:border-ring">
+      <label className="flex h-10 shrink-0 items-center gap-2 rounded-[12px] border border-border bg-canvas px-3 text-[13px] text-ink-muted focus-within:border-ring">
         <Search className="size-4 shrink-0" strokeWidth={1.6} aria-hidden />
         <span className="sr-only">Filter projects</span>
         <input
@@ -83,7 +83,8 @@ function PanelBody({ pathname }: { pathname: string }) {
         />
       </label>
 
-      <div className="flex flex-col gap-0.5">
+      {/* Takes the free height and scrolls on its own, so the button below stays put. */}
+      <div className="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-0.5 overflow-y-auto">
         <span className="px-2 py-1 text-[11px] tracking-[0.08em] text-ink-faint uppercase">
           All projects
         </span>
@@ -119,7 +120,7 @@ function PanelBody({ pathname }: { pathname: string }) {
         {archived.data && archived.data.total > 0 && (
           <Link
             href="/projects?status=archived"
-            className="rounded-chip p-2 text-[13px] text-ink-faint transition-colors duration-160 hover:text-ink"
+            className="rounded-chip p-2 text-[13px] text-ink-faint transition-colors duration-160 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             Archived projects · {archived.data.total}
           </Link>
@@ -132,7 +133,7 @@ function PanelBody({ pathname }: { pathname: string }) {
         onClick={() => {
           openAppDialog('project');
         }}
-        className="flex h-11 items-center justify-center gap-2 rounded-control border border-dashed border-border-strong text-[13px] text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-control border border-dashed border-border-strong text-[13px] text-ink transition-colors duration-160 ease-raoly hover:bg-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Plus className="size-4" strokeWidth={1.8} aria-hidden /> Create new project
       </button>
@@ -147,7 +148,7 @@ function PanelRow({ project, active }: { project: Project; active: boolean }) {
         href={`/projects/${project.id}`}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex items-center gap-2.5 rounded-chip p-2 text-[13px] text-ink transition-colors duration-160 ease-raoly',
+          'flex items-center gap-2.5 rounded-chip p-2 text-[13px] text-ink transition-colors duration-160 ease-raoly outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
           active ? 'bg-accent' : 'hover:bg-raised',
         )}
       >
