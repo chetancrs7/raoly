@@ -461,7 +461,7 @@ function Controls({
         maxMinutes: workMinutes,
         successToast: (e) =>
           thenBreak
-            ? `Pomodoro logged · ${formatDuration(e.durationMinutes)} — take a break`
+            ? `Pomodoro logged · ${formatDuration(e.durationMinutes)}. Take a break`
             : `Pomodoro logged · ${formatDuration(e.durationMinutes)}`,
       });
       if (!entry) return;
@@ -544,7 +544,7 @@ function OtherTimerNotice({ startedAt, elapsed }: { startedAt: string | null; el
   return (
     <div className="flex max-w-md flex-col items-center gap-4 text-center">
       <p className="text-sm text-ink-muted">
-        A timer is already running ({formatClock(elapsed)}). One timer runs at a time — stop it to
+        A timer is already running ({formatClock(elapsed)}). One timer runs at a time. Stop it to
         start a pomodoro.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -593,8 +593,8 @@ function StartPomodoro({
       if (alreadyRunning) {
         toast.info(
           status.mode === 'pomodoro'
-            ? 'A pomodoro was already running — showing that one'
-            : 'A timer is already running — stop it first',
+            ? 'A pomodoro was already running, so showing that one'
+            : 'A timer is already running. Stop it first',
         );
       } else if (status.startedAt) {
         endBreak();

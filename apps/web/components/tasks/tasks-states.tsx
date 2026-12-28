@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/lib/api-error';
 
 /**
  * Three empties: filters that match nothing (offer to clear), an empty
- * "open" view (Tasks.html: "Nothing here — enjoy the quiet."), and no tasks
+ * "open" view (Tasks.html: "Nothing here. Enjoy the quiet."), and no tasks
  * at all (point at the quick-add bar).
  */
 export function TasksEmptyState({
@@ -21,9 +21,7 @@ export function TasksEmptyState({
 }) {
   if (kind === 'quiet') {
     return (
-      <p className="py-10 text-center text-[13px] text-ink-muted">
-        Nothing here — enjoy the quiet.
-      </p>
+      <p className="py-10 text-center text-[13px] text-ink-muted">Nothing here. Enjoy the quiet.</p>
     );
   }
   if (kind === 'filtered') {
@@ -116,7 +114,7 @@ export function StaleDataBanner({
       className="flex flex-wrap items-center gap-3 rounded-[14px] border border-coral/30 bg-coral-tint/40 px-4 py-2.5 text-[13px] text-ink-soft"
     >
       <AlertCircle className="size-4 shrink-0 text-coral" strokeWidth={1.6} aria-hidden />
-      <span className="flex-1">Couldn’t refresh — showing the last loaded tasks.</span>
+      <span className="flex-1">Couldn’t refresh. Showing the last loaded tasks.</span>
       <Button variant="ghost" size="sm" disabled={retrying} onClick={onRetry}>
         {retrying ? 'Retrying…' : 'Retry'}
       </Button>

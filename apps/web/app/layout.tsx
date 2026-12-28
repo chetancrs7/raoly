@@ -32,7 +32,7 @@ const outfit = localFont({
 
 export const metadata: Metadata = {
   title: { default: 'Raoly', template: '%s · Raoly' },
-  description: 'Projects, time and focus — in one calm place.',
+  description: 'Projects, time and focus in one calm place.',
   manifest: '/manifest.webmanifest',
   // iOS reads these instead of the manifest for "Add to Home Screen".
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Raoly' },

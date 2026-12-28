@@ -70,7 +70,7 @@ export function PomodoroStats() {
           {entries.isPending ? (
             <Skeleton className="mt-2 h-8 w-24" />
           ) : entries.isError ? (
-            <div className="mt-1 font-display text-[28px] font-light text-ink-faint">—</div>
+            <div className="mt-1 font-display text-[28px] font-light text-ink-faint">-</div>
           ) : (
             <div className="mt-1 font-display text-[28px] font-light tabular-nums">{t.value}</div>
           )}

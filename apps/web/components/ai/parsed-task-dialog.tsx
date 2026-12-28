@@ -29,7 +29,7 @@ import { PRIORITY_LABEL } from '@/lib/tasks';
 function confidence(c: number): { label: string; variant: 'mint' | 'butter' | 'coral' } {
   if (c >= 0.8) return { label: 'Confident', variant: 'mint' };
   if (c >= 0.5) return { label: 'Fairly sure', variant: 'butter' };
-  return { label: 'Unsure — check it', variant: 'coral' };
+  return { label: 'Unsure, check it', variant: 'coral' };
 }
 
 /**
@@ -193,7 +193,7 @@ export function ParsedTaskDialog({
                 id={ids.estimate}
                 inputMode="numeric"
                 value={estimate}
-                placeholder="—"
+                placeholder="Optional"
                 aria-invalid={!estimateOk}
                 onChange={(e) => {
                   setEstimate(e.target.value);

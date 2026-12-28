@@ -77,7 +77,7 @@ export function PomodoroWatcher() {
         'Pomodoro complete',
         `${formatDuration(entry.durationMinutes)} logged. Take a ${String(breakMinutes)}-minute break.`,
       );
-      toast.success('Pomodoro complete — take a break', {
+      toast.success('Pomodoro complete. Take a break', {
         description: `${formatDuration(entry.durationMinutes)} logged`,
         action: awayFromFocus
           ? {
@@ -103,7 +103,7 @@ export function PomodoroWatcher() {
       if (overdueMs > LATE_BREAK_END_MS) return;
       playChime('break-end');
       notify('Break over', 'Ready for another pomodoro');
-      toast("Break's over — ready for another pomodoro");
+      toast("Break's over. Ready for another pomodoro");
     };
     if (remainingMs <= 0) {
       finish();

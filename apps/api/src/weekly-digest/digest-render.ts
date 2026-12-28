@@ -63,7 +63,7 @@ export function renderDigest(c: DigestContent): RenderedDigest {
 
   // ── Plain text ──────────────────────────────────────────────────────────
   const t: string[] = [`Your week · ${week.label}`, ''];
-  if (c.aiSummary) t.push('— Weekly reflection —', c.aiSummary, '', '— Numbers —');
+  if (c.aiSummary) t.push('Weekly reflection:', c.aiSummary, '', 'Numbers:');
   t.push(
     `Time tracked: ${formatHours(stats.totalMinutes)} (${formatHours(stats.billableMinutes)} billable)`,
     `Tasks completed: ${String(stats.completedTaskCount)}`,

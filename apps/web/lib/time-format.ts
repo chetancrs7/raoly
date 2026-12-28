@@ -75,7 +75,7 @@ export function formatDayHeader(dayKey: string): string {
   return format(parseISO(dayKey), 'EEE, d MMM');
 }
 
-/** Minutes → "5.0h" for the week chart labels; "—" for nothing. */
+/** Minutes → "5.0h" for the week chart labels; "-" for nothing. */
 export function formatHoursShort(minutes: number): string {
-  return minutes > 0 ? `${(minutes / 60).toFixed(1)}h` : '—';
+  return minutes > 0 ? `${(minutes / 60).toFixed(1)}h` : '-';
 }

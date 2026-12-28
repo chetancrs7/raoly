@@ -15,7 +15,7 @@ export function DataExportCard() {
       <div>
         <h2 className="font-display text-base font-medium">Data &amp; backups</h2>
         <p className="mt-1 text-[13px] text-ink-muted">
-          Export everything — projects, tasks, time entries, audit log.
+          Export everything: projects, tasks, time entries, audit log.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

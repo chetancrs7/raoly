@@ -40,7 +40,7 @@ interface Cell {
 }
 
 /**
- * Main.html "Tracked time — last 12 months": one square per day, weeks as
+ * Main.html "Tracked time · last 12 months": one square per day, weeks as
  * columns (Sunday on top), shaded by hours tracked. Totals come from the
  * summary endpoint grouped by day, whose days are UTC: an entry started just
  * before or after midnight can land on the neighbouring square.
@@ -89,7 +89,7 @@ export function TrackedTimeHeatmap() {
 
   return (
     <WidgetShell
-      title="Tracked time — last 12 months"
+      title="Tracked time · last 12 months"
       action={
         data && total > 0 ? (
           <span className="text-xs text-ink-muted">

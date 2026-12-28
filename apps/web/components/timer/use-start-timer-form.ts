@@ -56,7 +56,7 @@ export function useStartTimerForm() {
         },
       });
       if (alreadyRunning) {
-        toast.info('A timer was already running — showing that one');
+        toast.info('A timer was already running, so showing that one');
       } else if (status.startedAt) {
         writeDraft({ startedAt: status.startedAt, description: description.trim(), isBillable });
         rememberProject(projectId);
