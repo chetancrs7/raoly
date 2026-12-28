@@ -7,6 +7,7 @@ import type { Auth as FirebaseAdminAuth } from 'firebase-admin/auth';
 import { env } from '../env';
 import { firebaseAdminAuth } from '../firebase';
 import { linkPhonePlugin } from './link-phone.plugin';
+import { linkedPhoneOnlyPlugin } from './linked-phone-only.plugin';
 
 const SESSION_DAYS = 30;
 
@@ -54,6 +55,8 @@ export function createAuth(deps: AuthDeps) {
       },
     },
     plugins: [
+      // Refuses phone sign-in for a number nobody linked (see linked-phone-only.plugin.ts).
+      linkedPhoneOnlyPlugin({ firebaseAdminAuth: deps.firebaseAdminAuth }),
       // Phone sign-in: the client gets a Firebase ID token after the SMS code,
       // the plugin verifies it with Firebase Admin and opens a Better Auth
       // session. It finds the user through the `firebase` account row that

@@ -10,6 +10,7 @@ import { expect, type Page, test } from '@playwright/test';
  */
 const PUBLIC_PAGES = [
   { name: 'login', path: '/login' },
+  { name: 'register', path: '/register' },
   { name: 'offline', path: '/offline' },
 ];
 
@@ -24,6 +25,10 @@ const SIGNED_IN_PAGES = [
   { name: 'integrations', path: '/settings/integrations' },
   { name: 'system status', path: '/settings/status' },
   { name: 'focus', path: '/focus' },
+  { name: 'setup: name', path: '/welcome' },
+  { name: 'setup: tools', path: '/welcome/tools' },
+  { name: 'setup: project', path: '/welcome/project' },
+  { name: 'setup: done', path: '/welcome/done' },
 ];
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
