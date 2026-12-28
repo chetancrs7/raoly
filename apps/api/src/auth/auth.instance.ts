@@ -1,4 +1,4 @@
-import { account, db, session, user, verification } from '@pm/db';
+import { account, db, session, twoFactor, user, verification } from '@pm/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { firebaseAuthPlugin } from 'better-auth-firebase-auth/server';
@@ -8,6 +8,7 @@ import { env } from '../env';
 import { firebaseAdminAuth } from '../firebase';
 import { linkPhonePlugin } from './link-phone.plugin';
 import { linkedPhoneOnlyPlugin } from './linked-phone-only.plugin';
+import { TWO_STEP_DISABLED_PATHS, twoStepPlugins } from './two-step.plugin';
 
 const SESSION_DAYS = 30;
 
@@ -21,7 +22,7 @@ export function createAuth(deps: AuthDeps) {
     database: drizzleAdapter(db, {
       provider: 'pg',
       // Singular table names, matching the schema generated in Branch 6.
-      schema: { user, session, account, verification },
+      schema: { user, session, account, verification, twoFactor },
     }),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
@@ -54,6 +55,7 @@ export function createAuth(deps: AuthDeps) {
         disableDefaultScope: true,
       },
     },
+    disabledPaths: TWO_STEP_DISABLED_PATHS,
     plugins: [
       // Refuses phone sign-in for a number nobody linked (see linked-phone-only.plugin.ts).
       linkedPhoneOnlyPlugin({ firebaseAdminAuth: deps.firebaseAdminAuth }),
@@ -68,6 +70,8 @@ export function createAuth(deps: AuthDeps) {
       }),
       // Links a verified phone to the signed-in user (see link-phone.plugin.ts).
       linkPhonePlugin({ firebaseAdminAuth: deps.firebaseAdminAuth }),
+      // Asks for an authenticator code after every sign-in (see two-step.plugin.ts).
+      ...twoStepPlugins({ webUrl: env.WEB_URL }),
     ],
     session: {
       expiresIn: 60 * 60 * 24 * SESSION_DAYS,

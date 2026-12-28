@@ -178,6 +178,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Two-step sign-in against the real database: no sign-in gets past the code.
+      - name: API tests
+        run: pnpm --filter @pm/api test
+
       - name: Install Playwright browsers
         run: pnpm --filter @pm/web exec playwright install --with-deps chromium
 
