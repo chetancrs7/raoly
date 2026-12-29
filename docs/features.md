@@ -144,11 +144,12 @@ dark only, Outfit for headings and numbers, Inter for UI text.
 - **`(app)` route group** is the signed-in shell: the icon rail plus the page.
   Its layout redirects to `/login` on the server when there is no session, so
   signed-out browsers never get the shell's HTML. The API still enforces auth.
-- **`(auth)` route group** holds `/login`, `/register` and `/login/code`, with no rail: what
+- **`(auth)` route group** holds `/login`, `/register`, `/login/code` and `/login/two-step`, with no rail: what
   Raoly is on the left (from 1024px), the card on the right. Anyone signed out lands on
   `/login`. Google creates the account on the first sign-in, so `/register` has no form.
   The code page also covers a wrong or expired code, too many tries, a number no account
   uses, and a phone that can't get codes; each one leaves Google as the way in.
+  `/login/two-step` asks for the authenticator code, for accounts with two-step sign-in on.
 - **`(setup)` route group** holds the three steps after registering: your name (`/welcome`),
   Google and GitHub (`/welcome/tools`), a first project (`/welcome/project`), then
   `/welcome/done`. Google sign-in sends only a new account there (`newUserCallbackURL`), and
@@ -194,10 +195,12 @@ tokens.
 | `/github`                | GitHub (repos and activity)   |
 | `/settings`              | Settings index                |
 | `/settings/phone`        | Phone verification            |
+| `/settings/two-step`     | Two-step sign-in              |
 | `/settings/audit`        | Audit log                     |
 | `/settings/integrations` | Integrations (Google, GitHub) |
 | `/login`                 | Sign in (outside the shell)   |
 | `/login/code`            | Phone sign-in: the SMS code   |
+| `/login/two-step`        | Two-step sign-in: the code    |
 | `/register`              | Create an account with Google |
 | `/welcome`               | Setup after registering       |
 

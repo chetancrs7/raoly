@@ -28,6 +28,11 @@ const sections = [
     description: 'Add a phone number for OTP sign-in.',
   },
   {
+    href: '/settings/two-step',
+    title: 'Two-step sign-in',
+    description: 'Ask for a code from your phone when you sign in.',
+  },
+  {
     href: '/settings/audit',
     title: 'Audit log',
     description: 'Every change to your time entries, newest first.',

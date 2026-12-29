@@ -104,11 +104,11 @@ export function taskRow(page: Page, title: string) {
 
 /**
  * A browser context with a session of its own for the test user, for tests
- * that end their session (sign out).
+ * that end their session (sign out), or for the user with `email`.
  */
-export async function signInFresh(browser: Browser): Promise<BrowserContext> {
+export async function signInFresh(browser: Browser, email = TEST_EMAIL): Promise<BrowserContext> {
   const api = await request.newContext({ baseURL: API_URL });
-  const res = await api.post('/test/auth/session', { data: { email: TEST_EMAIL } });
+  const res = await api.post('/test/auth/session', { data: { email } });
   const { cookie } = await json<{ cookie: { name: string; value: string } }>(res, 'signInFresh');
   await api.dispose();
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });

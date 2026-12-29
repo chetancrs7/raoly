@@ -33,20 +33,27 @@ export async function sendSignInCode(phone: string, container: HTMLElement): Pro
 /** The code was right, but no account has this number. */
 export class UnlinkedPhoneError extends Error {}
 
-/** Checks the code with Firebase, then opens a Raoly session with its token. */
-export async function signInWithCode(verificationId: string, code: string): Promise<void> {
+/**
+ * Checks the code with Firebase, then opens a Raoly session with its token,
+ * or with two-step sign-in on, gets as far as that second code.
+ */
+export async function signInWithCode(
+  verificationId: string,
+  code: string,
+): Promise<'signed-in' | 'two-step'> {
   const { user } = await signInWithCredential(
     firebaseAuth,
     PhoneAuthProvider.credential(verificationId, code),
   );
   const idToken = await user.getIdToken();
-  const { error } = await signInWithPhone({ idToken });
+  const { data, error } = await signInWithPhone({ idToken });
   // Better Auth owns the session; Firebase was only needed for the token.
   await firebaseSignOut(firebaseAuth);
   if (error) {
     if (error.status === 404) throw new UnlinkedPhoneError();
     throw new Error('Couldn’t sign you in. Try again.');
   }
+  return data.twoFactorRedirect ? 'two-step' : 'signed-in';
 }
 
 const FIREBASE_MESSAGES: Record<string, string> = {
